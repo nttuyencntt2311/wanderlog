@@ -1,0 +1,116 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Visibility {
+  PRIVATE
+  FRIENDS
+  PUBLIC
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+}
+
+model User {
+  id                String     @id @default(uuid())
+  email             String     @unique
+  username          String     @unique
+  displayName       String?
+  avatarUrl         String?
+  bio               String?
+  location          String?
+  defaultVisibility Visibility @default(FRIENDS)
+  createdAt         DateTime   @default(now())
+
+  trips            Trip[]
+  sentRequests     Friendship[] @relation("SentFriendships")
+  receivedRequests Friendship[] @relation("ReceivedFriendships")
+}
+
+model Friendship {
+  id          String           @id @default(uuid())
+  requesterId String
+  addresseeId String
+  status      FriendshipStatus @default(PENDING)
+  createdAt   DateTime         @default(now())
+
+  requester User @relation("SentFriendships", fields: [requesterId], references: [id], onDelete: Cascade)
+  addressee User @relation("ReceivedFriendships", fields: [addresseeId], references: [id], onDelete: Cascade)
+
+  @@unique([requesterId, addresseeId])
+}
+
+model Trip {
+  id              String     @id @default(uuid())
+  userId          String
+  title           String
+  slug            String     @unique
+  description     String?
+  coverUrl        String?
+  visibility      Visibility @default(PRIVATE)
+  startDate       DateTime?
+  endDate         DateTime?
+  totalDistanceKm Float      @default(0)
+
+  // Tùy chỉnh Màu & Giấy + Các thẻ Nhật ký / Sticker / Ghim tự do (Phi bố cục)
+  paperColor   String @default("#FAF8F5")
+  paperTexture String @default("dots")
+  inkColor     String @default("#9D3D26")
+  canvasItems  Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photos Photo[]
+  stamps Stamp[]
+
+  @@index([userId])
+}
+
+model Photo {
+  id           String    @id @default(uuid())
+  tripId       String
+  imageUrl     String
+  publicId     String
+  blurhash     String?
+  lat          Float?
+  lng          Float?
+  takenAt      DateTime?
+  provinceName String?
+  caption      String?
+  frameStyle   String    @default("POLAROID")
+  sortOrder    Int       @default(0)
+
+  // Tọa độ tự do trên bảng giấy Scrapbook
+  posX       Float?
+  posY       Float?
+  rotation   Float   @default(0)
+  zIndex     Int     @default(1)
+  washiColor String?
+
+  createdAt DateTime @default(now())
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId, sortOrder])
+  @@index([tripId, takenAt])
+}
+
+model Stamp {
+  id           String   @id @default(uuid())
+  tripId       String
+  locationName String
+  issuedAt     DateTime @default(now())
+  badgeIcon    String?
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+}
