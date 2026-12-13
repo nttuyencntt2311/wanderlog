@@ -19,6 +19,7 @@ interface BlurHashImageProps {
   filmOverlay?: FilmOverlayId | string;
   flipX?: boolean;
   interactiveVideo?: boolean;
+  objectPosition?: "top" | "center" | "bottom";
 }
 
 export function BlurHashImage({
@@ -29,6 +30,7 @@ export function BlurHashImage({
   filmOverlay = "none",
   flipX = false,
   interactiveVideo = true,
+  objectPosition = "center",
 }: BlurHashImageProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -42,6 +44,12 @@ export function BlurHashImage({
   const mediaStyle: React.CSSProperties = {
     filter: filterCss !== "none" ? filterCss : undefined,
     transform: flipX ? "scaleX(-1)" : undefined,
+    objectPosition:
+      objectPosition === "top"
+        ? "center top"
+        : objectPosition === "bottom"
+        ? "center bottom"
+        : "center center",
   };
 
   useEffect(() => {

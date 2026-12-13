@@ -61,6 +61,9 @@ import {
   Newspaper,
   Disc3,
   AudioLines,
+  Lock,
+  Unlock,
+  Copy,
 } from "lucide-react";
 import { BlurHashImage } from "./BlurHashImage";
 import {
@@ -70,7 +73,6 @@ import {
 } from "./WrapbookStudioView";
 import {
   EDITORIAL_TEMPLATES,
-  EditorialTemplatesView,
   type EditorialTemplateId,
 } from "./EditorialTemplatesView";
 import {
@@ -96,6 +98,8 @@ import {
   type OpenStroke,
   type OpenWidgetItem,
   type PhotoMaskShape,
+  type PhotoFocalPos,
+  type WrapbookCoverConfig,
   type WrapbookPage,
   type WrapbookStyleId,
 } from "@/lib/open-scrapbook-types";
@@ -192,21 +196,27 @@ export interface OpenPhotoInput {
   id: string;
   imageUrl: string;
   mediaType?: "image" | "gif" | "video";
-  blurHash: string | null;
+  blurHash?: string | null;
+  blurhash?: string | null;
   caption: string | null;
   frameStyle: string;
   lat: number | null;
   lng: number | null;
-  canvasX: number;
-  canvasY: number;
-  canvasRotation: number;
-  canvasWidth: number;
-  canvasZIndex: number;
+  takenAt?: string | null;
+  canvasX?: number;
+  canvasY?: number;
+  canvasRotation?: number;
+  canvasWidth?: number;
+  canvasZIndex?: number;
+  posX?: number | null;
+  posY?: number | null;
+  rotation?: number;
+  zIndex?: number;
 }
 
 interface OpenScrapbookBoardProps {
-  boardViewMode?: "freeform" | "templates" | "wrapbook";
-  onSwitchViewMode?: (mode: "freeform" | "templates" | "wrapbook" | "grid" | "map") => void;
+  boardViewMode?: "freeform" | "wrapbook";
+  onSwitchViewMode?: (mode: "freeform" | "wrapbook" | "grid" | "map") => void;
   tripId: string;
   tripTitle: string;
   authorName: string;
@@ -223,6 +233,7 @@ interface OpenScrapbookBoardProps {
   onPersistPhoto: (photoId: string, patch: Record<string, unknown>) => Promise<void>;
   onPinPhotoGps: (photoId: string) => void;
   onPhotoUploaded: () => void;
+  onDeleteTripPhoto?: (photoId: string) => Promise<void>;
 }
 
 type ToolMode = "select" | "hand" | "draw" | "erase";
@@ -289,7 +300,10 @@ function buildInitialItems(
   guestbook: GuestbookEntry[];
   activeTemplateId: EditorialTemplateId;
   templateTexts: Record<string, string>;
+  templatePhotoMap: Record<string, string>;
+  templateFocalMap: Record<string, PhotoFocalPos>;
   wrapbookMode: boolean;
+  wrapbookCover: WrapbookCoverConfig;
   wrapbookPages: WrapbookPage[];
   activeWrapbookPageId: string | null;
 } {
@@ -314,6 +328,31 @@ function buildInitialItems(
     !Array.isArray(rawObj.templateTexts)
       ? (rawObj.templateTexts as Record<string, string>)
       : {};
+  const templatePhotoMap =
+    rawObj?.templatePhotoMap &&
+    typeof rawObj.templatePhotoMap === "object" &&
+    !Array.isArray(rawObj.templatePhotoMap)
+      ? (rawObj.templatePhotoMap as Record<string, string>)
+      : {};
+  const templateFocalMap =
+    rawObj?.templateFocalMap &&
+    typeof rawObj.templateFocalMap === "object" &&
+    !Array.isArray(rawObj.templateFocalMap)
+      ? (rawObj.templateFocalMap as Record<string, PhotoFocalPos>)
+      : {};
+  const rawCover =
+    rawObj?.wrapbookCover && typeof rawObj.wrapbookCover === "object"
+      ? (rawObj.wrapbookCover as Partial<WrapbookCoverConfig>)
+      : null;
+  const wrapbookCover: WrapbookCoverConfig = {
+    color: typeof rawCover?.color === "string" ? rawCover.color : "#8C3B28",
+    subtitle:
+      typeof rawCover?.subtitle === "string"
+        ? rawCover.subtitle
+        : "Nhật ký hành trình & kỷ niệm",
+    coverPhotoId:
+      typeof rawCover?.coverPhotoId === "string" ? rawCover.coverPhotoId : null,
+  };
   const wrapbookMode = Boolean(rawObj?.wrapbookMode);
   const wrapbookPages = Array.isArray(rawObj?.wrapbookPages)
     ? (rawObj.wrapbookPages as WrapbookPage[])
@@ -343,7 +382,7 @@ function buildInitialItems(
         photoId: p.id,
         imageUrl: p.imageUrl,
         mediaType: p.mediaType || "image",
-        blurHash: p.blurHash || "",
+        blurHash: p.blurHash || p.blurhash || "",
         caption: p.caption || "",
         frameStyle: (FRAME_LIST.some((f) => f.id === p.frameStyle)
           ? p.frameStyle
@@ -357,7 +396,7 @@ function buildInitialItems(
         y: 160 + Math.floor(idx / 3) * 350,
         w: Math.max(220, Math.min(360, p.canvasWidth || 275)),
         h: Math.round(Math.max(220, Math.min(360, p.canvasWidth || 275)) * 1.14),
-        rotation: p.canvasRotation || (idx % 2 === 0 ? -2 : 2),
+        rotation: (p.canvasRotation ?? p.rotation) || (idx % 2 === 0 ? -2 : 2),
         zIndex: ++maxZ,
       }));
 
@@ -368,7 +407,10 @@ function buildInitialItems(
       guestbook,
       activeTemplateId,
       templateTexts,
+      templatePhotoMap,
+      templateFocalMap,
       wrapbookMode,
+      wrapbookCover,
       wrapbookPages,
       activeWrapbookPageId,
     };
@@ -405,7 +447,7 @@ function buildInitialItems(
         photoId: p.id,
         imageUrl: p.imageUrl,
         mediaType: p.mediaType || "image",
-        blurHash: p.blurHash || "",
+        blurHash: p.blurHash || p.blurhash || "",
         caption: p.caption || "",
         frameStyle: (FRAME_LIST.some((f) => f.id === p.frameStyle)
           ? p.frameStyle
@@ -419,7 +461,7 @@ function buildInitialItems(
         y: 120 + row * 370,
         w,
         h,
-        rotation: p.canvasRotation || (idx % 2 === 0 ? -2 : 2),
+        rotation: (p.canvasRotation ?? p.rotation) || (idx % 2 === 0 ? -2 : 2),
         zIndex: ++z,
       });
     });
@@ -445,7 +487,7 @@ function buildInitialItems(
     });
   });
 
-  return { items, strokes: [], coopEnabled, guestbook, activeTemplateId, templateTexts, wrapbookMode, wrapbookPages, activeWrapbookPageId };
+  return { items, strokes: [], coopEnabled, guestbook, activeTemplateId, templateTexts, templatePhotoMap, templateFocalMap, wrapbookMode, wrapbookCover, wrapbookPages, activeWrapbookPageId };
 }
 
 export default function OpenScrapbookBoard({
@@ -467,6 +509,7 @@ export default function OpenScrapbookBoard({
   onPersistPhoto,
   onPinPhotoGps,
   onPhotoUploaded,
+  onDeleteTripPhoto,
 }: OpenScrapbookBoardProps) {
   const initialData = useMemo(
     () => buildInitialItems(initialRawCanvasItems, photos, tripTitle),
@@ -489,6 +532,15 @@ export default function OpenScrapbookBoard({
   const [wrapbookMode, setWrapbookMode] = useState<boolean>(
     boardViewMode === "wrapbook"
   );
+  const [templatePhotoMap, setTemplatePhotoMap] = useState<Record<string, string>>(
+    initialData.templatePhotoMap
+  );
+  const [templateFocalMap, setTemplateFocalMap] = useState<Record<string, PhotoFocalPos>>(
+    initialData.templateFocalMap
+  );
+  const [wrapbookCover, setWrapbookCover] = useState<WrapbookCoverConfig>(
+    initialData.wrapbookCover
+  );
   const [wrapbookPages, setWrapbookPages] = useState<WrapbookPage[]>(
     initialData.wrapbookPages
   );
@@ -498,6 +550,17 @@ export default function OpenScrapbookBoard({
 
   const handleChangeTemplateText = useCallback((key: string, value: string) => {
     setTemplateTexts((prev) => ({ ...prev, [key]: value }));
+  }, []);
+
+  const handleCyclePhotoFilter = useCallback((photoId: string) => {
+    setItems((prev) =>
+      prev.map((it) => {
+        if (it.kind !== "photo" || it.photoId !== photoId) return it;
+        const idx = FILM_OVERLAYS.findIndex((f) => f.id === it.filmOverlay);
+        const next = FILM_OVERLAYS[(idx + 1) % FILM_OVERLAYS.length];
+        return { ...it, filmOverlay: next.id };
+      })
+    );
   }, []);
 
   const canEdit = isOwner || (coopEnabled && canGuestbook);
@@ -641,10 +704,74 @@ export default function OpenScrapbookBoard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [boardViewMode]);
 
+  const [snapGuides, setSnapGuides] = useState<{ x?: number; y?: number }>({});
+  const [multiSelectedIds, setMultiSelectedIds] = useState<string[]>([]);
+  const pinchRef = useRef<{ dist: number; zoom: number } | null>(null);
+
   const selectedItem = useMemo(
     () => items.find((it) => it.id === selectedId) || null,
     [items, selectedId]
   );
+
+  // Drop-and-Done: Tự động xếp ảnh mới tải lên thẳng vào Wrapbook (theo EXIF & chia trang xen kẽ)
+  const knownPhotoIdsRef = useRef<Set<string>>(new Set(photos.map((p) => p.id)));
+  useEffect(() => {
+    const newlyUploaded = photos.filter((p) => !knownPhotoIdsRef.current.has(p.id));
+    if (newlyUploaded.length === 0) return;
+    newlyUploaded.forEach((p) => knownPhotoIdsRef.current.add(p.id));
+
+    // Sắp xếp ảnh mới theo thời gian chụp EXIF (nếu có)
+    const sortedNew = [...newlyUploaded].sort((a, b) => {
+      const ta = a.takenAt ? new Date(a.takenAt).getTime() : 0;
+      const tb = b.takenAt ? new Date(b.takenAt).getTime() : 0;
+      return ta - tb;
+    });
+    const newIds = sortedNew.map((p) => p.id);
+
+    setWrapbookCover((prev) =>
+      prev.coverPhotoId ? prev : { ...prev, coverPhotoId: newIds[0] },
+    );
+
+    setWrapbookPages((prev) => {
+      const pagesCopy = prev.map((pg) => ({ ...pg, photoIds: [...pg.photoIds] }));
+      let remaining = [...newIds];
+      let keepStyle: WrapbookStyleId = "kinfolk";
+      let keepPaperBg: string | undefined = undefined;
+      let keepDecor: WrapbookPage["decorPreset"] | undefined = undefined;
+
+      if (pagesCopy.length > 0) {
+        const curIdx = Math.max(
+          0,
+          pagesCopy.findIndex((pg) => pg.id === activeWrapbookPageId),
+        );
+        const cur = pagesCopy[curIdx];
+        keepStyle = cur.style;
+        keepPaperBg = cur.paperBg;
+        keepDecor = cur.decorPreset;
+        const room = Math.max(0, 3 - cur.photoIds.length);
+        if (room > 0) {
+          const take = remaining.slice(0, room);
+          cur.photoIds = [...cur.photoIds, ...take];
+          remaining = remaining.slice(room);
+        }
+      }
+
+      let pageNo = pagesCopy.length + 1;
+      while (remaining.length > 0) {
+        const chunk = remaining.slice(0, 3);
+        remaining = remaining.slice(3);
+        const nextPg = createDefaultWrapbookPage(tripTitle, chunk, keepStyle, pageNo);
+        if (keepPaperBg) nextPg.paperBg = keepPaperBg;
+        if (keepDecor) nextPg.decorPreset = keepDecor;
+        pagesCopy.push(nextPg);
+        pageNo += 1;
+      }
+      return pagesCopy;
+    });
+
+    showToast(`Đã tự động xếp ${newIds.length} ảnh mới vào sổ Wrapbook!`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [photos]);
 
   useEffect(() => {
     setItems((prev) => {
@@ -669,7 +796,7 @@ export default function OpenScrapbookBoard({
         photoId: p.id,
         imageUrl: p.imageUrl,
         mediaType: p.mediaType || "image",
-        blurHash: p.blurHash || "",
+        blurHash: p.blurHash || p.blurhash || "",
         caption: p.caption || "",
         frameStyle: (FRAME_LIST.some((f) => f.id === p.frameStyle)
           ? p.frameStyle
@@ -701,7 +828,10 @@ export default function OpenScrapbookBoard({
       nextWbPages: WrapbookPage[],
       nextWbPageId: string | null,
       nextTplId: EditorialTemplateId,
-      nextTplTexts: Record<string, string>
+      nextTplTexts: Record<string, string>,
+      nextTplPhotoMap: Record<string, string>,
+      nextTplFocalMap: Record<string, PhotoFocalPos>,
+      nextWbCover: WrapbookCoverConfig
     ) => {
       if (!canEdit) return;
       setSavingState("saving");
@@ -715,7 +845,10 @@ export default function OpenScrapbookBoard({
             guestbook: nextGb,
             activeTemplateId: nextTplId,
             templateTexts: nextTplTexts,
+            templatePhotoMap: nextTplPhotoMap,
+            templateFocalMap: nextTplFocalMap,
             wrapbookMode: nextWbMode,
+            wrapbookCover: nextWbCover,
             wrapbookPages: nextWbPages,
             activeWrapbookPageId: nextWbPageId,
             items: nextItems,
@@ -746,7 +879,10 @@ export default function OpenScrapbookBoard({
       wrapbookPages,
       activeWrapbookPageId,
       activeTemplateId,
-      templateTexts
+      templateTexts,
+      templatePhotoMap,
+      templateFocalMap,
+      wrapbookCover
     );
   }, [
     items,
@@ -758,8 +894,89 @@ export default function OpenScrapbookBoard({
     activeWrapbookPageId,
     activeTemplateId,
     templateTexts,
+    templatePhotoMap,
+    templateFocalMap,
+    wrapbookCover,
     scheduleSave,
   ]);
+
+  const handleSaveNow = useCallback(async () => {
+    if (!canEdit) return;
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    setSavingState("saving");
+    try {
+      const payload: OpenCanvasPayload = {
+        __openCanvas: true,
+        version: 1,
+        coopEnabled,
+        guestbook: guestbookEntries,
+        activeTemplateId,
+        templateTexts,
+        templatePhotoMap,
+        templateFocalMap,
+        wrapbookMode,
+        wrapbookCover,
+        wrapbookPages,
+        activeWrapbookPageId,
+        items,
+        strokes,
+      };
+      await onPersistSnapshot(payload as unknown as Record<string, unknown>);
+      setSavingState("saved");
+      showToast("Đã lưu toàn bộ nhật ký!");
+      setTimeout(() => setSavingState("idle"), 2000);
+    } catch {
+      setSavingState("idle");
+      showToast("Lưu thất bại, vui lòng thử lại.");
+    }
+  }, [
+    canEdit,
+    coopEnabled,
+    guestbookEntries,
+    activeTemplateId,
+    templateTexts,
+    templatePhotoMap,
+    templateFocalMap,
+    wrapbookMode,
+    wrapbookCover,
+    wrapbookPages,
+    activeWrapbookPageId,
+    items,
+    strokes,
+    onPersistSnapshot,
+  ]);
+
+  const handleDeleteTripPhoto = useCallback(
+    async (photoId: string) => {
+      if (!canEdit) return;
+      try {
+        if (onDeleteTripPhoto) {
+          await onDeleteTripPhoto(photoId);
+        } else {
+          const res = await fetch(`/api/photos/${photoId}`, { method: "DELETE" });
+          if (!res.ok) throw new Error("Delete failed");
+        }
+        setItems((prev) => prev.filter((it) => !(it.kind === "photo" && it.photoId === photoId)));
+        setWrapbookPages((prev) =>
+          prev.map((pg) => ({
+            ...pg,
+            photoIds: pg.photoIds.filter((id) => id !== photoId),
+          }))
+        );
+        setTemplatePhotoMap((prev) => {
+          const next: Record<string, string> = {};
+          for (const [k, v] of Object.entries(prev)) {
+            if (v !== photoId) next[k] = v;
+          }
+          return next;
+        });
+        showToast("Đã xóa hẳn ảnh khỏi thư viện chuyến đi!");
+      } catch {
+        showToast("Không thể xóa ảnh, vui lòng thử lại.");
+      }
+    },
+    [canEdit, onDeleteTripPhoto]
+  );
 
   const handleOpenWrapbookStyle = useCallback(
     (styleId: WrapbookStyleId | null) => {
@@ -916,11 +1133,26 @@ export default function OpenScrapbookBoard({
         handleRedo();
         return;
       }
-      if ((e.key === "Delete" || e.key === "Backspace") && selectedId && canEdit) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        pushHistory();
-        setItems((prev) => prev.filter((it) => it.id !== selectedId));
-        setSelectedId(null);
+        handleSaveNow();
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "d" && canEdit) {
+        e.preventDefault();
+        duplicateSelected();
+        return;
+      }
+      if ((e.key === "Delete" || e.key === "Backspace") && (selectedId || multiSelectedIds.length > 0) && canEdit) {
+        e.preventDefault();
+        const idsToDel = new Set(multiSelectedIds.length > 0 ? multiSelectedIds : selectedId ? [selectedId] : []);
+        const unlocked = new Set(items.filter((it) => idsToDel.has(it.id) && !it.locked).map((it) => it.id));
+        if (unlocked.size > 0) {
+          pushHistory();
+          setItems((prev) => prev.filter((it) => !unlocked.has(it.id)));
+          setSelectedId(null);
+          setMultiSelectedIds([]);
+        }
         return;
       }
       if (e.key.toLowerCase() === "v") setTool("select");
@@ -1082,12 +1314,54 @@ export default function OpenScrapbookBoard({
       const dx = (e.clientX - act.startX) / camera.zoom;
       const dy = (e.clientY - act.startY) / camera.zoom;
       if (Math.hypot(dx, dy) > 2) act.moved = true;
+      let nx = Math.round(act.origX + dx);
+      let ny = Math.round(act.origY + dy);
+
+      // Smart Snap Guides (8px magnetic snap to other items' edges & centers)
+      const dragged = items.find((it) => it.id === act.id);
+      let guideX: number | undefined;
+      let guideY: number | undefined;
+      if (dragged) {
+        const SNAP = 8;
+        const dw = dragged.w;
+        const dh = dragged.h;
+        for (const other of items) {
+          if (other.id === act.id) continue;
+          const oxPoints = [other.x, other.x + other.w / 2, other.x + other.w];
+          const myXOffsets = [0, dw / 2, dw];
+          if (guideX === undefined) {
+            for (const ox of oxPoints) {
+              for (const off of myXOffsets) {
+                if (Math.abs(nx + off - ox) <= SNAP) {
+                  nx = Math.round(ox - off);
+                  guideX = Math.round(ox);
+                  break;
+                }
+              }
+              if (guideX !== undefined) break;
+            }
+          }
+          const oyPoints = [other.y, other.y + other.h / 2, other.y + other.h];
+          const myYOffsets = [0, dh / 2, dh];
+          if (guideY === undefined) {
+            for (const oy of oyPoints) {
+              for (const off of myYOffsets) {
+                if (Math.abs(ny + off - oy) <= SNAP) {
+                  ny = Math.round(oy - off);
+                  guideY = Math.round(oy);
+                  break;
+                }
+              }
+              if (guideY !== undefined) break;
+            }
+          }
+          if (guideX !== undefined && guideY !== undefined) break;
+        }
+      }
+      setSnapGuides({ x: guideX, y: guideY });
+
       setItems((prev) =>
-        prev.map((it) =>
-          it.id === act.id
-            ? { ...it, x: Math.round(act.origX + dx), y: Math.round(act.origY + dy) }
-            : it
-        )
+        prev.map((it) => (it.id === act.id ? { ...it, x: nx, y: ny } : it))
       );
     } else if (act.mode === "resize") {
       const dx = (e.clientX - act.startX) / camera.zoom;
@@ -1121,6 +1395,7 @@ export default function OpenScrapbookBoard({
     panRef.current = null;
     erasingRef.current = false;
     setRotatingAngle(null);
+    setSnapGuides({});
     if (activeStroke) {
       if (activeStroke.points.length >= 2) {
         setStrokes((prev) => [...prev, activeStroke]);
@@ -1135,9 +1410,20 @@ export default function OpenScrapbookBoard({
   const startItemDrag = (e: ReactPointerEvent, item: OpenCanvasItem) => {
     if (tool !== "select" || spaceDown || editingNoteId === item.id) return;
     e.stopPropagation();
+    if (e.shiftKey) {
+      setMultiSelectedIds((prev) => {
+        const base = prev.length > 0 ? prev : selectedId ? [selectedId] : [];
+        return base.includes(item.id) ? base.filter((id) => id !== item.id) : [...base, item.id];
+      });
+      setSelectedId(item.id);
+      return;
+    }
+    if (!multiSelectedIds.includes(item.id)) {
+      setMultiSelectedIds([]);
+    }
     setSelectedId(item.id);
     setActivePopover(null);
-    if (!canEdit) return;
+    if (!canEdit || item.locked) return;
     pushHistory();
     itemActionRef.current = {
       mode: "drag",
@@ -1152,7 +1438,7 @@ export default function OpenScrapbookBoard({
 
   const startItemResize = (e: ReactPointerEvent, item: OpenCanvasItem) => {
     e.stopPropagation();
-    if (!canEdit) return;
+    if (!canEdit || item.locked) return;
     pushHistory();
     itemActionRef.current = {
       mode: "resize",
@@ -1167,7 +1453,7 @@ export default function OpenScrapbookBoard({
 
   const startItemRotate = (e: ReactPointerEvent, item: OpenCanvasItem) => {
     e.stopPropagation();
-    if (!canEdit) return;
+    if (!canEdit || item.locked) return;
     const vp = viewportRef.current?.getBoundingClientRect();
     if (!vp) return;
     pushHistory();
@@ -1198,11 +1484,56 @@ export default function OpenScrapbookBoard({
     updateItem(selectedId, { zIndex: maxZ + 1 });
   };
 
-  const deleteSelected = () => {
-    if (!selectedId || !canEdit) return;
+  const duplicateSelected = useCallback(() => {
+    if (!canEdit) return;
+    const targets = multiSelectedIds.length > 0
+      ? items.filter((it) => multiSelectedIds.includes(it.id))
+      : selectedId
+      ? items.filter((it) => it.id === selectedId)
+      : [];
+    if (targets.length === 0) return;
     pushHistory();
-    setItems((prev) => prev.filter((it) => it.id !== selectedId));
+    let maxZ = items.reduce((m, it) => Math.max(m, it.zIndex), 10);
+    const clones = targets.map((t) => ({
+      ...t,
+      id: makeId(t.kind),
+      x: Math.round(t.x + 28),
+      y: Math.round(t.y + 28),
+      zIndex: ++maxZ,
+      locked: false,
+    })) as OpenCanvasItem[];
+    setItems((prev) => [...prev, ...clones]);
+    setSelectedId(clones[clones.length - 1].id);
+    setMultiSelectedIds(clones.length > 1 ? clones.map((c) => c.id) : []);
+    showToast(clones.length > 1 ? `Đã nhân bản ${clones.length} vật thể!` : "Đã nhân bản vật thể!");
+  }, [canEdit, items, multiSelectedIds, selectedId, pushHistory]);
+
+  const toggleLockSelected = () => {
+    if (!selectedId || !canEdit) return;
+    const target = items.find((it) => it.id === selectedId);
+    if (!target) return;
+    pushHistory();
+    updateItem(selectedId, { locked: !target.locked });
+    showToast(target.locked ? "Đã mở khóa vật thể" : "Đã khóa vị trí vật thể");
+  };
+
+  const deleteSelected = () => {
+    if (!canEdit) return;
+    const idsToDel = new Set(
+      multiSelectedIds.length > 0 ? multiSelectedIds : selectedId ? [selectedId] : []
+    );
+    if (idsToDel.size === 0) return;
+    const unlockedIds = new Set(
+      items.filter((it) => idsToDel.has(it.id) && !it.locked).map((it) => it.id)
+    );
+    if (unlockedIds.size === 0) {
+      showToast("Vật thể đang bị khóa — hãy mở khóa trước khi xóa.");
+      return;
+    }
+    pushHistory();
+    setItems((prev) => prev.filter((it) => !unlockedIds.has(it.id)));
     setSelectedId(null);
+    setMultiSelectedIds([]);
   };
 
   const addStickyNote = () => {
@@ -1912,6 +2243,30 @@ export default function OpenScrapbookBoard({
         ref={viewportRef}
         data-canvas-bg="true"
         onWheel={handleWheel}
+        onTouchStart={(e) => {
+          if (e.touches.length === 2) {
+            const d = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+            pinchRef.current = { dist: d, zoom: camera.zoom };
+          }
+        }}
+        onTouchMove={(e) => {
+          if (e.touches.length === 2 && pinchRef.current) {
+            const d = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+            const ratio = d / Math.max(1, pinchRef.current.dist);
+            const nextZoom = Math.max(0.25, Math.min(2.8, pinchRef.current.zoom * ratio));
+            setAnimateCamera(false);
+            setCamera((prev) => ({ ...prev, zoom: nextZoom }));
+          }
+        }}
+        onTouchEnd={() => {
+          pinchRef.current = null;
+        }}
         onPointerDown={handleViewportPointerDown}
         onPointerMove={handleViewportPointerMove}
         onPointerUp={handleViewportPointerUp}
@@ -1938,8 +2293,40 @@ export default function OpenScrapbookBoard({
             willChange: "transform",
           }}
         >
+          {/* SMART SNAP ALIGNMENT GUIDES */}
+          {snapGuides.x !== undefined && (
+            <div
+              className="pointer-events-none"
+              style={{
+                position: "absolute",
+                left: snapGuides.x,
+                top: -4000,
+                width: 1.5,
+                height: 8000,
+                backgroundColor: "#9D3D26",
+                opacity: 0.72,
+                zIndex: 9999,
+              }}
+            />
+          )}
+          {snapGuides.y !== undefined && (
+            <div
+              className="pointer-events-none"
+              style={{
+                position: "absolute",
+                top: snapGuides.y,
+                left: -4000,
+                height: 1.5,
+                width: 8000,
+                backgroundColor: "#9D3D26",
+                opacity: 0.72,
+                zIndex: 9999,
+              }}
+            />
+          )}
+
           {items.map((item) => {
-            const isSelected = selectedId === item.id;
+            const isSelected = selectedId === item.id || multiSelectedIds.includes(item.id);
             return (
               <div
                 key={item.id}
@@ -2080,7 +2467,7 @@ export default function OpenScrapbookBoard({
                       color: item.color,
                       ...(item.stickerPayload as Partial<CanvasItem> | undefined),
                       scale: Math.max(0.7, Math.min(2.2, item.w / 110)),
-                    } as CanvasItem)}
+                    } as CanvasItem, isSelected)}
                   </div>
                 )}
 
@@ -2460,68 +2847,32 @@ export default function OpenScrapbookBoard({
         </button>
       </div>
 
-      {/* ======================================================= */}
-      {/* 2.4. 10 EDITORIAL MAGAZINE TEMPLATES VIEW               */}
-      {/* ======================================================= */}
-      {boardViewMode === "templates" && !tourActive && (
+      {/* SUB-MODE SWITCHER WHEN IN FREEFORM INSIDE "SỔ TAY" TAB */}
+      {boardViewMode === "freeform" && !tourActive && (
         <div
+          className="print:hidden"
           style={{
             position: "absolute",
-            inset: 0,
-            zIndex: 560,
-            overflowY: "auto",
-            backgroundColor: "#FAF8F5",
+            top: 12,
+            left: "50%",
+            transform: "translateX(-50%)",
+            zIndex: 420,
           }}
         >
-          <EditorialTemplatesView
-            templateId={activeTemplateId}
-            tripTitle={tripTitle}
-            authorName={authorName}
-            totalDistanceKm={totalDistanceKm}
-            photos={photoItems}
-            canEdit={canEdit}
-            canGuestbook={canGuestbook}
-            uploadingPhoto={uploadingPhoto}
-            templateTexts={templateTexts}
-            onChangeText={handleChangeTemplateText}
-            onSelectTemplate={(id) => {
-              setActiveTemplateId(id);
-              const meta = EDITORIAL_TEMPLATES.find((t) => t.id === id);
-              if (meta) showToast(`Mẫu ${meta.number}: ${meta.name}`);
-            }}
-            onUpdatePhotoCaption={(photoId, caption) => {
-              setItems((prev) =>
-                prev.map((it) =>
-                  it.kind === "photo" && it.photoId === photoId
-                    ? { ...it, caption }
-                    : it
-                )
-              );
-              onPersistPhoto(photoId, { caption }).catch(() => {});
-            }}
-            onExitToFreeform={() => onSwitchViewMode?.("freeform")}
-            onOpenTemplatePicker={() => {
-              const curIdx = EDITORIAL_TEMPLATES.findIndex((t) => t.id === activeTemplateId);
-              const next = EDITORIAL_TEMPLATES[(curIdx + 1) % EDITORIAL_TEMPLATES.length];
-              setActiveTemplateId(next.id);
-              showToast(`Mẫu ${next.number}: ${next.name}`);
-            }}
-            onTriggerUpload={() => fileInputRef.current?.click()}
-            onStartTour={() => {
-              if (photoItems.length === 0) {
-                showToast("Hãy tải ít nhất 1 ảnh để phát hành trình!");
-                return;
-              }
-              onSwitchViewMode?.("freeform");
-              setActivePopover(null);
-              setTourIndex(0);
-              setTourActive(true);
-              setTourPlaying(true);
-            }}
-            onOpenGuestbook={() =>
-              setActivePopover(activePopover === "guestbook" ? null : "guestbook")
-            }
-          />
+          <div className="inline-flex items-center gap-1 rounded-full border border-[#DDC0BA]/80 bg-white/92 p-1 text-[12px] shadow-sm backdrop-blur-md">
+            <button
+              type="button"
+              onClick={() => {
+                handleOpenWrapbookStyle("kinfolk");
+              }}
+              className="rounded-full px-3 py-1 font-medium text-[#56423D] transition hover:bg-[#F5F1EB] hover:text-[#1B1C1A] cursor-pointer"
+            >
+              Sổ mở đôi
+            </button>
+            <span className="rounded-full bg-[#9D3D26] px-3 py-1 font-medium text-white shadow-xs">
+              Bàn vẽ tự do
+            </span>
+          </div>
         </div>
       )}
 
@@ -2530,6 +2881,7 @@ export default function OpenScrapbookBoard({
       {/* ======================================================= */}
       {boardViewMode === "wrapbook" && !tourActive && wrapbookPages.length > 0 && (
         <div
+          className="wb-print-unlock" 
           style={{
             position: "absolute",
             inset: 0,
@@ -2539,6 +2891,7 @@ export default function OpenScrapbookBoard({
           }}
         >
           <WrapbookStudioView
+            tripId={tripId}
             tripTitle={tripTitle}
             authorName={authorName}
             totalDistanceKm={totalDistanceKm}
@@ -2546,9 +2899,15 @@ export default function OpenScrapbookBoard({
             canEdit={canEdit}
             canGuestbook={canGuestbook}
             uploadingPhoto={uploadingPhoto}
+            savingState={savingState}
+            onSaveNow={handleSaveNow}
+            onDeleteTripPhoto={handleDeleteTripPhoto}
+            cover={wrapbookCover}
+            onChangeCover={setWrapbookCover}
             pages={wrapbookPages}
             activePageId={activeWrapbookPageId || wrapbookPages[0].id}
             onChangePages={(nextPages) => setWrapbookPages(nextPages)}
+            onCyclePhotoFilter={handleCyclePhotoFilter}
             onSelectPage={(pageId) => setActiveWrapbookPageId(pageId)}
             onUpdatePhotoCaption={(photoId, caption) => {
               setItems((prev) =>
@@ -3147,19 +3506,40 @@ export default function OpenScrapbookBoard({
             </div>
           )}
 
-          <div className="flex gap-1.5 border-t border-[#EAE0D7] pt-2.5">
+          <div className="grid grid-cols-2 gap-1.5 border-t border-[#EAE0D7] pt-2.5">
             <button
               type="button"
               onClick={bringSelectedToFront}
-              className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-white py-1.5 text-[11px] font-semibold text-[#2B221E] border border-[#E5D8CE] hover:bg-[#FAF7F2] cursor-pointer"
+              className="flex items-center justify-center gap-1 rounded-xl bg-white py-1.5 text-[11px] font-semibold text-[#2B221E] border border-[#E5D8CE] hover:bg-[#FAF7F2] cursor-pointer"
             >
               <BringToFront className="h-3.5 w-3.5" />
-              Đưa lên trên
+              Lên trên
+            </button>
+            <button
+              type="button"
+              onClick={duplicateSelected}
+              title="Nhân bản nhanh (Ctrl+D)"
+              className="flex items-center justify-center gap-1 rounded-xl bg-white py-1.5 text-[11px] font-semibold text-[#2B221E] border border-[#E5D8CE] hover:bg-[#FAF7F2] cursor-pointer"
+            >
+              <Copy className="h-3.5 w-3.5" />
+              Nhân bản
+            </button>
+            <button
+              type="button"
+              onClick={toggleLockSelected}
+              className={`flex items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-semibold border cursor-pointer ${
+                selectedItem.locked
+                  ? "border-[#9D3D26]/40 bg-[#FFF5EE] text-[#9D3D26]"
+                  : "border-[#E5D8CE] bg-white text-[#2B221E] hover:bg-[#FAF7F2]"
+              }`}
+            >
+              {selectedItem.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
+              {selectedItem.locked ? "Mở khóa" : "Khóa"}
             </button>
             <button
               type="button"
               onClick={deleteSelected}
-              className="flex items-center justify-center gap-1 rounded-xl bg-[#FEF2F2] px-3 py-1.5 text-[11px] font-semibold text-[#DC2626] hover:bg-[#FEE2E2] cursor-pointer"
+              className="flex items-center justify-center gap-1 rounded-xl bg-[#FEF2F2] py-1.5 text-[11px] font-semibold text-[#DC2626] hover:bg-[#FEE2E2] cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5" />
               Xóa

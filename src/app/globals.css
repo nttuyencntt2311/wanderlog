@@ -33,6 +33,10 @@ body {
   font-family: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
 }
 
+.font-handwriting {
+  font-family: var(--font-patrick-hand), var(--font-lora), Georgia, serif;
+}
+
 /* ========================================================= */
 /* PAPER TEXTURES                                            */
 /* ========================================================= */
@@ -314,4 +318,60 @@ body {
 
 .animate-vinyl-spin {
   animation: vinylSpin 7s linear infinite;
+}
+
+/* ========================================================= */
+/* SCROLLBAR UTILITY & FULL-BOOK PDF PRINT STYLES            */
+/* ========================================================= */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@page {
+  size: auto;
+  margin: 10mm;
+}
+
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html,
+  body {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  header,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  main,
+  .wb-print-unlock {
+    position: static !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
+  .wb-print-page {
+    break-after: page;
+    page-break-after: always;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .wb-print-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
 }

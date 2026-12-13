@@ -14,7 +14,13 @@ async function TripDetailContent({
   params: Promise<{ slug: string }>;
 }) {
   await connection();
-  const { slug } = await params;
+  const { slug: rawSlug } = await params;
+  let decodedSlug = rawSlug;
+  try {
+    decodedSlug = decodeURIComponent(rawSlug);
+  } catch {
+    decodedSlug = rawSlug;
+  }
   const supabase = await createClient();
   const {
     data: { user },
@@ -27,8 +33,14 @@ async function TripDetailContent({
           where: { addresseeId: user.id, status: "PENDING" },
         })
       : 0,
-    prisma.trip.findUnique({
-      where: { slug },
+    prisma.trip.findFirst({
+      where: {
+        OR: [
+          { slug: decodedSlug },
+          { slug: rawSlug },
+          { id: decodedSlug },
+        ],
+      },
       include: {
         user: true,
         photos: { orderBy: [{ sortOrder: "asc" }, { takenAt: "asc" }] },

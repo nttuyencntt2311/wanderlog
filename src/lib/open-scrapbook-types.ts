@@ -26,6 +26,7 @@ export interface OpenCanvasItemBase {
   h: number;
   rotation: number;
   zIndex: number;
+  locked?: boolean;
 }
 
 export interface OpenPhotoItem extends OpenCanvasItemBase {
@@ -119,6 +120,65 @@ export type WrapbookStyleId =
   | "pantone"
   | "widescreen";
 
+export type PhotoFocalPos = "top" | "center" | "bottom";
+
+export type WrapbookBookSize = "spread" | "magazine" | "square" | "pocket";
+
+export type WrapbookDecorPreset =
+  | "clean"
+  | "washi"
+  | "stamps"
+  | "stitched"
+  | "polaroid";
+
+export interface WrapbookPageSticker {
+  id: string;
+  artId: string;
+  x: number;
+  y: number;
+  rotation: number;
+  scale: number;
+}
+
+export interface WrapbookMemoryArtifact {
+  id: string;
+  kind: "ticket" | "receipt";
+  x: number;
+  y: number;
+  rotation: number;
+  // Ticket fields
+  fromCode?: string;
+  fromCity?: string;
+  toCode?: string;
+  toCity?: string;
+  carrier?: string;
+  seat?: string;
+  passenger?: string;
+  date?: string;
+  accentColor?: string;
+  // Receipt fields
+  shopName?: string;
+  location?: string;
+  items?: { name: string; price: string }[];
+  total?: string;
+  note?: string;
+}
+
+export interface WrapbookInkStroke {
+  id: string;
+  mode: "pen" | "highlighter";
+  color: string;
+  width: number;
+  points: [number, number][];
+}
+
+export interface WrapbookCoverConfig {
+  color: string;
+  subtitle: string;
+  coverPhotoId: string | null;
+  bookSize?: WrapbookBookSize;
+}
+
 export interface WrapbookPage {
   id: string;
   style: WrapbookStyleId;
@@ -128,6 +188,22 @@ export interface WrapbookPage {
   mood: string;
   story: string;
   photoIds: string[];
+  photoFocals?: Record<string, PhotoFocalPos>;
+  paperBg?: string;
+  decorPreset?: WrapbookDecorPreset;
+  stickers?: WrapbookPageSticker[];
+  artifacts?: WrapbookMemoryArtifact[];
+  inkStrokes?: WrapbookInkStroke[];
+  audioEmbed?: {
+    kind: "spotify" | "voice";
+    title: string;
+    url: string;
+  } | null;
+  weather?: {
+    icon: "sun" | "cloudsun" | "cloud" | "rain" | "moon";
+    temp: string;
+    note: string;
+  } | null;
   extras?: Record<string, string>;
 }
 
@@ -138,7 +214,10 @@ export interface OpenCanvasPayload {
   guestbook?: GuestbookEntry[];
   activeTemplateId?: string | null;
   templateTexts?: Record<string, string>;
+  templatePhotoMap?: Record<string, string>;
+  templateFocalMap?: Record<string, PhotoFocalPos>;
   wrapbookMode?: boolean;
+  wrapbookCover?: WrapbookCoverConfig;
   wrapbookPages?: WrapbookPage[];
   activeWrapbookPageId?: string | null;
   items: OpenCanvasItem[];

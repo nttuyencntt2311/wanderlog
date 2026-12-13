@@ -18,6 +18,7 @@ import {
   Lock,
   UserPlus,
   Share2,
+  Mail,
   MapPin,
   ImagePlus,
   StickyNote,
@@ -62,10 +63,17 @@ import {
   Type,
   PanelRight,
   Magnet,
+  ChevronDown,
+  Play,
+  Pause,
+  Newspaper,
 } from "lucide-react";
 import { BlurHashImage } from "./BlurHashImage";
 import { FriendsDrawer } from "./FriendsDrawer";
 import { TripWrappedModal } from "./TripWrappedModal";
+import { SignatureExperiencesView } from "./SignatureExperiencesView";
+import { SealedEnvelopeOverlay, EnvelopeShareModal } from "./SealedEnvelopeOverlay";
+import { MagazineCoverModal } from "./MagazineCoverModal";
 import {
   StickerStudioPopover,
   renderStickerNode,
@@ -85,7 +93,7 @@ const OpenScrapbookBoard = dynamic(() => import("./OpenScrapbookBoard"), {
   ),
 });
 
-export type ViewMode = "freeform" | "templates" | "wrapbook" | "grid" | "map";
+export type ViewMode = "freeform" | "wrapbook" | "grid" | "map";
 export type StudioTool = "select" | "hand" | "draw" | "erase" | "text";
 export type PhotoFrame =
   | "POLAROID"
@@ -324,7 +332,7 @@ export function ScrapbookWorkspace({
   currentUser,
   initialPendingFriends,
 }: ScrapbookWorkspaceProps) {
-  const [viewMode, setViewMode] = useState<ViewMode>("freeform");
+  const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const [photos, setPhotos] = useState<PhotoRecord[]>(() =>
     initialPhotos.map((p, idx) => {
       const def = getDefaultPhotoPos(idx);
@@ -357,6 +365,37 @@ export function ScrapbookWorkspace({
   const [friendsOpen, setFriendsOpen] = useState(false);
   const [pendingFriends, setPendingFriends] = useState(initialPendingFriends);
   const [wrappedOpen, setWrappedOpen] = useState(false);
+  const [coverMakerOpen, setCoverMakerOpen] = useState(false);
+  const [shareMenuOpen, setShareMenuOpen] = useState(false);
+  const shareMenuRef = useRef<HTMLDivElement | null>(null);
+  const [autoFlyMap, setAutoFlyMap] = useState(false);
+  const [envelopeShareOpen, setEnvelopeShareOpen] = useState(false);
+  const [envelopeOverlayOpen, setEnvelopeOverlayOpen] = useState(false);
+  const [envelopeSecretNote, setEnvelopeSecretNote] = useState("");
+
+  useEffect(() => {
+    if (!shareMenuOpen) return;
+    const onOutside = (e: MouseEvent) => {
+      if (shareMenuRef.current && !shareMenuRef.current.contains(e.target as Node)) {
+        setShareMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onOutside);
+    return () => document.removeEventListener("mousedown", onOutside);
+  }, [shareMenuOpen]);
+
+  // Tự mở Phong bì Niêm phong Sáp nếu link có ?envelope=1
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get("envelope") === "1") {
+      const note = sp.get("note") || "";
+      setEnvelopeSecretNote(note);
+      setEnvelopeOverlayOpen(true);
+    }
+  }, []);
+  const [postcardOpen, setPostcardOpen] = useState(false);
+  const [postcardMsg, setPostcardMsg] = useState("Gửi bạn một tấm bưu thiếp nhỏ từ chuyến đi đáng nhớ này!");
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   // Freehand Doodle Studio state (5 brushes + 3 sizes + 11 colors + custom Hex)
@@ -1279,10 +1318,8 @@ export function ScrapbookWorkspace({
     showToast("Bấm vào bất kỳ vị trí nào trên bản đồ để ghim ảnh này");
   };
 
-  const cycleVisibility = () => {
-    if (!isOwner) return;
-    const order = ["FRIENDS", "PUBLIC", "PRIVATE"];
-    const next = order[(order.indexOf(visibility) + 1) % order.length];
+  const updateVisibility = (next: "PRIVATE" | "FRIENDS" | "PUBLIC") => {
+    if (!isOwner || visibility === next) return;
     setVisibility(next);
     persistTrip({ visibility: next });
     const labels: Record<string, string> = {
@@ -1292,6 +1329,30 @@ export function ScrapbookWorkspace({
     };
     showToast(`Quyền riêng tư: ${labels[next]}`);
   };
+
+  useEffect(() => {
+    if (viewMode !== "map" || !autoFlyMap || gpsPhotos.length < 2) return;
+    let idx = Math.max(0, gpsPhotos.findIndex((p) => p.id === activePhotoId));
+    const flyToStop = (i: number) => {
+      const stop = gpsPhotos[i];
+      if (!stop || stop.lat === null || stop.lng === null) return;
+      setActivePhotoId(stop.id);
+      mapRef.current?.flyTo({
+        center: [stop.lng, stop.lat],
+        zoom: 13.8,
+        pitch: 44,
+        bearing: i % 2 === 0 ? -12 : 12,
+        speed: 0.85,
+        essential: true,
+      });
+    };
+    flyToStop(idx);
+    const timer = window.setInterval(() => {
+      idx = (idx + 1) % gpsPhotos.length;
+      flyToStop(idx);
+    }, 4200);
+    return () => window.clearInterval(timer);
+  }, [viewMode, autoFlyMap, gpsPhotos]);
 
   const handleShareLink = async () => {
     try {
@@ -1636,11 +1697,11 @@ export function ScrapbookWorkspace({
   const activeBrushCfg = getStrokeConfig(brushStyle, brushSize);
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className={viewMode === "freeform" || viewMode === "wrapbook" ? "flex h-screen flex-col overflow-hidden" : "flex min-h-screen flex-col"}>
       {/* ========================================================= */}
       {/* 1. STICKY TOP NAVIGATION BAR                              */}
       {/* ========================================================= */}
-      <header className="sticky top-0 z-40 w-full border-b border-[#DDC0BA]/60 bg-white/90 backdrop-blur-md">
+      <header className="sticky top-0 z-[650] w-full border-b border-[#DDC0BA]/60 bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-2 px-4 lg:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <Link href="/" className="group inline-flex shrink-0 items-center gap-2">
@@ -1662,6 +1723,7 @@ export function ScrapbookWorkspace({
             </div>
           </div>
 
+          {/* 3 CLEAR PRIMARY TABS: HÀNH TRÌNH · SỔ TAY · BẢN ĐỒ */}
           <div
             role="tablist"
             aria-label="Chế độ xem nhật ký"
@@ -1669,15 +1731,16 @@ export function ScrapbookWorkspace({
           >
             {(
               [
-                { id: "freeform", label: "Tự do", icon: Sparkles },
-                { id: "templates", label: "Mẫu tạp chí", icon: LayoutTemplate },
-                { id: "wrapbook", label: "Wrapbook", icon: BookOpen },
-                { id: "grid", label: "Bố cục gọn", icon: LayoutGrid },
+                { id: "grid", label: "Hành trình", icon: Compass },
+                { id: "wrapbook", label: "Sổ tay", icon: BookOpen },
                 { id: "map", label: "Bản đồ", icon: MapIcon },
               ] as const
             ).map((tab) => {
               const Icon = tab.icon;
-              const active = viewMode === tab.id;
+              const active =
+                tab.id === "wrapbook"
+                  ? viewMode === "wrapbook" || viewMode === "freeform"
+                  : viewMode === tab.id;
               return (
                 <button
                   key={tab.id}
@@ -1685,69 +1748,177 @@ export function ScrapbookWorkspace({
                   aria-selected={active}
                   type="button"
                   onClick={() => {
+                    setAutoFlyMap(false);
                     setViewMode(tab.id);
                     setOpenPopover(null);
                     setDrawMode(false);
                   }}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-medium transition-colors sm:px-3 cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium transition-colors sm:px-3.5 cursor-pointer ${
                     active
                       ? "bg-white text-[#9D3D26] shadow-sm"
                       : "text-[#56423D] hover:text-[#1B1C1A]"
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
-                  <span className={tab.id === "grid" ? "hidden sm:inline" : ""}>
-                    {tab.label}
-                  </span>
+                  <span>{tab.label}</span>
                 </button>
               );
             })}
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <button
-              type="button"
-              onClick={cycleVisibility}
-              title={isOwner ? "Bấm để đổi quyền riêng tư" : visInfo.label}
-              className="hidden items-center gap-1.5 rounded-full border border-[#DDC0BA]/80 bg-[#F5F3F0] px-2.5 py-1 text-[11px] font-medium text-[#1B1C1A] transition hover:bg-[#EFEEEB] md:inline-flex cursor-pointer"
-            >
-              <VisIcon className={`h-3.5 w-3.5 ${visInfo.color}`} />
-              <span>{visInfo.label}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setWrappedOpen(true)}
-              title="Tạo thẻ Trip Wrapped 9:16"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#DDC0BA]/80 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#9D3D26] transition hover:bg-[#FADCD5]/40 cursor-pointer"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span className="hidden xl:inline">Wrapped</span>
-            </button>
-
-            {currentUser && (
+          {/* UNIFIED RIGHT ACTIONS: CHIA SẺ & XUẤT + PROFILE */}
+          <div className="flex shrink-0 items-center gap-2">
+            <div ref={shareMenuRef} className="relative">
               <button
                 type="button"
-                onClick={() => setFriendsOpen(true)}
-                aria-label="Mở danh sách bạn bè"
-                className="relative inline-flex items-center gap-1.5 rounded-full border border-[#DDC0BA]/80 bg-white px-2 py-1.5 text-[11px] font-medium text-[#1B1C1A] transition hover:bg-[#F5F3F0] sm:px-2.5 cursor-pointer"
+                onClick={() => setShareMenuOpen((v) => !v)}
+                aria-expanded={shareMenuOpen}
+                className="relative inline-flex items-center justify-center gap-1.5 rounded-full bg-[#9D3D26] px-3 py-1.5 text-[12px] font-medium text-white shadow-sm transition hover:bg-[#BD553B] sm:px-3.5 cursor-pointer"
               >
-                <UserPlus className="h-4 w-4" />
-                <span className="hidden lg:inline">Bạn bè</span>
+                <Share2 className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Chia sẻ &amp; Xuất</span>
+                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${shareMenuOpen ? "rotate-180" : ""}`} />
                 {pendingFriends > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[#9D3D26] ring-2 ring-white" />
+                  <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[#EAB308] ring-2 ring-white" />
                 )}
               </button>
-            )}
 
-            <button
-              type="button"
-              onClick={handleShareLink}
-              className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#9D3D26] px-2.5 py-1.5 text-[11px] font-medium text-white shadow-sm transition hover:bg-[#BD553B] sm:px-3 cursor-pointer"
-            >
-              <Share2 className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Chia sẻ</span>
-            </button>
+              {shareMenuOpen && (
+                <div className="absolute right-0 mt-2 w-72 overflow-hidden rounded-2xl border border-[#DDC0BA]/80 bg-white/98 p-2 shadow-[0_20px_50px_-12px_rgba(24,18,14,0.22)] backdrop-blur-xl z-[660]">
+                  {/* Quyền riêng tư */}
+                  <div className="rounded-xl bg-[#FAF7F2] px-3 py-2.5">
+                    <div className="mb-1.5 flex items-center justify-between text-[10.5px] font-semibold uppercase tracking-wider text-[#8A726C]">
+                      <span>Quyền riêng tư</span>
+                      <span className={`inline-flex items-center gap-1 ${visInfo.color}`}>
+                        <VisIcon className="h-3 w-3" />
+                        {visInfo.label}
+                      </span>
+                    </div>
+                    {isOwner && (
+                      <div className="grid grid-cols-3 gap-1">
+                        {(
+                          [
+                            { id: "PRIVATE", label: "Riêng tư", icon: Lock },
+                            { id: "FRIENDS", label: "Bạn bè", icon: Users },
+                            { id: "PUBLIC", label: "Công khai", icon: Globe },
+                          ] as const
+                        ).map((opt) => {
+                          const OptIcon = opt.icon;
+                          const isCur = visibility === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => updateVisibility(opt.id)}
+                              className={`inline-flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-medium transition cursor-pointer ${
+                                isCur
+                                  ? "bg-[#1B1C1A] text-white shadow-xs"
+                                  : "bg-white text-[#56423D] hover:bg-[#EFEEEB]"
+                              }`}
+                            >
+                              <OptIcon className="h-3 w-3" />
+                              <span>{opt.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Chia sẻ */}
+                  <div className="mt-1.5 space-y-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShareMenuOpen(false);
+                        handleShareLink();
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[12.5px] font-medium text-[#1B1C1A] transition hover:bg-[#FAF7F2] cursor-pointer"
+                    >
+                      <Copy className="h-4 w-4 text-[#56423D]" />
+                      <span>Sao chép liên kết chuyến đi</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShareMenuOpen(false);
+                        setEnvelopeShareOpen(true);
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[12.5px] font-medium text-[#1B1C1A] transition hover:bg-[#FAF7F2] cursor-pointer"
+                    >
+                      <Mail className="h-4 w-4 text-[#9D3D26]" />
+                      <div>
+                        <div>Gửi Phong bì Niêm phong Sáp</div>
+                        <div className="text-[10.5px] font-normal text-[#8A726C]">
+                          Kèm lời nhắn bí mật mở dấu sáp đỏ
+                        </div>
+                      </div>
+                    </button>
+                  </div>
+
+                  {/* Xuất & Sáng tạo */}
+                  <div className="my-1.5 h-px bg-[#EFE6DC]" />
+                  <div className="space-y-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShareMenuOpen(false);
+                        setWrappedOpen(true);
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[12.5px] font-medium text-[#1B1C1A] transition hover:bg-[#FAF7F2] cursor-pointer"
+                    >
+                      <Sparkles className="h-4 w-4 text-[#9D3D26]" />
+                      <div>
+                        <div>Phim hành trình &amp; Story 9:16</div>
+                        <div className="text-[10.5px] font-normal text-[#8A726C]">
+                          Trip Wrapped có nhạc nền &amp; xuất PNG
+                        </div>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShareMenuOpen(false);
+                        setCoverMakerOpen(true);
+                      }}
+                      disabled={photos.length === 0}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[12.5px] font-medium text-[#1B1C1A] transition hover:bg-[#FAF7F2] disabled:opacity-45 cursor-pointer"
+                    >
+                      <Newspaper className="h-4 w-4 text-[#355B9F]" />
+                      <div>
+                        <div>Tạo Bìa Tạp chí / Poster Phim</div>
+                        <div className="text-[10.5px] font-normal text-[#8A726C]">
+                          Kinfolk, Vogue, Nat Geo, A24 nét cao
+                        </div>
+                      </div>
+                    </button>
+
+                    {currentUser && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShareMenuOpen(false);
+                          setFriendsOpen(true);
+                        }}
+                        className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-[12.5px] font-medium text-[#1B1C1A] transition hover:bg-[#FAF7F2] cursor-pointer"
+                      >
+                        <span className="inline-flex items-center gap-2.5">
+                          <UserPlus className="h-4 w-4 text-[#4C6544]" />
+                          <span>Danh sách bạn bè</span>
+                        </span>
+                        {pendingFriends > 0 && (
+                          <span className="rounded-full bg-[#9D3D26] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                            {pendingFriends}
+                          </span>
+                        )}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
 
             {currentUser && (
               <Link
@@ -1778,10 +1949,10 @@ export function ScrapbookWorkspace({
       {/* ========================================================= */}
       {/* 2. VIEW A: FREEFORM SCRAPBOOK + DOODLE LAYER              */}
       {/* ========================================================= */}
-      {(viewMode === "freeform" || viewMode === "templates" || viewMode === "wrapbook") && (
-        <main style={{ position: "relative", width: "100%", height: "calc(100vh - 56px)", minHeight: "600px", overflow: "hidden" }}>
+      {(viewMode === "freeform" || viewMode === "wrapbook") && (
+        <main className="relative flex-1 min-h-0 w-full overflow-hidden">
           <OpenScrapbookBoard
-            boardViewMode={viewMode === "templates" ? "templates" : viewMode === "wrapbook" ? "wrapbook" : "freeform"}
+            boardViewMode={viewMode === "wrapbook" ? "wrapbook" : "freeform"}
             onSwitchViewMode={(mode) => setViewMode(mode)}
             tripId={trip.id}
             tripTitle={trip.title}
@@ -1814,167 +1985,41 @@ export function ScrapbookWorkspace({
             onPhotoUploaded={() => {
               showToast("Đã thêm ảnh/video lên bàn vẽ 60fps!");
             }}
+            onDeleteTripPhoto={async (photoId) => {
+              const res = await fetch(`/api/photos/${photoId}`, { method: "DELETE" });
+              if (!res.ok) throw new Error("Delete failed");
+              const data = await res.json().catch(() => ({}));
+              setPhotos((prev) => prev.filter((p) => p.id !== photoId));
+              if (typeof data.totalDistanceKm === "number") {
+                setTotalDistanceKm(data.totalDistanceKm);
+              }
+            }}
           />
         </main>
       )}
 
       {/* ========================================================= */}
-      {/* VIEW B: STRUCTURED MASONRY GRID ("Bố cục gọn")            */}
+      {/* VIEW B: 4 SIGNATURE EXPERIENCES (COSMOS, CEREAL, RETRO, POLARSTEPS) */}
       {/* ========================================================= */}
       {viewMode === "grid" && (
-        <main
-          style={{ backgroundColor: paperColor }}
-          className={`paper-${paperTexture} ${darkCanvas ? "canvas-dark" : ""} flex-1 pb-32 transition-colors`}
-        >
-          <div className="mx-auto max-w-[1240px] px-4 pt-6 lg:px-8">
-            <div className="mb-6 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-              <div>
-                <div className="mb-1.5 inline-flex items-center gap-2">
-                  <span className="font-mono-meta text-[11px] uppercase tracking-widest text-[#9D3D26]">
-                    Bố cục gọn · Masonry
-                  </span>
-                  <span className="h-px w-6 bg-[#DDC0BA]" />
-                  <span className="font-mono-meta text-[11px] text-[#56423D]">
-                    {sortedGridPhotos.length} ảnh ·{" "}
-                    {nonDoodleItems.filter((c) => c.type === "note").length} ghi chú
-                  </span>
-                </div>
-                <h1
-                  style={{ color: darkCanvas ? "#FAF8F5" : inkColor }}
-                  className="font-headline text-[30px] font-bold leading-tight lg:text-[40px]"
-                >
-                  {trip.title}
-                </h1>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="mr-1 inline-flex items-center gap-1 text-[11px] font-medium text-[#56423D]">
-                  <ArrowUpDown className="h-3.5 w-3.5" />
-                  Sắp xếp:
-                </span>
-                {(
-                  [
-                    { id: "time-asc", label: "Sớm → Muộn" },
-                    { id: "time-desc", label: "Mới nhất" },
-                    { id: "location", label: "Địa điểm (A–Z)" },
-                  ] as const
-                ).map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => setGridSort(s.id)}
-                    className={`rounded-full px-3 py-1.5 text-[11px] font-medium transition cursor-pointer ${
-                      gridSort === s.id
-                        ? "bg-[#9D3D26] text-white shadow-sm"
-                        : "border border-[#DDC0BA] bg-white text-[#1B1C1A] hover:bg-[#F5F3F0]"
-                    }`}
-                  >
-                    {s.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {availableDays.length > 1 && (
-              <div className="mb-6 flex items-center gap-2 overflow-x-auto pb-2">
-                <button
-                  type="button"
-                  onClick={() => setGridDayFilter("all")}
-                  className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-medium cursor-pointer ${
-                    gridDayFilter === "all"
-                      ? "bg-[#30312F] text-[#F2F0ED]"
-                      : "border border-[#DDC0BA] bg-white text-[#1B1C1A]"
-                  }`}
-                >
-                  Tất cả ({photos.length})
-                </button>
-                {availableDays.map((day) => (
-                  <button
-                    key={day}
-                    type="button"
-                    onClick={() => setGridDayFilter(day)}
-                    className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-medium cursor-pointer ${
-                      gridDayFilter === day
-                        ? "bg-[#30312F] text-[#F2F0ED]"
-                        : "border border-[#DDC0BA] bg-white text-[#1B1C1A]"
-                    }`}
-                  >
-                    Ngày {day}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <div className="columns-1 gap-6 space-y-6 sm:columns-2 lg:columns-3">
-              {sortedGridPhotos.map((photo, idx) => (
-                <article
-                  key={photo.id}
-                  className="scrap-shadow relative break-inside-avoid rounded-[6px] border border-[#DDC0BA]/60 bg-white p-3.5 pb-4 transition-transform hover:-translate-y-0.5"
-                >
-                  <BlurHashImage
-                    src={photo.imageUrl}
-                    blurhash={photo.blurhash}
-                    alt={photo.caption || `Ảnh ${idx + 1}`}
-                    className={`mb-3 w-full rounded-[2px] ${
-                      idx % 3 === 1 ? "aspect-[3/4]" : "aspect-[4/3]"
-                    }`}
-                  />
-                  <div className="flex items-start justify-between gap-2">
-                    <h2 className="font-headline text-[20px] font-semibold italic text-[#1B1C1A]">
-                      {photo.caption || `Khoảnh khắc #${idx + 1}`}
-                    </h2>
-                    {photo.takenAt && (
-                      <span className="mt-1 shrink-0 font-mono-meta text-[11px] text-[#56423D]">
-                        {new Date(photo.takenAt).toLocaleDateString("vi-VN", {
-                          day: "2-digit",
-                          month: "2-digit",
-                        })}
-                      </span>
-                    )}
-                  </div>
-                  <div className="mt-3 flex items-center justify-between border-t border-[#DDC0BA]/40 pt-2.5">
-                    <button
-                      type="button"
-                      onClick={() => focusPhotoOnMap(photo)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[#DDC0BA] bg-[#F5F3F0] px-2.5 py-1 font-mono-meta text-[11px] text-[#1B1C1A] transition hover:border-[#9D3D26] hover:text-[#9D3D26] cursor-pointer"
-                    >
-                      <MapPin className="h-3 w-3 text-[#9D3D26]" />
-                      <span>
-                        {photo.lat !== null && photo.lng !== null
-                          ? `${photo.lat.toFixed(2)}°N · ${photo.lng.toFixed(2)}°E`
-                          : isOwner
-                            ? "Ghim GPS"
-                            : "Xem bản đồ"}
-                      </span>
-                    </button>
-                  </div>
-                </article>
-              ))}
-
-              {nonDoodleItems
-                .filter((c) => c.type === "note")
-                .map((note) => (
-                  <article
-                    key={note.id}
-                    className={`scrap-shadow break-inside-avoid rounded-[6px] border border-[#DDC0BA]/50 ${
-                      note.noteStyle === "butter"
-                        ? "bg-[#FFF6D6] p-4"
-                        : note.noteStyle === "kraft"
-                          ? "bg-[#EADBC8] p-4"
-                          : "notebook-scrap p-5 pl-11"
-                    }`}
-                  >
-                    <span className="mb-1.5 block font-mono-meta text-[11px] uppercase tracking-wider text-[#9D3D26]">
-                      {note.title || "Nhật ký"}
-                    </span>
-                    <p className="font-headline text-[15px] italic leading-relaxed text-[#1B1C1A]">
-                      {note.content}
-                    </p>
-                  </article>
-                ))}
-            </div>
-          </div>
-        </main>
+        <div className="flex-1 min-h-0 overflow-hidden">
+          <SignatureExperiencesView
+            tripTitle={trip.title}
+            tripDescription={trip.description}
+            authorName={trip.authorName}
+            dateRangeLabel={dateShort}
+            totalDistanceKm={trip.totalDistanceKm}
+            photos={photos}
+            isOwner={isOwner}
+            onTriggerUpload={() => quickFileInputRef.current?.click()}
+            onUpdateCaption={(photoId, caption) => {
+              setPhotos((prev) =>
+                prev.map((ph) => (ph.id === photoId ? { ...ph, caption } : ph)),
+              );
+              persistPhoto(photoId, { caption });
+            }}
+          />
+        </div>
       )}
 
       {/* ========================================================= */}
@@ -2012,7 +2057,7 @@ export function ScrapbookWorkspace({
                 return (
                   <article
                     key={photo.id}
-                    onClick={() => focusPhotoOnMap(photo)}
+                    onClick={() => { setAutoFlyMap(false); focusPhotoOnMap(photo); }}
                     className={`scrap-shadow flex cursor-pointer items-center gap-3.5 rounded-[14px] bg-white p-3 transition-colors ${
                       isPinning
                         ? "border-2 border-[#9D3D26] bg-[#FADCD5]/25 ring-2 ring-[#9D3D26]/20"
@@ -2091,6 +2136,25 @@ export function ScrapbookWorkspace({
           <section className="flex flex-col bg-[#F5F3F0] p-4 lg:col-span-7 lg:p-6">
             <div className="scrap-shadow-lg sticky top-20 relative h-[540px] flex-1 overflow-hidden rounded-[20px] border border-[#DDC0BA] bg-[#F2F5F0] lg:h-[calc(100vh-110px)]">
               <div ref={mapContainerRef} className="h-full w-full" />
+
+              {gpsPhotos.length >= 2 && (
+                <button
+                  type="button"
+                  onClick={() => setAutoFlyMap((v) => !v)}
+                  className={`absolute bottom-4 left-4 z-10 inline-flex items-center gap-2 rounded-full px-4 py-2 text-[12px] font-semibold shadow-lg transition cursor-pointer ${
+                    autoFlyMap
+                      ? "bg-[#9D3D26] text-white"
+                      : "border border-[#DDC0BA] bg-white/95 text-[#1B1C1A] backdrop-blur-md hover:bg-white"
+                  }`}
+                >
+                  {autoFlyMap ? (
+                    <Pause className="h-3.5 w-3.5" />
+                  ) : (
+                    <Play className="h-3.5 w-3.5 fill-current" />
+                  )}
+                  <span>{autoFlyMap ? "Dừng bay hành trình" : "Bay theo hành trình"}</span>
+                </button>
+              )}
 
               <div className="absolute left-4 top-4 z-10 flex w-[calc(100%-80px)] max-w-sm flex-col gap-2">
                 {isOwner && (
@@ -2277,7 +2341,7 @@ export function ScrapbookWorkspace({
       {/* ========================================================= */}
       {/* 3. FLOATING SCRAPBOOK STUDIO DOCK + POPOVERS (OWNER)      */}
       {/* ========================================================= */}
-      {isOwner && viewMode === "grid" && (
+      {false && isOwner && viewMode === "grid" && (
         <div
           onClick={(e) => e.stopPropagation()}
           className="fixed bottom-5 left-1/2 z-50 flex max-w-[95vw] -translate-x-1/2 flex-col items-center gap-3"
@@ -2658,6 +2722,116 @@ export function ScrapbookWorkspace({
         />
       )}
 
+      {postcardOpen && (
+        <div
+          className="fixed inset-0 z-[700] flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs"
+          onClick={() => setPostcardOpen(false)}
+        >
+          <div
+            className="w-full max-w-[640px] overflow-hidden rounded-3xl border border-[#DFCBB5] bg-[#FAF5EB] text-[#1C1B1A] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              className="h-2.5 w-full"
+              style={{
+                backgroundImage:
+                  "repeating-linear-gradient(-45deg, #9D3D26 0 14px, transparent 14px 22px, #355B9F 22px 36px, transparent 36px 44px)",
+              }}
+            />
+            <div className="grid grid-cols-1 gap-6 p-6 sm:grid-cols-12">
+              <div className="sm:col-span-6 space-y-2">
+                <div className="aspect-[4/3] overflow-hidden rounded-xl border-4 border-white bg-[#EAE2D9] shadow-md">
+                  {photos[0] ? (
+                    <img
+                      src={photos[0].imageUrl}
+                      alt={trip.title}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full items-center justify-center text-[12px] text-[#8A726C]">
+                      {trip.title}
+                    </div>
+                  )}
+                </div>
+                <div className="font-mono-meta text-[10px] uppercase tracking-wider text-[#8A726C]">
+                  {trip.title} · {totalDistanceKm} km · {photos.length} ảnh
+                </div>
+              </div>
+              <div className="sm:col-span-6 flex flex-col justify-between border-t border-dashed border-[#D7C4B8] pt-4 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0">
+                <div className="space-y-3">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <div className="font-mono-meta text-[9.5px] font-bold uppercase tracking-[0.2em] text-[#9D3D26]">
+                        AIRMAIL POSTCARD
+                      </div>
+                      <h3 className="font-headline text-[20px] font-bold italic">
+                        {trip.title}
+                      </h3>
+                    </div>
+                    <div className="flex h-12 w-12 rotate-6 flex-col items-center justify-center rounded-full border-2 border-dashed border-[#9D3D26]/65 text-[#9D3D26]">
+                      <span className="font-mono-meta text-[6.5px] font-bold">VIETNAM</span>
+                      <span className="font-headline text-[10px] font-bold italic">Post</span>
+                    </div>
+                  </div>
+                  <textarea
+                    rows={4}
+                    value={postcardMsg}
+                    onChange={(e) => setPostcardMsg(e.target.value)}
+                    className="w-full resize-none rounded-xl border border-[#E5DBD0] bg-white/80 p-2.5 font-headline text-[13px] italic leading-relaxed outline-none focus:border-[#9D3D26]"
+                  />
+                </div>
+                <div className="mt-4 flex items-center justify-between gap-2">
+                  <span className="font-mono-meta text-[10.5px] text-[#7A665C]">
+                    Từ: {trip.authorName}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const url = `${window.location.origin}/trips/${trip.slug}`;
+                      navigator.clipboard?.writeText(`${postcardMsg}\n${url}`);
+                      showToast("Đã sao chép lời nhắn & link Bưu thiếp!");
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#9D3D26] px-3.5 py-1.5 text-[11.5px] font-semibold text-white hover:bg-[#BD553B] cursor-pointer"
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
+                    <span>Gửi link Bưu thiếp</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div
+              className="h-2.5 w-full"
+              style={{
+                backgroundImage:
+                  "repeating-linear-gradient(-45deg, #9D3D26 0 14px, transparent 14px 22px, #355B9F 22px 36px, transparent 36px 44px)",
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      <SealedEnvelopeOverlay
+        open={envelopeOverlayOpen}
+        tripTitle={trip.title}
+        authorName={trip.authorName}
+        dateLabel={dateShort}
+        heroPhotoUrl={photos[0]?.imageUrl || null}
+        secretNote={envelopeSecretNote}
+        onEnterTrip={() => setEnvelopeOverlayOpen(false)}
+      />
+
+      <EnvelopeShareModal
+        open={envelopeShareOpen}
+        onClose={() => setEnvelopeShareOpen(false)}
+        tripSlug={trip.slug}
+        tripTitle={trip.title}
+        authorName={trip.authorName}
+        onPreviewEnvelope={(note) => {
+          setEnvelopeSecretNote(note);
+          setEnvelopeOverlayOpen(true);
+        }}
+      />
+
       <TripWrappedModal
         open={wrappedOpen}
         onClose={() => setWrappedOpen(false)}
@@ -2667,6 +2841,15 @@ export function ScrapbookWorkspace({
           authorName: trip.authorName,
           dateRangeLabel: dateShort,
         }}
+        photos={photos}
+      />
+
+      <MagazineCoverModal
+        open={coverMakerOpen}
+        onClose={() => setCoverMakerOpen(false)}
+        tripTitle={trip.title}
+        authorName={trip.authorName}
+        dateLabel={dateShort}
         photos={photos}
       />
     </div>

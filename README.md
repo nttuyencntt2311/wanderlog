@@ -1,143 +1,139 @@
-# WanderLog — Xưởng Sổ Ký Ức Du Lịch, Wrapbook & Bản Đồ Hành Trình
+# WanderLog — Xưởng Sổ Ký Ức Du Lịch, Wrapbook 10 Mẫu & Bản Đồ Hành Trình
 
-**WanderLog** là ứng dụng web nhật ký du lịch cá nhân hướng tới trải nghiệm thủ công tinh tế (lấy cảm hứng từ tạp chí *Kinfolk*, sổ tay *Hobonichi*, phòng tối phim 35mm và sách ảnh *Wrapbook*). Thay vì chỉ là một thư viện ảnh phẳng, mỗi chuyến đi trong WanderLog là một **cuốn ký ức sống** — có tọa độ GPS chính xác, âm thanh/nhạc nền của khoảnh khắc, chữ viết tay, mộc hộ chiếu tỉnh thành và lưu bút cùng bạn đồng hành.
+**WanderLog** là ứng dụng web nhật ký du lịch cá nhân hướng tới trải nghiệm thủ công tinh tế — kết hợp giữa tạp chí *Kinfolk*, phòng tối phim 35mm, sổ tay *Hobonichi*, bảng màu *Pantone*, sách ảnh *Swiss-Japanese* và khung hình điện ảnh *Cinematic HUD*. Mỗi chuyến đi không chỉ là một album ảnh, mà là một **cuốn sổ ký ức sống** có tọa độ GPS, âm thanh/nhạc nền, mộc hộ chiếu tỉnh thành và lưu bút cùng bạn đồng hành.
 
 ---
 
-## 1. Tầm nhìn & Toàn bộ Ý tưởng Sản phẩm
+## 1. Hệ sinh thái Trải nghiệm & Tính năng Chính
 
 ### 5 Không gian Trình bày cho cùng 1 Chuyến đi
-1. **Tự do (Open-source 60fps Infinite Canvas):**
-   - Bàn vẽ vô cực tự xây hoàn toàn mã nguồn mở (không `tldraw`, không watermark, không phí bản quyền).
-   - Kéo thả, xoay 360°, phóng to/thu nhỏ mượt 60fps, vẽ tay tự do (bút bi, bút dạ, bút nhớ, tẩy nét), hoàn tác/làm lại (`Ctrl/Cmd + Z/Y`).
-   - 8 tông màu giấy & 4 chất liệu giấy (chấm bi, kẻ ngang, kraft, trơn mịn); 8 khung ảnh (Polaroid, Wrapbook, Giấy xé, Phim 35mm, Bưu thiếp, Tem thư, Khung vòm, Tạp chí); 6 dáng cắt ảnh (Vuông, Tròn, Tim, Sao, Mây, Vé xé); 7 bộ lọc màu phim và lật ảnh.
-   - 5 bố cục mẫu 1 chạm thả trực tiếp lên bàn vẽ (`Bìa tạp chí`, `Nhật ký 1 ngày`, `Food Tour`, `Cuộn phim 35mm`, `Vé tàu & Hộ chiếu`).
-2. **Mẫu tạp chí (10 Mẫu Biên tập Viết chữ Trực tiếp):**
-   - Bộ 10 thiết kế tạp chí đặc trưng:
-     - `01` **Tạp chí Kinfolk** — Bố cục hiện đại, ảnh bìa lớn và ghi chú biên tập.
-     - `02` **Collage Hiện đại (Cosmos)** — Cắt dán tự do, băng keo washi, khung ảnh nghiêng.
-     - `03` **Vé tàu & Bưu thiếp Airmail** — Cuống vé máy bay/tàu hỏa và viền bưu thiếp đỏ-xanh.
-     - `04` **Bàn soi phim Darkroom** — Nền tối sâu, dải phim 35mm Kodak Portra và túi phim.
-     - `05` **Bản đồ GPS & Ghim tròn** — Đường nét đứt nối các điểm dừng ảnh tròn theo tọa độ.
-     - `06` **Góc cà phê & Hóa đơn nhiệt** — Phiếu thưởng thức in nhiệt ghi món ngon & giá tiền.
-     - `07` **Sách ảnh Swiss-Japanese** — Trang đôi tối giản, nhiều khoảng thở và mục lục khung ảnh.
-     - `08` **Moodboard Pantone (Are.na)** — Bảng màu sắc thái của chuyến đi kèm lưới ảnh.
-     - `09` **Sổ tay Hobonichi Timeline** — Giấy ô ly kẻ mờ theo dòng thời gian sáng–trưa–tối.
-     - `10` **Điện ảnh Widescreen & GPS HUD** — Khung toàn cảnh 21:9 kèm lớp phủ thông số tọa độ.
-   - Cho phép chuyển nhanh `01`–`10`, không lặp ảnh ở ô trống, nhấp viết trực tiếp tiêu đề, ghi chú, hóa đơn và chú thích từng ảnh ngay bên trong mẫu.
-3. **Wrapbook (Chế độ Sổ Bìa Vải Đóng Quyển Nhiều Trang):**
-   - Khởi đầu bằng **Bìa sổ bìa cứng** tùy chọn 5 màu vải linen (Đất nung, Xanh thông, Chàm đêm, Đen Charcoal, Vải Linen), ruy-băng đánh dấu trang, ảnh bìa và phụ đề.
-   - Bấm **Mở cuốn sổ** để lật từng **trang đôi** (`Trang 1`, `Trang 2`, `+ Thêm trang`): cột trái gõ thẳng tiêu đề, ngày, địa điểm, tâm trạng và nhật ký; cột phải tự cân bố cục theo đúng số ảnh gắn vào trang đó kèm chú thích dưới mỗi tấm.
-   - Mỗi trang có thể chọn 1 phong cách giấy riêng trong 10 kiểu, gắn/gỡ ảnh từ thư viện chuyến đi và bật chế độ **Tự lật trang**.
-4. **Bố cục gọn (Masonry Grid):** Xem nhanh toàn bộ ảnh theo thứ tự ngày chụp gọn gàng, hỗ trợ lọc và sửa nhanh.
-5. **Bản đồ ký ức (MapLibre GL JS):** Tự đọc EXIF (`lat`, `lng`, ngày giờ chụp), tính tổng quãng đường Haversine, ghim GPS thủ công và bay mượt (`flyTo`) tới đúng vị trí khi bấm ảnh.
+1. **Wrapbook Studio (`WrapbookStudioView.tsx` — Trọn bộ 10 Mẫu × 10 Bố cục = 100 thiết kế độc lập):**
+   - **Thư viện 10 mẫu sổ trực quan (`TEMPLATE_CATALOG`):** Chuyển nhanh mẫu cho **Cả cuốn sổ** hoặc **Chỉ trang này** kèm bản xem trước thu nhỏ.
+   - **Thanh công cụ đáy đồng nhất 5 nút:** `Ảnh · Mẫu sổ · Bố cục · Màu & Giấy · Chi tiết` cùng các thao tác Xóa trang / Lưu / In PDF.
+   - **3 chế độ xem:** `Mở đôi` (2 trang đối diện bằng chiều cao, có nếp gáy sách), `Từng trang`, `Cuộn dọc`.
+   - **Chỉnh sửa trực tiếp trên giấy (Zero Clutter):** Nhấp sửa trực tiếp mọi tiêu đề, ngày tháng, nhật ký, hóa đơn, tọa độ; bấm thẳng vào khung ảnh để đổi ảnh từ thư viện chuyến đi; `+ Thêm trang` tự động xoay vòng bố cục không lặp lại và khóa đúng định dạng mẫu đang chọn.
+   - **Trọn bộ 10 Mẫu Sổ đã tích hợp (v55):**
+     - `01` **Editorial Magazine (Kinfolk):** Bố cục tạp chí thanh lịch, chữ serif tinh tế, ghi chú biên tập.
+     - `02` **Polaroid Scrapbook (Cosmos):** Khung ảnh lấy liền nghiêng tự nhiên, băng keo washi, chữ viết tay.
+     - `03` **Airmail Vintage:** Bưu thiếp viền đỏ-xanh, tem thư, dấu bưu cục và cuống vé cổ điển.
+     - `04` **35mm Film Archive (Darkroom):** Nền tối phòng tối, dải phim 35mm đục lỗ sprocket, mã DX, bảng contact sheet & kính lúp loupe.
+     - `05` **GPS Route & Photo Map:** Bản đồ lộ trình chấm nét đứt, mốc độ cao, tọa độ GPS và ghim ảnh tròn.
+     - `06` **Café Receipt & Food Journal:** Hóa đơn in nhiệt, thẻ tasting notes cà phê, dấu vòng cà phê, sticker và 3 bảng màu quán.
+     - `07` **Swiss-Japanese Editorial (Art Book):** Lưới 12 cột Thụy Sĩ, khoảng trắng chủ đích *Ma*, chữ dọc Nhật, con dấu đỏ *Hanko* và 3 chất giấy Washi/Gallery/Charcoal.
+     - `08` **Pantone Color & Travel Moodboard:** Thẻ màu Pantone bấm sao chép mã HEX tức thì, đường nối trích màu Eyedropper SVG, giấy can mờ, mẫu vải lanh/kraft và 3 chủ đề màu.
+     - `09` **Hobonichi Grid Travel Diary:** Giấy Tomoe River kẻ ô 5mm (4 tông giấy), lịch trình theo giờ, dải ảnh Photobooth, checklist bấm tick trực tiếp, doodle vẽ tay và cuống vé.
+     - `10` **Cinematic Panorama & Frosted HUD:** Ảnh toàn cảnh 2.39:1, kính mờ Frosted HUD, tâm ngắm target lock, thước độ cao, la bàn, thanh letterbox và 3 hệ màu phim (*Deep Cinematic*, *Golden Hour*, *Arctic Glass*).
+2. **Tự do (`OpenScrapbookBoard.tsx` — Bàn vẽ vô cực 60fps mã nguồn mở):**
+   - Kéo thả, xoay 360°, phóng to/thu nhỏ mượt 60fps, vẽ tay tự do, hoàn tác/làm lại (`Ctrl/Cmd + Z/Y`), 8 tông màu giấy, 4 chất liệu giấy, 8 khung ảnh, 6 dáng cắt ảnh, 7 bộ lọc màu phim và 5 bố cục mẫu 1 chạm.
+   - Tích hợp **Thẻ Ghi âm Cassette** (thu âm trực tiếp trên trình duyệt), **Đĩa than Spotify**, và **Story Camera Tour** (tự động lướt camera qua từng ảnh theo trình tự thời gian).
+3. **Mẫu tạp chí (`EditorialTemplatesView.tsx`):** Xem nhanh và chỉnh sửa nội dung biên tập trên giao diện đọc tạp chí cổ điển.
+4. **Bố cục gọn (`Masonry Grid` & `ScrollytellingTrip.tsx`):** Lọc ảnh, sắp xếp lại thứ tự (`/api/trips/[tripId]/photos/reorder`) và chế độ đọc cuộn kể chuyện.
+5. **Bản đồ ký ức (MapLibre GL JS):** Tự đọc EXIF (`lat`, `lng`, ngày giờ chụp), tính tổng quãng đường Haversine, ghim GPS thủ công và bay mượt (`flyTo`) tới vị trí ảnh.
 
-### 6 Nhóm Tính năng Sáng tạo Cốt lõi
-1. **Bố cục mẫu 1 chạm (Scrapbook & Magazine Templates):** Giảm cảm giác bí ý tưởng khi mở trang trắng.
-2. **Thẻ Ghi âm & Đĩa than nhạc nền (Audio & Soundtrack Card):** Thu âm trực tiếp trên trình duyệt (tiếng sóng biển, tiếng mưa, giọng kể tối đa 30s) thành băng cát-xét, hoặc gắn link Spotify thành đĩa than xoay phát nhạc ngay trên trang sổ.
-3. **Phát hành trình (Story Camera Tour):** Camera tự động lướt & zoom mượt qua từng ảnh theo trình tự thời gian kèm chú thích — biến cuốn sổ thành thước phim recap không cần dựng video.
-4. **Cắt dáng ảnh & Thẻ ngữ cảnh (Shape Mask & Mood/Food Cards):** Cắt dáng ảnh sáng tạo kết hợp thẻ thời tiết/tâm trạng và phiếu món ngon/chi tiêu.
-5. **Lưu bút & Trang trí chung (Co-op Scrapbook):** Kết bạn qua `@username`, mở quyền Co-op để bạn đi cùng dán ảnh, ký lưu bút trực tiếp lên chuyến đi.
-6. **Hộ chiếu đóng mộc tỉnh thành & Xuất ấn phẩm:** Tự động mở khóa 14 mộc vẽ tay địa danh Việt Nam trên trang cá nhân `/profile` từ tọa độ GPS ảnh đã ghim, kèm nút xuất PNG 2x, Trip Wrapped Story 9:16 và in PDF.
-
-### Ý tưởng Mở rộng Tương lai (Để sản phẩm thật sự "đã" & khác biệt)
-- **Kệ sách Wrapbook 3D (Bookshelf Library):** Trang chủ hiển thị các chuyến đi như những cuốn sách vải đặt cạnh nhau trên kệ gỗ (thấy gáy sách, màu bìa, năm đi) thay vì chỉ là lưới thẻ thông thường.
-- **Tự động điền Thời tiết lịch sử & Địa danh:** Dựa trên ngày chụp EXIF + GPS, tự gợi ý thời tiết hôm đó (nắng/mưa/nhiệt độ) và tên địa điểm/tỉnh thành chính xác.
-- **Lật trang 3D & Nhạc nền theo từng chương:** Chuyển trang Wrapbook có hiệu ứng lật giấy vật lý, mỗi chương/trang có thể gắn 1 bản nhạc Spotify hoặc đoạn âm thanh nền riêng.
-- **Bưu thiếp kỹ thuật số (Send a Postcard):** Chọn 1 ảnh đẹp nhất + vài dòng nhắn gửi + tem mộc GPS để tạo link bưu thiếp gửi tặng bạn bè (mở ra như xé phong bì).
-- **Trợ lý biên tập nhật ký (AI Editor tùy chọn):** Gợi ý tiêu đề tạp chí, chỉnh giọng văn nhật ký (mộc mạc / thơ mộng / vui nhộn) hoặc tự phân nhóm ảnh theo ngày/địa điểm để chia trang Wrapbook tự động.
-- **Bản đồ chinh phục 63 tỉnh thành Việt Nam:** Tô sáng từng tỉnh đã đi qua trên bản đồ SVG kèm bộ sưu tập đầy đủ mộc hộ chiếu vẽ tay.
-- **Xuất Sách in & Bộ ảnh Carousel:** Xuất PDF khổ A5/Vuông chuẩn đem ra tiệm in thành sách thật, và xuất hàng loạt từng trang thành ảnh 4:5 hoặc 9:16 đăng Instagram/Threads/Facebook.
+### Các Tính năng Nổi bật Khác
+- **AI Book Designer (`AiBookDesignerModal.tsx` + `/api/trips/[tripId]/ai-design`):** Hỗ trợ tự động dàn trang và gợi ý cấu trúc sách ảnh từ bộ ảnh của chuyến đi.
+- **Trải nghiệm Kỷ vật (`SealedEnvelopeOverlay.tsx`, `MagazineCoverModal.tsx`, `MemoryArtifactModal.tsx`, `TripWrappedModal.tsx`):** Hiệu ứng mở phong bì niêm phong, tạo bìa tạp chí, thẻ kỷ vật và Trip Wrapped 9:16.
+- **Hộ chiếu tỉnh thành & Bạn bè Co-op (`/profile`, `FriendsDrawer.tsx`):** Tự mở khóa 14 mộc hộ chiếu địa danh Việt Nam từ GPS, kết bạn qua `@username`, chia sẻ quyền xem (`PRIVATE` / `FRIENDS` / `PUBLIC`) và ký lưu bút (`/api/trips/[tripId]/guestbook`).
 
 ---
 
-## 2. Nhật ký Chỉnh sửa đã thực hiện (Changelog)
+## 2. Nhật ký Chỉnh sửa (Changelog)
 
-- **Giai đoạn nền tảng (v1 → v5):** Next.js 16.5, Supabase Auth (Google Login), Prisma PostgreSQL, Cloudinary Signed Upload, đọc EXIF + nén WebP + giữ GIF/Video + BlurHash, bản đồ MapLibre + Haversine, Trip Wrapped 9:16, kết bạn `@username`.
-- **Giai đoạn 6 tính năng sáng tạo (v6 → v8):** Thêm 14 mộc hộ chiếu tỉnh thành (`/profile`), API Co-op & Guestbook, thẻ ghi âm Cassette & Đĩa than Spotify, Story Camera Tour, 6 dáng cắt ảnh & 7 màu phim.
-- **Giai đoạn thay lõi bàn vẽ mở (v9 → v12):** Gỡ hoàn toàn `tldraw` v4 (loại bỏ lỗi crash `getIndicatorPath` và watermark `"Get a license for production"`), tự xây bàn vẽ 60fps mã nguồn mở (`OpenScrapbookBoard.tsx`), loại bỏ toàn bộ OS emoji thô thay bằng icon vector Lucide.
-- **Giai đoạn 10 Mẫu tạp chí & Wrapbook (v13 → v18):**
-  - Tích hợp 10 mẫu biên tập (`EditorialTemplatesView.tsx`), sửa lỗi nhân bản 1 ảnh ra 10 khung trống, gỡ khung thừa trên/dưới để sửa tiêu đề, ghi chú & chú thích ảnh trực tiếp ngay trong từng mẫu.
-  - Tách **Wrapbook** thành chế độ riêng (`WrapbookStudioView.tsx`) có **Bìa sổ vải 5 màu**, ruy-băng đánh dấu, nhiều trang mở đôi thích ứng theo số ảnh thật và tự lật trang.
-  - Mở rộng thanh điều hướng thành 5 chế độ rõ ràng: **Tự do · Mẫu tạp chí · Wrapbook · Bố cục gọn · Bản đồ**.
-- **Giai đoạn vá lỗi nghiêm trọng (v16 → v19):**
-  - Sửa lỗi tải ảnh thất bại lên Cloudinary (`processed.uploadFile`, `processed.resourceType`, `processed.mediaKind`, `processed.blurhash`).
-  - Sửa lỗi API `/api/trips/[tripId]/photos` gửi đúng `{ photos: [...] }` và trả về `createdPhotos` chứa ID thật từ database.
-  - Sửa lỗi `Runtime ReferenceError: Cannot access uninitialized variable` (TDZ) do thứ tự khai báo `dynamic()` và `useEffect` trong `ScrapbookWorkspace.tsx`, `OpenScrapbookBoard.tsx` và `WrapbookStudioView.tsx`.
+- **v1 → v5 (Nền tảng):** Next.js 16.5, Supabase Auth (Google OAuth), Prisma PostgreSQL, Cloudinary Signed Upload, đọc EXIF + nén WebP + giữ GIF/Video + BlurHash, bản đồ MapLibre + Haversine, Trip Wrapped 9:16, kết bạn `@username`.
+- **v6 → v12 (6 tính năng sáng tạo & Lõi bàn vẽ mở):** 14 mộc hộ chiếu (`/profile`), API Co-op & Guestbook, thẻ ghi âm Cassette & Đĩa than Spotify, Story Camera Tour, gỡ hoàn toàn `tldraw` để thay bằng `OpenScrapbookBoard.tsx` 60fps mã nguồn mở.
+- **v13 → v19 (Ổn định API & Chế độ đọc):** Sửa lỗi upload Cloudinary (`processed.uploadFile`), sửa API lưu ảnh `/api/trips/[tripId]/photos`, vá lỗi TDZ (`ReferenceError`), thêm `AiBookDesignerModal`, `SealedEnvelopeOverlay`, `ScrollytellingTrip`.
+- **v20 → v55 (Hoàn thiện Trọn bộ 10 Mẫu Wrapbook Studio):**
+  - Chuẩn hóa **100% phông chữ an toàn tiếng Việt** (`Lora`, `Patrick Hand`, `Be Vietnam Pro`, `JetBrains Mono`).
+  - Chuẩn hóa **thanh công cụ đáy 5 nút** và **Thư viện chọn mẫu trực quan** cho toàn bộ 10 mẫu.
+  - Xây dựng và tích hợp đầy đủ **Mẫu 01 → Mẫu 10** vào `WrapbookStudioView.tsx` (tổng 100 bố cục trang độc lập không lặp lại, xác thực cân bằng cú pháp TS/JSX và đầy đủ hàm render).
+- **v56 (Sạch lỗi TypeScript Build):** Vá lỗi thiếu tham số `isSelected` trong `OpenScrapbookBoard.tsx` và lỗi ref `quickFileInputRef` trong `ScrapbookWorkspace.tsx`.
 
 ---
 
-## 3. Đánh giá thẳng thắn: Vì sao hiện tại mới đạt ~40%?
+## 3. Đánh giá Tiến độ Thực tế (~70% Hoàn thiện)
 
-| Hạng mục | Thực trạng hiện tại | Vấn đề cần khắc phục |
+| Hạng mục | Trạng thái hiện tại | Việc cần làm tiếp |
 | --- | --- | --- |
-| **Đồng nhất thiết kế (UI/UX)** | 5 chế độ đã chạy được nhưng cảm giác còn rời rạc | Thanh công cụ, phông chữ, khoảng thở giữa `Tự do`, `Mẫu tạp chí`, `Wrapbook` chưa chung một ngôn ngữ biên tập tinh gọn. |
-| **Chỉnh sửa ảnh trong Mẫu & Wrapbook** | Ảnh mới xếp theo thứ tự mặc định, cắt `object-cover` cố định | Chưa cho bấm từng ô để chọn ảnh cụ thể, chưa kéo-thả đổi vị trí (drag-to-swap), chưa chỉnh vùng cắt (crop/focal point). |
-| **Lưu dữ liệu Bìa sổ Wrapbook** | Đổi màu bìa & phụ đề hoạt động trên UI | Chưa lưu `coverColor`, `coverSubtitle`, `coverPhotoId` xuống `Trip.canvasItems` nên F5 sẽ bị reset về mặc định. |
-| **Công cụ dàn trang Bàn vẽ Tự do** | Có kéo/xoay/vẽ/khung/sticker cơ bản | Thiếu đường gióng căn lề thông minh (snap guides), chọn nhiều đối tượng (multi-select), khóa lớp (lock) và xuất PNG 2x chưa vẽ đủ sticker SVG / font tiếng Việt. |
-| **Xuất ấn phẩm (PDF / Story)** | Dùng `window.print()` mặc định | Dễ vỡ trang khi in nhiều trang; chưa xuất từng trang Wrapbook/Mẫu tạp chí thành ảnh PNG sắc nét đăng mạng xã hội. |
-| **Mobile & Co-op Realtime** | Chủ yếu mới ổn trên Desktop, Co-op cần F5 | Thiếu pinch-to-zoom mượt trên điện thoại, thiếu bottom sheet inspector, và Co-op chưa đồng bộ thời gian thực qua Supabase Realtime. |
+| **10 Mẫu Wrapbook Studio** | Đã hoàn thiện đủ 10/10 mẫu (100 bố cục) | Tách nhỏ `WrapbookStudioView.tsx` (hiện ~9.400 dòng) thành các module theo từng mẫu để dễ bảo trì và tăng tốc biên dịch. |
+| **Lưu dữ liệu & Đồng bộ** | Lưu tốt `pages` và `extras` vào `Trip.canvasItems` | Bổ sung tự động lưu (auto-save debounce) + chỉ báo trạng thái *"Đang lưu / Đã lưu"* và đồng bộ đầy đủ cài đặt Bìa sổ (`coverColor`, `coverSubtitle`, `coverPhotoId`). |
+| **Thao tác ảnh trong Wrapbook** | Bấm đổi ảnh trực tiếp trên từng ô | Thêm chỉnh vùng cắt (focal point `object-position`), kéo-thả đổi chỗ 2 ảnh (drag-to-swap) và tải ảnh mới ngay trong popover chọn ảnh. |
+| **Xuất PDF & Chia sẻ ảnh** | Có nút in `window.print()` cơ bản | Chuẩn hóa `@media print` từng trang sạch đẹp không lệch lề, và xuất từng trang Wrapbook thành ảnh PNG 2x (4:5 / 9:16) để chia sẻ mạng xã hội. |
+| **Kiểm thử Build & Deploy** | Đang chạy ở môi trường Local Dev | Chạy kiểm tra `npm run build` (TypeScript strict), tối ưu tải ảnh (lazy-load), kiểm thử Mobile UX và deploy lên Vercel. |
 
 ---
 
-## 4. Kế hoạch Chỉnh sửa & Nâng cấp (40% → 100%)
+## 4. Lộ trình Bước tiếp theo (70% → 100%)
 
-### Chặng 1 — Làm "đã tay" & hoàn thiện lõi sử dụng (40% → 65%)
-- [ ] **Lưu bền vững Bìa sổ Wrapbook:** Lưu `coverColor`, `coverSubtitle`, `coverPhotoId` vào `Trip.canvasItems` (kèm chọn ảnh bìa từ thư viện chuyến đi).
-- [ ] **Điều khiển ảnh linh hoạt trong 10 Mẫu tạp chí & Wrapbook:**
-  - Bấm trực tiếp vào bất kỳ ô ảnh nào để chọn ảnh từ thư viện, tải ảnh mới vào đúng ô đó, hoặc **kéo-thả đổi chỗ** 2 ảnh.
-  - Thêm nút căn khung cắt (`Trên / Giữa / Dưới`) và xoay/đổi bộ lọc màu phim ngay trên từng ảnh.
-- [ ] **Gọt lại giao diện đồng nhất:** Tinh gọn thanh công cụ, đồng bộ hệ màu giấy ấm + Playfair/Spline Sans Mono xuyên suốt 5 chế độ, không còn cảm giác ghép màn hình.
+### Bước 1 — Kiểm tra chạy thực tế & `npm run build` (Ưu tiên ngay)
+- [ ] Test chuyển đổi qua lại đủ 10 mẫu (01–10), test nút `+ Thêm trang`, lưu trang rồi F5 xác nhận dữ liệu không bị mất.
+- [x] Đã vá sạch lỗi TypeScript ở `OpenScrapbookBoard.tsx` và `ScrapbookWorkspace.tsx` (v56); sẵn sàng chạy `npx tsc --noEmit && npm run build`.
 
-### Chặng 2 — Nâng tầm Wrapbook & Xuất bản ấn phẩm (65% → 80%)
-- [ ] **Hiệu ứng lật trang 3D nhẹ & thanh xem trước trang (Page Thumbnails):** Lật trang mượt như sách thật, kéo đổi thứ tự trang.
-- [ ] **Gắn Thẻ Ghi âm, Đĩa than Spotify & Thời tiết vào trang Wrapbook:** Đọc nhật ký kèm nghe đúng âm thanh/nhạc nền của ngày hôm đó.
-- [ ] **Xuất PDF chuẩn sách in & xuất ảnh Carousel/Story:** Quy chuẩn CSS `@media print` (mỗi trang Wrapbook = 1 trang PDF sạch sẽ, không dính UI thừa) và nút tải từng trang thành ảnh PNG độ phân giải cao.
+### Bước 2 — Tách module `WrapbookStudioView.tsx` & Thêm Auto-save (70% → 80%)
+- [ ] Tách phần hằng số & hàm render của 10 mẫu sang thư mục `src/components/wrapbook/templates/` (mỗi mẫu 1 file nhỏ gọn 400–600 dòng) để code sạch, nhẹ và dễ chỉnh sửa từng mẫu về sau.
+- [ ] Thêm **Auto-save (debounce 1.5s)** + trạng thái *"Đã lưu lúc HH:MM"* và đảm bảo Bìa sổ Wrapbook lưu bền vững xuống `Trip.canvasItems`.
 
-### Chặng 3 — Bàn vẽ Tự do chuẩn Figma-mini (80% → 92%)
-- [ ] **Đường gióng căn lề thông minh (Smart Snap Guides):** Tự bắt dính mép và tâm khi kéo thả ảnh/ghi chú.
-- [ ] **Thao tác chuyên sâu:** Kéo khung chọn nhiều vật thể (multi-select), nhân bản nhanh (`Cmd/Ctrl + D`), khóa vị trí (Lock), nhóm lớp (Group).
-- [ ] **Nâng cấp bộ xuất PNG 2x:** Render trung thực toàn bộ khung giấy xé, băng keo washi, sticker SVG và phông chữ tiếng Việt.
+### Bước 3 — Nâng cấp Thao tác Ảnh & Xuất Ấn phẩm (80% → 92%)
+- [ ] Thêm nút **tải ảnh mới trực tiếp** ngay trong popover `Ảnh` của Wrapbook (không cần quay ra ngoài uploader), hỗ trợ **căn khung ảnh** (`Trên / Giữa / Dưới`) và **kéo-thả đổi vị trí ảnh**.
+- [ ] Hoàn thiện **Xuất PDF chuẩn sách in** (mỗi trang đôi/đơn = 1 trang giấy chuẩn, ẩn hoàn toàn thanh điều khiển) và nút **Xuất PNG từng trang** để đăng Instagram/Threads/Facebook.
 
-### Chặng 4 — Kệ sách, Co-op Realtime, Hộ chiếu & Mobile (92% → 100%)
-- [ ] **Kệ sách Wrapbook trên Trang chủ & Hồ sơ:** Xem bộ sưu tập chuyến đi dưới dạng kệ sách bìa vải bên cạnh chế độ thẻ mặc định.
-- [ ] **Tối ưu di động (Mobile UX):** Pinch-to-zoom 2 ngón trên bàn vẽ, thanh chỉnh sửa dạng Bottom Sheet gọn tay.
-- [ ] **Co-op Realtime (Supabase Realtime) & Bưu thiếp:** Thấy bạn bè đang dán ảnh/ký lưu bút trực tiếp, hiệu ứng đóng mộc hộ chiếu ngay khi ghim GPS mới, và gửi bưu thiếp kỹ thuật số qua link.
+### Bước 4 — Tối ưu Mobile, Kệ sách 3D & Deploy Production (92% → 100%)
+- [ ] Tối ưu trải nghiệm di động (tự động chuyển sang chế độ `Từng trang` / `Cuộn dọc` trên màn hình nhỏ, thanh dock đáy gọn tay).
+- [ ] Thêm chế độ xem **Kệ sách Wrapbook** trên Trang chủ (`TripLibraryClient.tsx`).
+- [ ] Triển khai bản Production lên **Vercel** (cấu hình biến môi trường Supabase, Cloudinary, Google OAuth Redirect URL) và kiểm thử thực tế với người dùng.
 
 ---
 
-## 5. Tech Stack & Cấu trúc thư mục hiện tại
+## 5. Tech Stack, Database Schema & Cấu trúc Thư mục
 
 - **Frontend:** Next.js 16.5 (App Router, Turbopack), TypeScript, Tailwind CSS v4, Lucide Icons
 - **Bản đồ:** MapLibre GL JS + OpenFreeMap Vector Tiles
-- **Xử lý ảnh & Media:** `exifr`, Canvas API (nén `.webp`, giữ nguyên GIF/Video), `blurhash`
+- **Xử lý ảnh & Media:** `exifr`, Canvas API (nén `.webp`, giữ GIF/Video), `blurhash`
 - **Backend & Storage:** Next.js API Routes, PostgreSQL (Supabase), Prisma ORM v6, Supabase Auth (Google OAuth), Cloudinary Signed Upload
 
+### Mô hình Cơ sở dữ liệu (`prisma/schema.prisma`)
+- `User`: Thông tin tài khoản, `@username`, hồ sơ và quyền riêng tư mặc định (`PRIVATE` / `FRIENDS` / `PUBLIC`).
+- `Friendship`: Quan hệ kết bạn (`PENDING` / `ACCEPTED`).
+- `Trip`: Thông tin chuyến đi, `slug`, quãng đường `totalDistanceKm`, tùy chỉnh giấy/mực và toàn bộ dữ liệu bàn vẽ + Wrapbook trong trường JSON `canvasItems`.
+- `Photo`: Ảnh/media Cloudinary, `blurhash`, tọa độ GPS (`lat`, `lng`), `provinceName`, `takenAt`, thứ tự `sortOrder` và tọa độ tự do trên canvas.
+- `Stamp`: Mộc hộ chiếu địa danh gắn với chuyến đi.
+
+### Cấu trúc mã nguồn (`src/` — 49 files)
 ```text
 src/
 ├── app/
 │   ├── api/
 │   │   ├── cloudinary/sign/          # Ký chữ ký upload ảnh/video/audio an toàn
 │   │   ├── friends/                  # Kết bạn theo @username & duyệt lời mời
-│   │   ├── photos/[photoId]/         # Cập nhật khung ảnh, chú thích & tọa độ GPS
+│   │   ├── photos/[photoId]/         # Cập nhật khung ảnh, chú thích & GPS
 │   │   ├── profile/                  # Cập nhật hồ sơ & @username
-│   │   └── trips/                    # CRUD chuyến đi, lưu ảnh, Haversine, guestbook
+│   │   └── trips/                    # CRUD chuyến đi, ảnh, reorder, guestbook, ai-design
 │   ├── auth/callback/                # Google OAuth & đồng bộ User
 │   ├── profile/                      # Trang cá nhân & Hộ chiếu 14 mộc tỉnh thành
 │   ├── trips/[slug]/                 # Không gian 5 chế độ của chuyến đi
 │   └── page.tsx                      # Thư viện chuyến đi & tạo hành trình mới
 ├── components/
+│   ├── WrapbookStudioView.tsx        # Xưởng Wrapbook trọn bộ 10 mẫu × 10 bố cục (100 layouts)
 │   ├── OpenScrapbookBoard.tsx        # Bàn vẽ tự do 60fps, ghi âm, đĩa than, Story Tour
-│   ├── EditorialTemplatesView.tsx    # 10 mẫu tạp chí biên tập sửa chữ & chú thích trực tiếp
-│   ├── WrapbookStudioView.tsx        # Sổ bìa vải cứng nhiều trang mở đôi & tự lật trang
+│   ├── EditorialTemplatesView.tsx    # Chế độ đọc & sửa tạp chí biên tập
 │   ├── ScrapbookWorkspace.tsx        # Khung điều phối 5 chế độ + Masonry + Bản đồ MapLibre
+│   ├── AiBookDesignerModal.tsx       # Trợ lý AI dàn trang tự động
+│   ├── ScrollytellingTrip.tsx        # Chế độ cuộn kể chuyện hành trình
+│   ├── SealedEnvelopeOverlay.tsx     # Hiệu ứng mở phong bì niêm phong
+│   ├── MagazineCoverModal.tsx        # Tạo bìa tạp chí chuyến đi
+│   ├── MemoryArtifactModal.tsx       # Thẻ kỷ vật chuyến đi
+│   ├── SignatureExperiencesView.tsx  # Trải nghiệm dấu ấn đặc biệt
+│   ├── StudioRightPanel.tsx          # Bảng thuộc tính phụ trợ
 │   ├── StickerStudio.tsx             # Xưởng sticker, washi tape, tem & vé
+│   ├── TripLibraryClient.tsx         # Quản lý danh sách chuyến đi trang chủ
+│   ├── TripUploader.tsx              # Tải ảnh hàng loạt, nén WebP & ghim GPS
+│   ├── TripWrappedModal.tsx          # Thẻ tổng kết Trip Wrapped 9:16
+│   ├── FriendsDrawer.tsx / Modal.tsx # Quản lý bạn bè & lời mời kết bạn
 │   ├── ProfileClient.tsx             # Hồ sơ cá nhân & bộ sưu tập mộc hộ chiếu
-│   ├── BlurHashImage.tsx             # Hiển thị ảnh/GIF/video kèm BlurHash & màu phim
-│   ├── TripUploader.tsx              # Trình tải ảnh hàng loạt, nén WebP & ghim GPS
-│   └── TripWrappedModal.tsx          # Thẻ tổng kết Trip Wrapped 9:16
+│   ├── BlurHashImage.tsx             # Hiển thị ảnh/GIF/video kèm BlurHash & bộ lọc phim
+│   ├── Navbar.tsx & LoginButton.tsx  # Thanh điều hướng & đăng nhập Google
 └── lib/
-    ├── open-scrapbook-types.ts       # Kiểu dữ liệu bàn vẽ, Wrapbook & 5 mẫu tự do
+    ├── open-scrapbook-types.ts       # Kiểu dữ liệu bàn vẽ & 10 kiểu Wrapbook
+    ├── wrapbook-vibes.ts             # Bảng màu & sắc thái Wrapbook
     ├── image-processor.ts            # Đọc EXIF, nén WebP, xử lý GIF/Video & BlurHash
     ├── vietnam-stamps.ts             # 14 mộc hộ chiếu tỉnh thành Việt Nam
     ├── media.ts                      # 7 bộ lọc màu phim & tiện ích media
@@ -163,4 +159,8 @@ src/
 4. Chạy môi trường phát triển:
    ```bash
    npm run dev
+   ```
+5. Kiểm tra build trước khi deploy:
+   ```bash
+   npx tsc --noEmit && npm run build
    ```

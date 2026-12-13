@@ -126,11 +126,11 @@ export function FriendsDrawer({
     <>
       <div
         onClick={onClose}
-        className="fixed inset-0 z-50 bg-black/30 backdrop-blur-[1px]"
+        className="fixed inset-0 z-[760] bg-black/30 backdrop-blur-[1px]"
       />
       <aside
         aria-labelledby="friends-drawer-title"
-        className="fixed top-0 right-0 z-50 flex h-full w-full max-w-md flex-col border-l border-[#DDC0BA] bg-white text-[#1B1C1A] shadow-2xl"
+        className="fixed top-0 right-0 z-[770] flex h-full w-full max-w-md flex-col border-l border-[#DDC0BA] bg-white text-[#1B1C1A] shadow-2xl"
       >
         <header className="flex items-center justify-between border-b border-[#DDC0BA]/70 px-6 py-4">
           <div>

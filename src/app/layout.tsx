@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Lora, Be_Vietnam_Pro, JetBrains_Mono } from "next/font/google";
+import { Lora, Be_Vietnam_Pro, JetBrains_Mono, Patrick_Hand } from "next/font/google";
 import "./globals.css";
 
 const lora = Lora({
@@ -24,6 +24,13 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+const patrickHand = Patrick_Hand({
+  variable: "--font-patrick-hand",
+  subsets: ["latin", "vietnamese"],
+  weight: ["400"],
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "WanderLog — Sổ ảnh du lịch & Bản đồ ký ức",
   description:
@@ -38,7 +45,7 @@ export default function RootLayout({
   return (
     <html
       lang="vi"
-      className={`${lora.variable} ${beVietnamPro.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${lora.variable} ${beVietnamPro.variable} ${jetbrainsMono.variable} ${patrickHand.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-[#FAF8F5] text-[#1B1C1A] selection:bg-[#FADCD5] selection:text-[#1B1C1A]">
         {children}
