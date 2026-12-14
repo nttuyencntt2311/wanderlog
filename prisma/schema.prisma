@@ -30,9 +30,15 @@ model User {
   defaultVisibility Visibility @default(FRIENDS)
   createdAt         DateTime   @default(now())
 
-  trips            Trip[]
-  sentRequests     Friendship[] @relation("SentFriendships")
-  receivedRequests Friendship[] @relation("ReceivedFriendships")
+  trips               Trip[]
+  photos              Photo[]
+  memoryCategories    MemoryCategory[]
+  memorySubcategories MemorySubcategory[]
+  memoryTags          MemoryTag[]
+  memoryCollections   MemoryCollection[]
+  stickerPreferences  UserStickerPreference[]
+  sentRequests        Friendship[]            @relation("SentFriendships")
+  receivedRequests    Friendship[]            @relation("ReceivedFriendships")
 }
 
 model Friendship {
@@ -77,18 +83,23 @@ model Trip {
 }
 
 model Photo {
-  id           String    @id @default(uuid())
-  tripId       String
-  imageUrl     String
-  publicId     String
-  blurhash     String?
-  lat          Float?
-  lng          Float?
-  takenAt      DateTime?
-  provinceName String?
-  caption      String?
-  frameStyle   String    @default("POLAROID")
-  sortOrder    Int       @default(0)
+  id                String     @id @default(uuid())
+  userId            String?
+  tripId            String?
+  imageUrl          String
+  publicId          String
+  blurhash          String?
+  lat               Float?
+  lng               Float?
+  takenAt           DateTime?
+  provinceName      String?
+  caption           String?
+  frameStyle        String     @default("POLAROID")
+  sortOrder         Int        @default(0)
+  visibility        Visibility @default(PRIVATE)
+  isFavorite        Boolean    @default(false)
+  peopleTags        String[]   @default([])
+  primaryCategoryId String?
 
   // Tọa độ tự do trên bảng giấy Scrapbook
   posX       Float?
@@ -99,8 +110,15 @@ model Photo {
 
   createdAt DateTime @default(now())
 
-  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  user          User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trip          Trip?              @relation(fields: [tripId], references: [id], onDelete: SetNull)
+  categories    PhotoCategory[]
+  subcategories PhotoSubcategory[]
+  tags          PhotoTag[]
+  collections   CollectionPhoto[]
 
+  @@index([userId, createdAt])
+  @@index([userId, takenAt])
   @@index([tripId, sortOrder])
   @@index([tripId, takenAt])
 }
@@ -113,4 +131,133 @@ model Stamp {
   badgeIcon    String?
 
   trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+}
+
+model MemoryCategory {
+  id         String   @id @default(uuid())
+  userId     String
+  name       String
+  slug       String
+  icon       String   @default("sparkles")
+  color      String   @default("#9D3D26")
+  coverUrl   String?
+  sortOrder  Int      @default(0)
+  isFavorite Boolean  @default(false)
+  isSystem   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subcategories MemorySubcategory[]
+  photos        PhotoCategory[]
+
+  @@unique([userId, slug])
+  @@index([userId, sortOrder])
+}
+
+model MemorySubcategory {
+  id         String   @id @default(uuid())
+  categoryId String
+  userId     String
+  name       String
+  slug       String
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  category MemoryCategory     @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  user     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photos   PhotoSubcategory[]
+
+  @@unique([categoryId, slug])
+  @@index([userId, categoryId])
+}
+
+model MemoryTag {
+  id        String   @id @default(uuid())
+  userId    String
+  name      String
+  color     String?
+  createdAt DateTime @default(now())
+
+  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photos PhotoTag[]
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+model PhotoCategory {
+  photoId    String
+  categoryId String
+  isPrimary  Boolean @default(false)
+
+  photo    Photo          @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  category MemoryCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([photoId, categoryId])
+  @@index([categoryId])
+}
+
+model PhotoSubcategory {
+  photoId       String
+  subcategoryId String
+
+  photo       Photo             @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  subcategory MemorySubcategory @relation(fields: [subcategoryId], references: [id], onDelete: Cascade)
+
+  @@id([photoId, subcategoryId])
+  @@index([subcategoryId])
+}
+
+model PhotoTag {
+  photoId String
+  tagId   String
+
+  photo Photo     @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  tag   MemoryTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([photoId, tagId])
+  @@index([tagId])
+}
+
+model MemoryCollection {
+  id          String   @id @default(uuid())
+  userId      String
+  name        String
+  description String?
+  coverUrl    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user   User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photos CollectionPhoto[]
+
+  @@index([userId, updatedAt])
+}
+
+model CollectionPhoto {
+  collectionId String
+  photoId      String
+  sortOrder    Int      @default(0)
+  addedAt      DateTime @default(now())
+
+  collection MemoryCollection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  photo      Photo            @relation(fields: [photoId], references: [id], onDelete: Cascade)
+
+  @@id([collectionId, photoId])
+  @@index([photoId])
+}
+
+model UserStickerPreference {
+  id         String   @id @default(uuid())
+  userId     String
+  stickerKey String
+  isFavorite Boolean  @default(false)
+  lastUsedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, stickerKey])
+  @@index([userId, isFavorite])
+  @@index([userId, lastUsedAt])
 }

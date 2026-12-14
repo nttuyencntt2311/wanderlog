@@ -71,7 +71,7 @@ async function HomeContent() {
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
       include: {
-        photos: { select: { id: true, lat: true, lng: true } },
+        photos: { select: { id: true, lat: true, lng: true, imageUrl: true } },
       },
     }),
     prisma.friendship.count({
@@ -80,10 +80,42 @@ async function HomeContent() {
   ]);
 
   const serializedTrips = trips.map((t) => {
-    const items = Array.isArray(t.canvasItems) ? t.canvasItems : [];
+    const rawCanvas =
+      t.canvasItems && typeof t.canvasItems === "object" && !Array.isArray(t.canvasItems)
+        ? (t.canvasItems as Record<string, unknown>)
+        : null;
+    const rawCover =
+      rawCanvas?.wrapbookCover &&
+      typeof rawCanvas.wrapbookCover === "object" &&
+      !Array.isArray(rawCanvas.wrapbookCover)
+        ? (rawCanvas.wrapbookCover as Record<string, unknown>)
+        : null;
+
+    const coverColor =
+      typeof rawCover?.color === "string" && /^#[0-9a-fA-F]{6}$/.test(rawCover.color)
+        ? rawCover.color
+        : null;
+    const coverSubtitle =
+      typeof rawCover?.subtitle === "string" && rawCover.subtitle.trim()
+        ? rawCover.subtitle.trim()
+        : null;
+    const coverPhotoId =
+      typeof rawCover?.coverPhotoId === "string" ? rawCover.coverPhotoId : null;
+    const matchedCoverPhoto = coverPhotoId
+      ? t.photos.find((p) => p.id === coverPhotoId)?.imageUrl || null
+      : null;
+
+    const items = Array.isArray(t.canvasItems)
+      ? t.canvasItems
+      : Array.isArray(rawCanvas?.items)
+        ? rawCanvas.items
+        : [];
     const noteCount = items.filter(
       (i: unknown) =>
-        i && typeof i === "object" && (i as { type?: string }).type === "note"
+        i &&
+        typeof i === "object" &&
+        ((i as { type?: string }).type === "note" ||
+          (i as { kind?: string }).kind === "note")
     ).length;
 
     return {
@@ -91,7 +123,9 @@ async function HomeContent() {
       title: t.title,
       slug: t.slug,
       description: t.description,
-      coverUrl: t.coverUrl,
+      coverUrl: matchedCoverPhoto || t.coverUrl || t.photos[0]?.imageUrl || null,
+      coverColor,
+      coverSubtitle,
       visibility: t.visibility,
       totalDistanceKm: t.totalDistanceKm,
       startDate: t.startDate ? t.startDate.toISOString() : null,

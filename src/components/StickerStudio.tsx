@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   X,
   Search,
@@ -26,7 +26,16 @@ import {
   Feather,
   Type,
   Receipt,
+  Clock,
+  Maximize2,
+  Minimize2,
 } from "lucide-react";
+import {
+  STICKER_THEMES,
+  THEMED_STICKER_PACK,
+  renderThemedStickerSvg,
+  type StickerThemeId,
+} from "@/lib/sticker-library";
 
 export interface CanvasItem {
   id: string;
@@ -98,6 +107,9 @@ export const SVG_ART_LIST: { id: string; label: string }[] = [
 ];
 
 export function renderSvgArt(artId: string, size = 76) {
+  const themedSvg = renderThemedStickerSvg(artId, size);
+  if (themedSvg) return themedSvg;
+
   const props = {
     width: size,
     height: size,
@@ -125,8 +137,8 @@ export function renderSvgArt(artId: string, size = 76) {
           <path d="M40 16 L70 52 C52 60 28 60 10 52 Z" fill="#EBD399" stroke="#5C4426" strokeWidth="2.5" strokeLinejoin="round" />
           <path d="M20 42 C32 47 48 47 60 42" stroke="#B58D4C" strokeWidth="1.8" strokeDasharray="3 3" />
           <path d="M28 31 C36 34 44 34 52 31" stroke="#B58D4C" strokeWidth="1.8" />
-          <path d="M24 54 C28 68 52 68 56 54" stroke="#9D3D26" strokeWidth="3" strokeLinecap="round" fill="none" />
-          <circle cx="40" cy="16" r="2.5" fill="#9D3D26" />
+          <path d="M24 54 C28 68 52 68 56 54" stroke="#A9472F" strokeWidth="3" strokeLinecap="round" fill="none" />
+          <circle cx="40" cy="16" r="2.5" fill="#A9472F" />
         </svg>
       );
     case "lantern":
@@ -150,7 +162,7 @@ export function renderSvgArt(artId: string, size = 76) {
           <circle cx="58" cy="57" r="4.5" fill="#EADBC8" />
           <path d="M16 46 C20 38 35 38 42 48 L52 48 L48 26 L56 24" stroke="#3D2B1F" strokeWidth="2.5" strokeLinecap="round" fill="none" />
           <path d="M15 49 C15 39 34 39 40 49 L52 49 C55 49 60 44 58 38 L50 38 L46 53 L18 53 Z" fill="#5B8C75" stroke="#2A2725" strokeWidth="2.2" strokeLinejoin="round" />
-          <rect x="21" y="35" width="17" height="6" rx="3" fill="#9D3D26" stroke="#2A2725" strokeWidth="2" />
+          <rect x="21" y="35" width="17" height="6" rx="3" fill="#A9472F" stroke="#2A2725" strokeWidth="2" />
           <circle cx="57" cy="27" r="4" fill="#FFF6D6" stroke="#2A2725" strokeWidth="2" />
         </svg>
       );
@@ -187,7 +199,7 @@ export function renderSvgArt(artId: string, size = 76) {
         <svg {...props}>
           <rect x="12" y="24" width="56" height="38" rx="7" fill="#2A2725" stroke="#1B1C1A" strokeWidth="2.4" />
           <rect x="12" y="24" width="56" height="12" rx="4" fill="#D9D4CC" stroke="#1B1C1A" strokeWidth="2" />
-          <rect x="20" y="18" width="12" height="6" rx="2" fill="#9D3D26" stroke="#1B1C1A" strokeWidth="2" />
+          <rect x="20" y="18" width="12" height="6" rx="2" fill="#A9472F" stroke="#1B1C1A" strokeWidth="2" />
           <circle cx="43" cy="45" r="13" fill="#4A4947" stroke="#FAF8F5" strokeWidth="2.5" />
           <circle cx="43" cy="45" r="7.5" fill="#355B9F" />
           <circle cx="40" cy="42" r="2.2" fill="#FFFFFF" opacity="0.85" />
@@ -212,9 +224,9 @@ export function renderSvgArt(artId: string, size = 76) {
     case "compass":
       return (
         <svg {...props}>
-          <circle cx="40" cy="42" r="26" fill="#FAF8F5" stroke="#9D3D26" strokeWidth="3.5" />
-          <circle cx="40" cy="42" r="20" fill="none" stroke="#DDC0BA" strokeWidth="1.5" strokeDasharray="3 3" />
-          <circle cx="40" cy="11" r="4" fill="none" stroke="#9D3D26" strokeWidth="2.5" />
+          <circle cx="40" cy="42" r="26" fill="#FAF8F5" stroke="#A9472F" strokeWidth="3.5" />
+          <circle cx="40" cy="42" r="20" fill="none" stroke="#EAE2D9" strokeWidth="1.5" strokeDasharray="3 3" />
+          <circle cx="40" cy="11" r="4" fill="none" stroke="#A9472F" strokeWidth="2.5" />
           <polygon points="40,23 46,42 40,39 34,42" fill="#C2593F" />
           <polygon points="40,61 46,42 40,45 34,42" fill="#355B9F" />
           <circle cx="40" cy="42" r="3" fill="#FFF6D6" stroke="#1B1C1A" strokeWidth="1.5" />
@@ -227,7 +239,7 @@ export function renderSvgArt(artId: string, size = 76) {
           <rect x="13" y="24" width="54" height="42" rx="7" fill="#C27D52" stroke="#3D2B1F" strokeWidth="2.5" />
           <line x1="25" y1="24" x2="25" y2="66" stroke="#6E3B23" strokeWidth="3.5" />
           <line x1="55" y1="24" x2="55" y2="66" stroke="#6E3B23" strokeWidth="3.5" />
-          <rect x="30" y="34" width="16" height="10" rx="2" fill="#FFF6D6" stroke="#9D3D26" strokeWidth="1.5" transform="rotate(-12 38 39)" />
+          <rect x="30" y="34" width="16" height="10" rx="2" fill="#FFF6D6" stroke="#A9472F" strokeWidth="1.5" transform="rotate(-12 38 39)" />
           <circle cx="46" cy="52" r="6" fill="#355B9F" stroke="#FFFFFF" strokeWidth="1.5" />
         </svg>
       );
@@ -274,8 +286,8 @@ export function renderSvgArt(artId: string, size = 76) {
     case "arrow-curve":
       return (
         <svg {...props}>
-          <path d="M14 58 C22 24 44 18 62 34" stroke="#9D3D26" strokeWidth="4.2" strokeLinecap="round" fill="none" />
-          <path d="M52 24 L65 36 L49 41" stroke="#9D3D26" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <path d="M14 58 C22 24 44 18 62 34" stroke="#A9472F" strokeWidth="4.2" strokeLinecap="round" fill="none" />
+          <path d="M52 24 L65 36 L49 41" stroke="#A9472F" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
         </svg>
       );
     case "sparkle-stars":
@@ -298,9 +310,9 @@ export function renderSvgArt(artId: string, size = 76) {
       return (
         <svg {...props}>
           <path d="M18 26 C18 18 26 14 34 16 C40 11 52 12 56 19 C64 20 68 28 65 36 C67 44 60 52 51 51 L34 51 L22 62 L24 50 C15 48 12 36 18 26 Z" fill="#FFF6D6" stroke="#3D2B1F" strokeWidth="2.4" strokeLinejoin="round" />
-          <circle cx="31" cy="34" r="2.6" fill="#9D3D26" />
-          <circle cx="41" cy="34" r="2.6" fill="#9D3D26" />
-          <circle cx="51" cy="34" r="2.6" fill="#9D3D26" />
+          <circle cx="31" cy="34" r="2.6" fill="#A9472F" />
+          <circle cx="41" cy="34" r="2.6" fill="#A9472F" />
+          <circle cx="51" cy="34" r="2.6" fill="#A9472F" />
         </svg>
       );
   }
@@ -406,7 +418,7 @@ const EMOJI_STICKERS: { emoji: string; keywords: string }[] = [
 
 const DYMO_COLORS = [
   { hex: "#1C1B1A", label: "Đen cổ điển" },
-  { hex: "#9D3D26", label: "Đỏ gạch" },
+  { hex: "#A9472F", label: "Đỏ gạch" },
   { hex: "#4C6544", label: "Xanh rêu" },
   { hex: "#355B9F", label: "Xanh Cobalt" },
   { hex: "#7D4E6D", label: "Tím mận" },
@@ -440,8 +452,8 @@ function renderLegacyIcon(name?: string, color?: string) {
 /* ========================================================================= */
 export function renderStickerNode(item: CanvasItem, isSelected: boolean) {
   const variant = item.variant || "pill";
-  const color = item.color || "#9D3D26";
-  const ring = isSelected ? "ring-2 ring-dashed ring-[#9D3D26] ring-offset-2" : "";
+  const color = item.color || "#A9472F";
+  const ring = isSelected ? "ring-2 ring-dashed ring-[#A9472F] ring-offset-2" : "";
 
   if (variant === "svg-art" && item.artId) {
     return (
@@ -514,7 +526,7 @@ export function renderStickerNode(item: CanvasItem, isSelected: boolean) {
 
   if (variant === "custom-ticket") {
     return (
-      <div className={`scrap-shadow flex items-stretch overflow-hidden rounded-[8px] border border-[#DDC0BA] bg-[#FFF6D6] ${ring}`}>
+      <div className={`scrap-shadow flex items-stretch overflow-hidden rounded-[8px] border border-[#EAE2D9] bg-[#FFF6D6] ${ring}`}>
         <div
           className="flex flex-col items-center justify-center px-2.5 py-2 text-white"
           style={{ backgroundColor: color }}
@@ -522,7 +534,7 @@ export function renderStickerNode(item: CanvasItem, isSelected: boolean) {
           <Plane className="h-4 w-4" />
           <span className="mt-0.5 font-mono-meta text-[8px] font-bold">VN</span>
         </div>
-        <div className="border-l-2 border-dashed border-[#DDC0BA] px-3.5 py-2">
+        <div className="border-l-2 border-dashed border-[#EAE2D9] px-3.5 py-2">
           <p className="font-mono-meta text-[9px] uppercase tracking-wider text-[#56423D]">
             BOARDING PASS · {item.meta || "09A"}
           </p>
@@ -530,7 +542,7 @@ export function renderStickerNode(item: CanvasItem, isSelected: boolean) {
             {item.content || "SGN → DLI"}
           </p>
           {item.subtitle && (
-            <p className="font-mono-meta text-[9px] text-[#9D3D26]">
+            <p className="font-mono-meta text-[9px] text-[#A9472F]">
               {item.subtitle}
             </p>
           )}
@@ -545,8 +557,8 @@ export function renderStickerNode(item: CanvasItem, isSelected: boolean) {
         className={`torn-edge scrap-shadow bg-[#FFFDF8] px-3.5 py-3 text-[#1B1C1A] ${ring}`}
         style={{ width: "188px" }}
       >
-        <div className="flex items-center justify-between border-b border-dashed border-[#DDC0BA] pb-1.5">
-          <span className="font-mono-meta text-[10px] font-bold uppercase tracking-wider text-[#9D3D26]">
+        <div className="flex items-center justify-between border-b border-dashed border-[#EAE2D9] pb-1.5">
+          <span className="font-mono-meta text-[10px] font-bold uppercase tracking-wider text-[#A9472F]">
             {item.content || "TIỆM CÀ PHÊ"}
           </span>
           <Receipt className="h-3.5 w-3.5 text-[#56423D]" />
@@ -554,9 +566,9 @@ export function renderStickerNode(item: CanvasItem, isSelected: boolean) {
         <p className="mt-2 font-mono-meta text-[11px] text-[#1B1C1A]">
           {item.subtitle || "1x Cà phê sữa đá"}
         </p>
-        <div className="mt-2 flex items-center justify-between border-t border-dashed border-[#DDC0BA] pt-1.5 font-mono-meta text-[10px] font-bold">
+        <div className="mt-2 flex items-center justify-between border-t border-dashed border-[#EAE2D9] pt-1.5 font-mono-meta text-[10px] font-bold">
           <span>TỔNG</span>
-          <span className="text-[#9D3D26]">{item.meta || "45.000đ"}</span>
+          <span className="text-[#A9472F]">{item.meta || "45.000đ"}</span>
         </div>
       </div>
     );
@@ -619,11 +631,11 @@ export function renderStickerNode(item: CanvasItem, isSelected: boolean) {
 
   if (variant === "ticket") {
     return (
-      <div className={`scrap-shadow flex items-stretch overflow-hidden rounded-[8px] border border-[#DDC0BA] bg-[#FFF6D6] ${ring}`}>
+      <div className={`scrap-shadow flex items-stretch overflow-hidden rounded-[8px] border border-[#EAE2D9] bg-[#FFF6D6] ${ring}`}>
         <div className="flex items-center justify-center px-2.5 text-white" style={{ backgroundColor: color }}>
           <Ticket className="h-4 w-4" />
         </div>
-        <div className="border-l-2 border-dashed border-[#DDC0BA] px-3 py-2">
+        <div className="border-l-2 border-dashed border-[#EAE2D9] px-3 py-2">
           <p className="font-mono-meta text-[9px] uppercase tracking-wider text-[#56423D]">WANDERLOG TICKET</p>
           <p className="font-mono-meta text-[11px] font-bold text-[#1B1C1A]">{item.content}</p>
         </div>
@@ -650,7 +662,7 @@ export function renderStickerNode(item: CanvasItem, isSelected: boolean) {
   }
 
   return (
-    <div className={`scrap-shadow inline-flex items-center gap-2 rounded-full border border-[#DDC0BA] bg-white px-3.5 py-2 ${ring}`}>
+    <div className={`scrap-shadow inline-flex items-center gap-2 rounded-full border border-[#EAE2D9] bg-white px-3.5 py-2 ${ring}`}>
       {renderLegacyIcon(item.icon, color)}
       <span className="text-[12px] font-medium text-[#1B1C1A]">{item.content}</span>
     </div>
@@ -663,14 +675,93 @@ export function renderStickerNode(item: CanvasItem, isSelected: boolean) {
 interface StickerStudioPopoverProps {
   onAddSticker: (payload: NewStickerPayload, toastLabel: string) => void;
   onClose: () => void;
+  suggestedTheme?: StickerThemeId | null;
 }
 
 export function StickerStudioPopover({
   onAddSticker,
   onClose,
+  suggestedTheme = null,
 }: StickerStudioPopoverProps) {
   const [tab, setTab] = useState<"art" | "washi" | "maker" | "emoji" | "upload">("art");
   const [emojiSearch, setEmojiSearch] = useState("");
+  const [stickerSearch, setStickerSearch] = useState("");
+  const [stickerView, setStickerView] = useState<"all" | "favorites" | "recent">("all");
+  const [activeTheme, setActiveTheme] = useState<StickerThemeId | "all">(suggestedTheme || "all");
+  const [expanded, setExpanded] = useState(false);
+  const [favoriteKeys, setFavoriteKeys] = useState<string[]>([]);
+  const [recentKeys, setRecentKeys] = useState<string[]>([]);
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/stickers/preferences")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!alive || !data) return;
+        setFavoriteKeys(Array.isArray(data.favoriteKeys) ? data.favoriteKeys : []);
+        setRecentKeys(Array.isArray(data.recentKeys) ? data.recentKeys : []);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const toggleStickerFavorite = (stickerKey: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setFavoriteKeys((prev) =>
+      prev.includes(stickerKey)
+        ? prev.filter((k) => k !== stickerKey)
+        : [stickerKey, ...prev]
+    );
+    fetch("/api/stickers/preferences", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ stickerKey, action: "toggleFavorite" }),
+    }).catch(() => {});
+  };
+
+  const recordStickerUse = (stickerKey: string) => {
+    setRecentKeys((prev) => [stickerKey, ...prev.filter((k) => k !== stickerKey)].slice(0, 24));
+    fetch("/api/stickers/preferences", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ stickerKey, action: "use" }),
+    }).catch(() => {});
+  };
+
+  const filteredThemedStickers = useMemo(() => {
+    const q = stickerSearch.trim().toLowerCase();
+    let list = THEMED_STICKER_PACK;
+    if (stickerView === "favorites") {
+      list = list.filter((s) => favoriteKeys.includes(s.id));
+    } else if (stickerView === "recent") {
+      const order = new Map(recentKeys.map((k, idx) => [k, idx]));
+      list = list
+        .filter((s) => order.has(s.id))
+        .sort((a, b) => (order.get(a.id) ?? 999) - (order.get(b.id) ?? 999));
+    }
+    if (activeTheme !== "all") {
+      list = list.filter((s) => s.theme === activeTheme);
+    } else if (suggestedTheme && stickerView === "all" && !q) {
+      list = [...list].sort((a, b) =>
+        a.theme === suggestedTheme && b.theme !== suggestedTheme
+          ? -1
+          : b.theme === suggestedTheme && a.theme !== suggestedTheme
+          ? 1
+          : 0
+      );
+    }
+    if (q) {
+      list = list.filter(
+        (s) =>
+          s.name.toLowerCase().includes(q) ||
+          s.style.toLowerCase().includes(q) ||
+          s.keywords.toLowerCase().includes(q)
+      );
+    }
+    return list;
+  }, [stickerSearch, stickerView, activeTheme, favoriteKeys, recentKeys, suggestedTheme]);
 
   // Maker sub-mode
   const [makerType, setMakerType] = useState<"dymo" | "stamp" | "ticket" | "receipt">("dymo");
@@ -680,7 +771,7 @@ export function StickerStudioPopover({
   const [stampPlace, setStampPlace] = useState("ĐÀ LẠT");
   const [stampDate, setStampDate] = useState("12 · 2026");
   const [stampShape, setStampShape] = useState<"circle" | "rect" | "hex">("circle");
-  const [stampColor, setStampColor] = useState("#9D3D26");
+  const [stampColor, setStampColor] = useState("#A9472F");
 
   const [ticketRoute, setTicketRoute] = useState("SGN → DLI");
   const [ticketSeat, setTicketSeat] = useState("GHẾ 09A");
@@ -750,23 +841,45 @@ export function StickerStudioPopover({
   return (
     <div
       role="dialog"
-      aria-label="Xưởng Sticker Scrapbook"
-      style={{ width: "min(440px, 92vw)", maxHeight: "72vh" }}
-      className="scrap-shadow-lg flex flex-col overflow-hidden rounded-[22px] border border-[#DDC0BA] bg-white p-4 text-[#1B1C1A]"
+      aria-label="Thư viện Sticker Scrapbook"
+      style={{
+        width: expanded ? "min(580px, 94vw)" : "min(440px, 92vw)",
+        maxHeight: expanded ? "80vh" : "72vh",
+      }}
+      className="scrap-shadow-lg flex flex-col overflow-hidden rounded-[22px] border border-[#EAE2D9] bg-white p-4 text-[#1B1C1A] transition-[width] duration-200"
     >
       {/* Header */}
       <div className="mb-3 flex shrink-0 items-center justify-between">
         <div className="flex items-center gap-2">
-          <Sticker className="h-4 w-4 text-[#9D3D26]" />
-          <h3 className="text-[15px] font-semibold">Xưởng Sticker</h3>
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F6EAE4] text-[#A9472F]">
+            <Sticker className="h-3.5 w-3.5" />
+          </span>
+          <div>
+            <h3 className="font-headline text-[15.5px] font-semibold leading-none">
+              Thư viện Sticker
+            </h3>
+            <p className="mt-0.5 text-[10px] text-[#94877F]">
+              Bấm hoặc kéo thả trực tiếp lên trang sổ
+            </p>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#56423D] hover:bg-[#F5F3F0] cursor-pointer"
-        >
-          <X className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            title={expanded ? "Thu gọn bảng sticker" : "Mở rộng bảng sticker"}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#65463B] hover:bg-[#F8F6F2] cursor-pointer"
+          >
+            {expanded ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#65463B] hover:bg-[#F8F6F2] cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
       </div>
 
       {/* 5 Main Tabs */}
@@ -776,7 +889,7 @@ export function StickerStudioPopover({
       >
         {(
           [
-            { id: "art", label: "Vẽ tay" },
+            { id: "art", label: "Chủ đề" },
             { id: "washi", label: "Washi" },
             { id: "maker", label: "Tự tạo" },
             { id: "emoji", label: "Emoji" },
@@ -789,7 +902,7 @@ export function StickerStudioPopover({
             onClick={() => setTab(t.id)}
             className={`rounded-full py-1 text-[11px] font-medium transition cursor-pointer ${
               tab === t.id
-                ? "bg-white text-[#9D3D26] shadow-xs"
+                ? "bg-white text-[#A9472F] shadow-xs"
                 : "text-[#56423D] hover:text-[#1B1C1A]"
             }`}
           >
@@ -798,42 +911,153 @@ export function StickerStudioPopover({
         ))}
       </div>
 
-      {/* TAB 1: Hand-Drawn SVG Art */}
+      {/* TAB 1: 10-Theme Scrapbook Sticker Library (Search, Favorites, Recent, Drag & Drop) */}
       {tab === "art" && (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-            gap: "8px",
-            maxHeight: "255px",
-            overflowY: "auto",
-            paddingRight: "4px",
-          }}
-        >
-          {SVG_ART_LIST.map((art) => (
+        <div className="flex min-h-0 flex-1 flex-col gap-2.5">
+          {/* Search + View Pills */}
+          <div className="flex items-center gap-1.5">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#94877F]" />
+              <input
+                type="text"
+                value={stickerSearch}
+                onChange={(e) => setStickerSearch(e.target.value)}
+                placeholder="Tìm sticker (mèo, cà phê, hẹn hò, hoa...)"
+                className="w-full rounded-full border border-[#EAE2D9] bg-[#FAF8F5] py-1.5 pl-8 pr-3 text-[11.5px] outline-none focus:border-[#A9472F] focus:bg-white"
+              />
+            </div>
+            {(
+              [
+                { id: "all", label: "Tất cả" },
+                { id: "favorites", label: "Thích" },
+                { id: "recent", label: "Gần đây" },
+              ] as const
+            ).map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                onClick={() => setStickerView(v.id)}
+                className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-medium transition cursor-pointer ${
+                  stickerView === v.id
+                    ? "bg-[#1B1C1A] text-white"
+                    : "bg-[#F8F6F2] text-[#65463B] hover:bg-[#EEE6DD]"
+                }`}
+              >
+                {v.id === "favorites" && <Heart className="h-2.5 w-2.5" />}
+                {v.id === "recent" && <Clock className="h-2.5 w-2.5" />}
+                <span>{v.label}</span>
+              </button>
+            ))}
+          </div>
+
+          {/* 10 Theme Filter Strip */}
+          <div className="flex items-center gap-1 overflow-x-auto pb-1 no-scrollbar">
             <button
-              key={art.id}
               type="button"
-              onClick={() =>
-                onAddSticker(
-                  {
-                    type: "sticker",
-                    variant: "svg-art",
-                    artId: art.id,
-                    content: art.label,
-                    scale: 1,
-                  },
-                  art.label
-                )
-              }
-              className="flex flex-col items-center gap-1 rounded-[12px] border border-[#DDC0BA]/50 bg-[#FAF8F5] p-2 transition hover:border-[#9D3D26] hover:bg-white cursor-pointer"
+              onClick={() => setActiveTheme("all")}
+              className={`shrink-0 rounded-full px-2.5 py-1 text-[10.5px] font-medium transition cursor-pointer ${
+                activeTheme === "all"
+                  ? "bg-[#A9472F] text-white"
+                  : "border border-[#EAE2D9] bg-white text-[#65463B] hover:border-[#A9472F]/50"
+              }`}
             >
-              {renderSvgArt(art.id, 44)}
-              <span className="truncate text-[10px] font-medium text-[#1B1C1A]">
-                {art.label}
-              </span>
+              10 chủ đề
             </button>
-          ))}
+            {STICKER_THEMES.map((th) => {
+              const active = activeTheme === th.id;
+              return (
+                <button
+                  key={th.id}
+                  type="button"
+                  onClick={() => setActiveTheme(active ? "all" : th.id)}
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-[10.5px] font-medium transition cursor-pointer ${
+                    active
+                      ? "text-white shadow-xs"
+                      : "border border-[#EAE2D9] bg-[#FAF8F5] text-[#65463B] hover:bg-[#EEE6DD]"
+                  }`}
+                  style={active ? { backgroundColor: th.color } : undefined}
+                >
+                  {th.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Sticker Grid */}
+          {filteredThemedStickers.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-[#EAE2D9] bg-[#FAF8F5] py-8 text-center text-[12px] text-[#94877F]">
+              {stickerView === "favorites"
+                ? "Chưa có sticker yêu thích nào — bấm trái tim trên sticker để ghim nhé."
+                : stickerView === "recent"
+                ? "Các sticker bạn mới dán lên sổ sẽ hiện ở đây."
+                : "Không tìm thấy sticker phù hợp từ khóa này."}
+            </div>
+          ) : (
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: expanded
+                  ? "repeat(4, minmax(0, 1fr))"
+                  : "repeat(3, minmax(0, 1fr))",
+                gap: "8px",
+                maxHeight: expanded ? "340px" : "250px",
+                overflowY: "auto",
+                paddingRight: "4px",
+              }}
+            >
+              {filteredThemedStickers.map((st) => {
+                const artId = st.legacyArtId || st.id;
+                const isFav = favoriteKeys.includes(st.id);
+                const payload: NewStickerPayload = {
+                  type: "sticker",
+                  variant: "svg-art",
+                  artId,
+                  content: st.name,
+                  title: st.name,
+                  scale: 1,
+                };
+                return (
+                  <div
+                    key={st.id}
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData(
+                        "application/x-wanderlog-sticker",
+                        JSON.stringify({ payload, label: st.name, key: st.id })
+                      );
+                    }}
+                    onClick={() => {
+                      recordStickerUse(st.id);
+                      onAddSticker(payload, st.name);
+                    }}
+                    className="group relative flex flex-col items-center gap-1 rounded-[14px] border border-[#EAE2D9] bg-[#FAF8F5] p-2.5 text-center transition hover:-translate-y-0.5 hover:border-[#A9472F]/60 hover:bg-white hover:shadow-xs cursor-grab active:cursor-grabbing"
+                  >
+                    <button
+                      type="button"
+                      onClick={(e) => toggleStickerFavorite(st.id, e)}
+                      title={isFav ? "Bỏ yêu thích" : "Thêm vào yêu thích"}
+                      className={`absolute right-1.5 top-1.5 rounded-full p-1 transition active:scale-125 cursor-pointer ${
+                        isFav
+                          ? "text-[#B04B5E]"
+                          : "text-[#94877F]/50 opacity-0 group-hover:opacity-100 hover:text-[#B04B5E]"
+                      }`}
+                    >
+                      <Heart className={`h-3 w-3 ${isFav ? "fill-current" : ""}`} />
+                    </button>
+                    <div className="transition-transform duration-200 group-hover:scale-105">
+                      {renderSvgArt(artId, 46)}
+                    </div>
+                    <span className="w-full truncate text-[10.5px] font-semibold text-[#1B1C1A]">
+                      {st.name}
+                    </span>
+                    <span className="rounded-full bg-[#EEE6DD]/80 px-1.5 py-0.5 text-[8.5px] font-medium text-[#65463B]">
+                      {st.style}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
@@ -865,7 +1089,7 @@ export function StickerStudioPopover({
                   `Băng keo ${w.label}`
                 )
               }
-              className="flex flex-col items-center gap-2 rounded-[12px] border border-[#DDC0BA]/50 bg-[#FAF8F5] p-3 transition hover:border-[#9D3D26] hover:bg-white cursor-pointer"
+              className="flex flex-col items-center gap-2 rounded-[12px] border border-[#EAE2D9]/50 bg-[#FAF8F5] p-3 transition hover:border-[#A9472F] hover:bg-white cursor-pointer"
             >
               <div
                 className={`washi-tape rounded-[2px] ${w.cls}`}
@@ -904,7 +1128,7 @@ export function StickerStudioPopover({
                   className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition cursor-pointer ${
                     makerType === m.id
                       ? "bg-[#30312F] text-white"
-                      : "border border-[#DDC0BA] bg-[#FAF8F5] text-[#56423D]"
+                      : "border border-[#EAE2D9] bg-[#FAF8F5] text-[#56423D]"
                   }`}
                 >
                   <Icon className="h-3 w-3" />
@@ -915,7 +1139,7 @@ export function StickerStudioPopover({
           </div>
 
           {makerType === "dymo" && (
-            <div className="space-y-2.5 rounded-[14px] border border-[#DDC0BA]/60 bg-[#FAF8F5] p-3">
+            <div className="space-y-2.5 rounded-[14px] border border-[#EAE2D9]/60 bg-[#FAF8F5] p-3">
               <div className="flex justify-center py-2">
                 <div
                   style={{ backgroundColor: dymoColor }}
@@ -929,7 +1153,7 @@ export function StickerStudioPopover({
                 value={dymoText}
                 onChange={(e) => setDymoText(e.target.value)}
                 placeholder="Gõ dòng chữ dập nổi..."
-                className="w-full rounded-lg border border-[#DDC0BA] bg-white px-3 py-1.5 text-xs outline-none focus:border-[#9D3D26]"
+                className="w-full rounded-lg border border-[#EAE2D9] bg-white px-3 py-1.5 text-xs outline-none focus:border-[#A9472F]"
               />
               <div className="flex items-center justify-between">
                 <div className="flex gap-1.5">
@@ -941,7 +1165,7 @@ export function StickerStudioPopover({
                       onClick={() => setDymoColor(c.hex)}
                       style={{ backgroundColor: c.hex }}
                       className={`h-6 w-6 rounded-full cursor-pointer ${
-                        dymoColor === c.hex ? "ring-2 ring-[#9D3D26] ring-offset-2" : ""
+                        dymoColor === c.hex ? "ring-2 ring-[#A9472F] ring-offset-2" : ""
                       }`}
                     />
                   ))}
@@ -960,7 +1184,7 @@ export function StickerStudioPopover({
                       "Băng chữ Dymo"
                     )
                   }
-                  className="rounded-full bg-[#9D3D26] px-3.5 py-1.5 text-[11px] font-medium text-white hover:bg-[#BD553B] cursor-pointer"
+                  className="rounded-full bg-[#A9472F] px-3.5 py-1.5 text-[11px] font-medium text-white hover:bg-[#BD553B] cursor-pointer"
                 >
                   Dán lên giấy
                 </button>
@@ -969,21 +1193,21 @@ export function StickerStudioPopover({
           )}
 
           {makerType === "stamp" && (
-            <div className="space-y-2.5 rounded-[14px] border border-[#DDC0BA]/60 bg-[#FAF8F5] p-3">
+            <div className="space-y-2.5 rounded-[14px] border border-[#EAE2D9]/60 bg-[#FAF8F5] p-3">
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
                 <input
                   type="text"
                   value={stampPlace}
                   onChange={(e) => setStampPlace(e.target.value)}
                   placeholder="Tên địa danh"
-                  className="rounded-lg border border-[#DDC0BA] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#9D3D26]"
+                  className="rounded-lg border border-[#EAE2D9] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#A9472F]"
                 />
                 <input
                   type="text"
                   value={stampDate}
                   onChange={(e) => setStampDate(e.target.value)}
                   placeholder="Ngày/Năm"
-                  className="rounded-lg border border-[#DDC0BA] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#9D3D26]"
+                  className="rounded-lg border border-[#EAE2D9] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#A9472F]"
                 />
               </div>
               <div className="flex items-center justify-between gap-2">
@@ -1001,8 +1225,8 @@ export function StickerStudioPopover({
                       onClick={() => setStampShape(sh.id)}
                       className={`rounded-full px-2.5 py-1 text-[10px] font-medium cursor-pointer ${
                         stampShape === sh.id
-                          ? "bg-[#9D3D26] text-white"
-                          : "border border-[#DDC0BA] bg-white text-[#56423D]"
+                          ? "bg-[#A9472F] text-white"
+                          : "border border-[#EAE2D9] bg-white text-[#56423D]"
                       }`}
                     >
                       {sh.label}
@@ -1010,7 +1234,7 @@ export function StickerStudioPopover({
                   ))}
                 </div>
                 <div className="flex gap-1">
-                  {["#9D3D26", "#4C6544", "#355B9F", "#7D4E6D"].map((hex) => (
+                  {["#A9472F", "#4C6544", "#355B9F", "#7D4E6D"].map((hex) => (
                     <button
                       key={hex}
                       type="button"
@@ -1039,7 +1263,7 @@ export function StickerStudioPopover({
                     `Dấu mộc ${stampPlace}`
                   )
                 }
-                className="w-full rounded-full bg-[#9D3D26] py-1.5 text-[11px] font-medium text-white hover:bg-[#BD553B] cursor-pointer"
+                className="w-full rounded-full bg-[#A9472F] py-1.5 text-[11px] font-medium text-white hover:bg-[#BD553B] cursor-pointer"
               >
                 Đóng dấu lên sổ
               </button>
@@ -1047,13 +1271,13 @@ export function StickerStudioPopover({
           )}
 
           {makerType === "ticket" && (
-            <div className="space-y-2 rounded-[14px] border border-[#DDC0BA]/60 bg-[#FAF8F5] p-3">
+            <div className="space-y-2 rounded-[14px] border border-[#EAE2D9]/60 bg-[#FAF8F5] p-3">
               <input
                 type="text"
                 value={ticketRoute}
                 onChange={(e) => setTicketRoute(e.target.value)}
                 placeholder="Chặng bay (VD: SGN → DLI)"
-                className="w-full rounded-lg border border-[#DDC0BA] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#9D3D26]"
+                className="w-full rounded-lg border border-[#EAE2D9] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#A9472F]"
               />
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
                 <input
@@ -1061,14 +1285,14 @@ export function StickerStudioPopover({
                   value={ticketSeat}
                   onChange={(e) => setTicketSeat(e.target.value)}
                   placeholder="Ghế (VD: GHẾ 09A)"
-                  className="rounded-lg border border-[#DDC0BA] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#9D3D26]"
+                  className="rounded-lg border border-[#EAE2D9] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#A9472F]"
                 />
                 <input
                   type="text"
                   value={ticketDate}
                   onChange={(e) => setTicketDate(e.target.value)}
                   placeholder="Ngày bay"
-                  className="rounded-lg border border-[#DDC0BA] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#9D3D26]"
+                  className="rounded-lg border border-[#EAE2D9] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#A9472F]"
                 />
               </div>
               <button
@@ -1081,13 +1305,13 @@ export function StickerStudioPopover({
                       content: ticketRoute.trim() || "SGN → DLI",
                       meta: ticketSeat.trim() || "09A",
                       subtitle: ticketDate.trim(),
-                      color: "#9D3D26",
+                      color: "#A9472F",
                       scale: 1,
                     },
                     `Vé ${ticketRoute}`
                   )
                 }
-                className="w-full rounded-full bg-[#9D3D26] py-1.5 text-[11px] font-medium text-white hover:bg-[#BD553B] cursor-pointer"
+                className="w-full rounded-full bg-[#A9472F] py-1.5 text-[11px] font-medium text-white hover:bg-[#BD553B] cursor-pointer"
               >
                 Dán cuống vé lên sổ
               </button>
@@ -1095,13 +1319,13 @@ export function StickerStudioPopover({
           )}
 
           {makerType === "receipt" && (
-            <div className="space-y-2 rounded-[14px] border border-[#DDC0BA]/60 bg-[#FAF8F5] p-3">
+            <div className="space-y-2 rounded-[14px] border border-[#EAE2D9]/60 bg-[#FAF8F5] p-3">
               <input
                 type="text"
                 value={receiptShop}
                 onChange={(e) => setReceiptShop(e.target.value)}
                 placeholder="Tên quán"
-                className="w-full rounded-lg border border-[#DDC0BA] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#9D3D26]"
+                className="w-full rounded-lg border border-[#EAE2D9] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#A9472F]"
               />
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
                 <input
@@ -1109,14 +1333,14 @@ export function StickerStudioPopover({
                   value={receiptItem}
                   onChange={(e) => setReceiptItem(e.target.value)}
                   placeholder="Món gọi"
-                  className="rounded-lg border border-[#DDC0BA] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#9D3D26]"
+                  className="rounded-lg border border-[#EAE2D9] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#A9472F]"
                 />
                 <input
                   type="text"
                   value={receiptPrice}
                   onChange={(e) => setReceiptPrice(e.target.value)}
                   placeholder="Giá (VD: 45.000đ)"
-                  className="rounded-lg border border-[#DDC0BA] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#9D3D26]"
+                  className="rounded-lg border border-[#EAE2D9] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#A9472F]"
                 />
               </div>
               <button
@@ -1134,7 +1358,7 @@ export function StickerStudioPopover({
                     "Hóa đơn quán"
                   )
                 }
-                className="w-full rounded-full bg-[#9D3D26] py-1.5 text-[11px] font-medium text-white hover:bg-[#BD553B] cursor-pointer"
+                className="w-full rounded-full bg-[#A9472F] py-1.5 text-[11px] font-medium text-white hover:bg-[#BD553B] cursor-pointer"
               >
                 Dán hóa đơn lên sổ
               </button>
@@ -1153,7 +1377,7 @@ export function StickerStudioPopover({
               value={emojiSearch}
               onChange={(e) => setEmojiSearch(e.target.value)}
               placeholder="Tìm emoji (VD: cà phê, biển, hoa, mèo, tim...)"
-              className="w-full rounded-full border border-[#DDC0BA] bg-[#FAF8F5] py-1.5 pl-8 pr-3 text-xs outline-none focus:border-[#9D3D26] focus:bg-white"
+              className="w-full rounded-full border border-[#EAE2D9] bg-[#FAF8F5] py-1.5 pl-8 pr-3 text-xs outline-none focus:border-[#A9472F] focus:bg-white"
             />
           </div>
           <div
@@ -1196,7 +1420,7 @@ export function StickerStudioPopover({
         <div className="space-y-3">
           <div
             onClick={() => fileRef.current?.click()}
-            className="flex flex-col items-center justify-center gap-2 rounded-[16px] border-2 border-dashed border-[#DDC0BA] bg-[#FAF8F5] p-5 text-center transition hover:border-[#9D3D26] hover:bg-white cursor-pointer"
+            className="flex flex-col items-center justify-center gap-2 rounded-[16px] border-2 border-dashed border-[#EAE2D9] bg-[#FAF8F5] p-5 text-center transition hover:border-[#A9472F] hover:bg-white cursor-pointer"
           >
             <input
               ref={fileRef}
@@ -1209,9 +1433,9 @@ export function StickerStudioPopover({
               className="hidden"
             />
             {uploading ? (
-              <Loader2 className="h-7 w-7 animate-spin text-[#9D3D26]" />
+              <Loader2 className="h-7 w-7 animate-spin text-[#A9472F]" />
             ) : (
-              <UploadCloud className="h-7 w-7 text-[#9D3D26]" />
+              <UploadCloud className="h-7 w-7 text-[#A9472F]" />
             )}
             <p className="text-xs font-semibold text-[#1B1C1A]">
               {uploading
@@ -1237,7 +1461,7 @@ export function StickerStudioPopover({
                   onClick={() => setUploadWidth(opt.val)}
                   className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition cursor-pointer ${
                     uploadWidth === opt.val
-                      ? "bg-[#9D3D26] text-white"
+                      ? "bg-[#A9472F] text-white"
                       : "bg-white text-[#56423D] hover:bg-[#EAE8E5]"
                   }`}
                 >
@@ -1252,10 +1476,10 @@ export function StickerStudioPopover({
               type="checkbox"
               checked={withDiecut}
               onChange={(e) => setWithDiecut(e.target.checked)}
-              className="rounded border-[#DDC0BA] text-[#9D3D26] focus:ring-[#9D3D26]"
+              className="rounded border-[#EAE2D9] text-[#A9472F] focus:ring-[#A9472F]"
             />
             <span className="inline-flex items-center gap-1">
-              <Sparkles className="h-3.5 w-3.5 text-[#9D3D26]" />
+              <Sparkles className="h-3.5 w-3.5 text-[#A9472F]" />
               Tự động bọc viền cắt trắng kiểu sticker thật (Die-cut)
             </span>
           </label>

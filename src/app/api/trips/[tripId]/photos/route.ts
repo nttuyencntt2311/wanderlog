@@ -60,6 +60,7 @@ export async function POST(
 
   await prisma.photo.createMany({
     data: photos.map((p: any, idx: number) => ({
+      userId: user.id,
       tripId,
       imageUrl: p.imageUrl,
       publicId: p.publicId,

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
+import { syncPhotoClassifications } from "@/lib/memory-server";
 
 const VALID_FRAMES = new Set([
   "POLAROID",
@@ -14,6 +15,8 @@ const VALID_FRAMES = new Set([
   "TORN",
   "POSTCARD",
 ]);
+
+const VALID_VISIBILITY = new Set(["PRIVATE", "FRIENDS", "PUBLIC"]);
 
 function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number) {
   const R = 6371;
@@ -69,18 +72,49 @@ export async function PATCH(
     include: { trip: true },
   });
 
-  if (!photo || photo.trip.userId !== user.id) {
+  const isOwner =
+    Boolean(photo) &&
+    (photo?.userId === user.id || photo?.trip?.userId === user.id);
+
+  if (!photo || !isOwner) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   const body = await request.json();
   const updateData: Record<string, unknown> = {};
 
+  // Ensure legacy photos receive userId backfill upon edit
+  if (!photo.userId) {
+    updateData.userId = user.id;
+  }
+
   if (typeof body.caption === "string") {
     updateData.caption = body.caption.trim() || null;
   }
   if (typeof body.provinceName === "string") {
     updateData.provinceName = body.provinceName.trim() || null;
+  }
+  if (typeof body.takenAt === "string") {
+    const parsed = Date.parse(body.takenAt);
+    updateData.takenAt = Number.isNaN(parsed) ? null : new Date(parsed);
+  } else if (body.takenAt === null) {
+    updateData.takenAt = null;
+  }
+  if (typeof body.isFavorite === "boolean") {
+    updateData.isFavorite = body.isFavorite;
+  }
+  if (typeof body.visibility === "string" && VALID_VISIBILITY.has(body.visibility)) {
+    updateData.visibility = body.visibility;
+  }
+  if (Array.isArray(body.peopleTags)) {
+    updateData.peopleTags = Array.from(
+      new Set(
+        body.peopleTags
+          .filter((x: unknown): x is string => typeof x === "string")
+          .map((s: string) => s.trim())
+          .filter(Boolean)
+      )
+    ).slice(0, 20);
   }
   if (typeof body.frameStyle === "string" && VALID_FRAMES.has(body.frameStyle)) {
     updateData.frameStyle = body.frameStyle;
@@ -97,14 +131,44 @@ export async function PATCH(
     updateData.lng = body.lng;
   }
 
-  const updated = await prisma.photo.update({
+  if (Object.keys(updateData).length > 0) {
+    await prisma.photo.update({
+      where: { id: photoId },
+      data: updateData,
+    });
+  }
+
+  // Sync 3-layer classifications & collections if provided
+  if (
+    Array.isArray(body.categoryIds) ||
+    body.primaryCategoryId !== undefined ||
+    Array.isArray(body.subcategoryIds) ||
+    Array.isArray(body.tags) ||
+    Array.isArray(body.collectionIds)
+  ) {
+    await syncPhotoClassifications(photoId, user.id, {
+      categoryIds: body.categoryIds,
+      primaryCategoryId: body.primaryCategoryId,
+      subcategoryIds: body.subcategoryIds,
+      tags: body.tags,
+      collectionIds: body.collectionIds,
+    });
+  }
+
+  const updated = await prisma.photo.findUnique({
     where: { id: photoId },
-    data: updateData,
+    include: {
+      categories: { include: { category: true } },
+      subcategories: { include: { subcategory: true } },
+      tags: { include: { tag: true } },
+      collections: { include: { collection: true } },
+    },
   });
 
-  const totalDistanceKm = gpsChanged
-    ? await recalcTripDistance(photo.tripId)
-    : photo.trip.totalDistanceKm;
+  const totalDistanceKm =
+    photo.tripId && gpsChanged
+      ? await recalcTripDistance(photo.tripId)
+      : photo.trip?.totalDistanceKm ?? 0;
 
   return NextResponse.json({ photo: updated, totalDistanceKm });
 }
@@ -128,12 +192,18 @@ export async function DELETE(
     include: { trip: true },
   });
 
-  if (!photo || photo.trip.userId !== user.id) {
+  const isOwner =
+    Boolean(photo) &&
+    (photo?.userId === user.id || photo?.trip?.userId === user.id);
+
+  if (!photo || !isOwner) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   await prisma.photo.delete({ where: { id: photoId } });
-  const totalDistanceKm = await recalcTripDistance(photo.tripId);
+  const totalDistanceKm = photo.tripId
+    ? await recalcTripDistance(photo.tripId)
+    : 0;
 
   return NextResponse.json({ ok: true, totalDistanceKm });
 }

@@ -332,7 +332,16 @@ export function ScrapbookWorkspace({
   currentUser,
   initialPendingFriends,
 }: ScrapbookWorkspaceProps) {
-  const [viewMode, setViewMode] = useState<ViewMode>("grid");
+  const [viewMode, setViewMode] = useState<ViewMode>("wrapbook");
+  const [isEditingBook, setIsEditingBook] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("edit") === "1" && isOwner) {
+      setIsEditingBook(true);
+    }
+  }, [isOwner]);
   const [photos, setPhotos] = useState<PhotoRecord[]>(() =>
     initialPhotos.map((p, idx) => {
       const def = getDefaultPhotoPos(idx);
@@ -629,17 +638,22 @@ export function ScrapbookWorkspace({
     return Math.max(880, maxPhotoY, maxItemY);
   }, [photos, nonDoodleItems]);
 
-  // Persist trip settings/items
-  const persistTrip = async (patch: Record<string, unknown>) => {
-    if (!isOwner) return;
+  // Persist trip settings/items (supports owner metadata + Co-op canvasItems, surfaces HTTP errors when throwOnError=true)
+  const persistTrip = async (patch: Record<string, unknown>, throwOnError = false) => {
+    const isCanvasOnly =
+      Object.keys(patch).length === 1 && Object.prototype.hasOwnProperty.call(patch, "canvasItems");
+    if (!isOwner && !isCanvasOnly) return;
     try {
-      await fetch(`/api/trips/${trip.id}`, {
+      const res = await fetch(`/api/trips/${trip.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(patch),
       });
-    } catch {
-      // ignore offline
+      if (!res.ok && throwOnError) {
+        throw new Error(`Persist trip failed (${res.status})`);
+      }
+    } catch (err) {
+      if (throwOnError) throw err;
     }
   };
 
@@ -1702,22 +1716,29 @@ export function ScrapbookWorkspace({
       {/* 1. STICKY TOP NAVIGATION BAR                              */}
       {/* ========================================================= */}
       <header className="sticky top-0 z-[650] w-full border-b border-[#DDC0BA]/60 bg-white/90 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-2 px-4 lg:px-6">
+        <div className="flex h-14 w-full items-center justify-between gap-2 px-4 lg:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <Link href="/" className="group inline-flex shrink-0 items-center gap-2">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#9D3D26] text-white shadow-sm">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#A9472F] text-white shadow-sm">
                 <Compass className="h-4 w-4" />
               </span>
               <span className="hidden font-headline text-[18px] font-bold tracking-tight text-[#1B1C1A] sm:inline">
                 WanderLog
               </span>
             </Link>
-            <span className="hidden text-[#DDC0BA] md:inline">/</span>
+            <span className="hidden text-[#EAE2D9] sm:inline">/</span>
+            <Link
+              href="/?view=wrapbooks"
+              className="hidden shrink-0 rounded-lg px-2 py-1 text-[12.5px] font-medium text-[#65463B] transition hover:bg-[#FAF8F5] hover:text-[#A9472F] sm:inline-flex"
+            >
+              Tủ sổ
+            </Link>
+            <span className="hidden text-[#EAE2D9] md:inline">/</span>
             <div className="hidden min-w-0 items-center gap-1.5 md:flex">
               <span className="truncate font-headline text-[15px] font-semibold italic text-[#1B1C1A]">
                 {trip.title}
               </span>
-              <span className="hidden items-center rounded-full bg-[#EFEEEB] px-2 py-0.5 font-mono-meta text-[11px] text-[#56423D] lg:inline-flex">
+              <span className="hidden items-center rounded-full bg-[#FAF8F5] border border-[#EAE2D9] px-2 py-0.5 font-mono-meta text-[11px] text-[#65463B] lg:inline-flex">
                 {dateShort}
               </span>
             </div>
@@ -1731,7 +1752,6 @@ export function ScrapbookWorkspace({
           >
             {(
               [
-                { id: "grid", label: "Hành trình", icon: Compass },
                 { id: "wrapbook", label: "Sổ tay", icon: BookOpen },
                 { id: "map", label: "Bản đồ", icon: MapIcon },
               ] as const
@@ -1766,8 +1786,31 @@ export function ScrapbookWorkspace({
             })}
           </div>
 
-          {/* UNIFIED RIGHT ACTIONS: CHIA SẺ & XUẤT + PROFILE */}
+          {/* UNIFIED RIGHT ACTIONS: CHỈNH SỬA SỔ + CHIA SẺ & XUẤT + PROFILE */}
           <div className="flex shrink-0 items-center gap-2">
+            {isOwner && (viewMode === "wrapbook" || viewMode === "freeform") && (
+              <button
+                type="button"
+                onClick={() => setIsEditingBook((v) => !v)}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium transition sm:px-3.5 cursor-pointer ${
+                  isEditingBook
+                    ? "bg-[#1B1C1A] text-white shadow-sm hover:bg-[#30312F]"
+                    : "border border-[#EAE2D9] bg-white text-[#1B1C1A] hover:border-[#A9472F] hover:text-[#A9472F]"
+                }`}
+              >
+                {isEditingBook ? (
+                  <>
+                    <Check className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">Xong · Xem sổ</span>
+                  </>
+                ) : (
+                  <>
+                    <PenTool className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">Mở Studio chỉnh sửa</span>
+                  </>
+                )}
+              </button>
+            )}
             <div ref={shareMenuRef} className="relative">
               <button
                 type="button"
@@ -1949,7 +1992,7 @@ export function ScrapbookWorkspace({
       {/* ========================================================= */}
       {/* 2. VIEW A: FREEFORM SCRAPBOOK + DOODLE LAYER              */}
       {/* ========================================================= */}
-      {(viewMode === "freeform" || viewMode === "wrapbook") && (
+      {(viewMode === "wrapbook" || viewMode === "freeform") && (
         <main className="relative flex-1 min-h-0 w-full overflow-hidden">
           <OpenScrapbookBoard
             boardViewMode={viewMode === "wrapbook" ? "wrapbook" : "freeform"}
@@ -1958,7 +2001,7 @@ export function ScrapbookWorkspace({
             tripTitle={trip.title}
             authorName={trip.authorName}
             totalDistanceKm={totalDistanceKm}
-            isOwner={isOwner}
+            isOwner={isOwner && isEditingBook}
             canGuestbook={Boolean(currentUser)}
             photos={photos}
             initialRawCanvasItems={trip.rawCanvasItems ?? trip.canvasItems}
@@ -1973,7 +2016,7 @@ export function ScrapbookWorkspace({
               persistTrip({ paperTexture: tex });
             }}
             onPersistSnapshot={async (payload) => {
-              await persistTrip({ canvasItems: payload });
+              await persistTrip({ canvasItems: payload }, true);
             }}
             onPersistPhoto={async (photoId, patch) => {
               await persistPhoto(photoId, patch);
@@ -2002,7 +2045,7 @@ export function ScrapbookWorkspace({
       {/* VIEW B: 4 SIGNATURE EXPERIENCES (COSMOS, CEREAL, RETRO, POLARSTEPS) */}
       {/* ========================================================= */}
       {viewMode === "grid" && (
-        <div className="flex-1 min-h-0 overflow-hidden">
+        <div className="flex-1">
           <SignatureExperiencesView
             tripTitle={trip.title}
             tripDescription={trip.description}

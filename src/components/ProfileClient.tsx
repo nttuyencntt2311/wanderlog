@@ -77,6 +77,12 @@ interface ProfileClientProps {
   friendCount: number;
   initialPendingFriends: number;
   signOutAction: () => Promise<void>;
+  archiveStats?: {
+    totalMemories: number;
+    favoriteMemories: number;
+    collectionCount: number;
+    topCategories: { id: string; name: string; color: string; photoCount: number }[];
+  };
 }
 
 const WASHI_COLORS = [
@@ -86,7 +92,7 @@ const WASHI_COLORS = [
   "bg-[#7D4E6D]/45",
 ];
 
-const STAMP_COLORS = ["#9D3D26", "#4C6544", "#355B9F", "#7D4E6D"];
+const STAMP_COLORS = ["#A9472F", "#4C6544", "#355B9F", "#7D4E6D"];
 
 const VIS_META: Record<
   string,
@@ -118,6 +124,7 @@ export function ProfileClient({
   friendCount,
   initialPendingFriends,
   signOutAction,
+  archiveStats,
 }: ProfileClientProps) {
   const [profile, setProfile] = useState(initialUser);
   const [activeTab, setActiveTab] = useState<
@@ -198,7 +205,7 @@ export function ProfileClient({
         const el = document.createElement("button");
         el.type = "button";
         el.className =
-          "flex h-8 w-8 items-center justify-center rounded-full border-3 border-white bg-[#9D3D26] font-mono text-[11px] font-bold text-white shadow-md transition-transform hover:scale-115 cursor-pointer";
+          "flex h-8 w-8 items-center justify-center rounded-full border-3 border-white bg-[#A9472F] font-mono text-[11px] font-bold text-white shadow-md transition-transform hover:scale-115 cursor-pointer";
         el.textContent = String(idx + 1);
         el.onclick = () => {
           setSelectedPoint(pt);
@@ -279,24 +286,31 @@ export function ProfileClient({
   return (
     <div className="flex min-h-screen flex-col bg-[#FAF8F5] text-[#1B1C1A]">
       {/* Sticky Top Navigation Bar */}
-      <header className="sticky top-0 z-40 w-full border-b border-[#DDC0BA]/60 bg-white/90 backdrop-blur-md">
+      <header className="sticky top-0 z-40 w-full border-b border-[#EAE2D9]/60 bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-[1320px] items-center justify-between gap-4 px-4 lg:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <Link href="/" className="inline-flex shrink-0 items-center gap-2">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#9D3D26] text-white shadow-sm">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#A9472F] text-white shadow-sm">
                 <Compass className="h-4 w-4" />
               </span>
               <span className="font-headline text-[18px] font-bold tracking-tight text-[#1B1C1A]">
                 WanderLog
               </span>
             </Link>
-            <span className="hidden text-[#DDC0BA] sm:inline">/</span>
+            <span className="hidden text-[#EAE2D9] sm:inline">/</span>
             <Link
               href="/"
-              className="hidden items-center gap-1 text-[13px] font-medium text-[#56423D] transition-colors hover:text-[#9D3D26] sm:inline-flex"
+              className="hidden items-center gap-1 rounded-lg px-2 py-1 text-[12.5px] font-medium text-[#65463B] transition hover:bg-[#FAF8F5] hover:text-[#A9472F] sm:inline-flex"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Tủ sổ hành trình</span>
+              <span>Kho ký ức</span>
+            </Link>
+            <Link
+              href="/?view=wrapbooks"
+              className="hidden items-center gap-1 rounded-lg px-2 py-1 text-[12.5px] font-medium text-[#65463B] transition hover:bg-[#FAF8F5] hover:text-[#A9472F] sm:inline-flex"
+            >
+              <BookMarked className="h-3.5 w-3.5" />
+              <span>Tủ sổ Wrapbook</span>
             </Link>
           </div>
 
@@ -305,25 +319,25 @@ export function ProfileClient({
               type="button"
               onClick={() => setFriendsOpen(true)}
               aria-label="Mở danh sách bạn bè"
-              className="relative inline-flex items-center gap-1.5 rounded-full border border-[#DDC0BA]/80 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#1B1C1A] transition hover:bg-[#F5F3F0] cursor-pointer"
+              className="relative inline-flex items-center gap-1.5 rounded-full border border-[#EAE2D9]/80 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#1B1C1A] transition hover:bg-[#F5F3F0] cursor-pointer"
             >
               <UserPlus className="h-4 w-4" />
               <span className="hidden sm:inline">Bạn bè</span>
               {pendingCount > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[#9D3D26] ring-2 ring-white" />
+                <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[#A9472F] ring-2 ring-white" />
               )}
             </button>
 
             <button
               type="button"
               onClick={() => setUploadOpen(true)}
-              className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#9D3D26] px-3.5 py-1.5 text-[13px] font-medium text-white shadow-sm transition hover:bg-[#BD553B] cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#A9472F] px-3.5 py-1.5 text-[13px] font-medium text-white shadow-sm transition hover:bg-[#BD553B] cursor-pointer"
             >
               <Plus className="h-4 w-4" />
-              <span className="hidden sm:inline">Chuyến đi mới</span>
+              <span className="hidden sm:inline">Tạo Wrapbook</span>
             </button>
 
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#9D3D26] bg-[#FADCD5]/70 py-1 pl-1 pr-2">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#A9472F] bg-[#FADCD5]/70 py-1 pl-1 pr-2">
               {profile.avatarUrl ? (
                 <img
                   src={profile.avatarUrl}
@@ -331,20 +345,20 @@ export function ProfileClient({
                   className="h-6 w-6 rounded-full object-cover"
                 />
               ) : (
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#9D3D26] text-[11px] font-bold text-white">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#A9472F] text-[11px] font-bold text-white">
                   {(profile.displayName || profile.username)
                     .slice(0, 1)
                     .toUpperCase()}
                 </span>
               )}
-              <span className="hidden font-mono-meta text-[11px] font-medium text-[#9D3D26] xl:inline">
+              <span className="hidden font-mono-meta text-[11px] font-medium text-[#A9472F] xl:inline">
                 @{profile.username}
               </span>
               <form action={signOutAction}>
                 <button
                   type="submit"
                   title="Đăng xuất"
-                  className="rounded-full p-1 text-[#9D3D26] transition hover:bg-white/70 cursor-pointer"
+                  className="rounded-full p-1 text-[#A9472F] transition hover:bg-white/70 cursor-pointer"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                 </button>
@@ -355,10 +369,10 @@ export function ProfileClient({
       </header>
 
       {/* Main Profile Canvas */}
-      <main className="paper-dots flex-1 bg-[#FAF8F5] pb-24">
+      <main className="flex-1 bg-[#FAF8F5] pb-24">
         <div className="mx-auto max-w-[1160px] px-4 pt-8 lg:px-8">
           {/* Top Profile Card */}
-          <section className="scrap-shadow relative mb-8 rounded-[16px] border border-[#DDC0BA]/70 bg-white p-6 lg:p-8">
+          <section className="scrap-shadow relative mb-8 rounded-[16px] border border-[#EAE2D9]/70 bg-white p-6 lg:p-8">
             <div
               className="washi-tape pointer-events-none absolute -top-3 left-10 h-5 w-24 rounded-[2px] bg-[#C2593F]/55"
               style={{ transform: "rotate(-2deg)" }}
@@ -377,7 +391,7 @@ export function ProfileClient({
                     className="h-28 w-28 rounded-[2px] object-cover lg:h-32 lg:w-32"
                   />
                 ) : (
-                  <div className="flex h-28 w-28 items-center justify-center rounded-[2px] bg-[#FADCD5] font-headline text-4xl font-bold text-[#9D3D26] lg:h-32 lg:w-32">
+                  <div className="flex h-28 w-28 items-center justify-center rounded-[2px] bg-[#FADCD5] font-headline text-4xl font-bold text-[#A9472F] lg:h-32 lg:w-32">
                     {(profile.displayName || profile.username)
                       .slice(0, 1)
                       .toUpperCase()}
@@ -394,7 +408,7 @@ export function ProfileClient({
                   <h1 className="font-headline text-[30px] font-bold leading-tight text-[#1B1C1A] lg:text-[36px]">
                     {profile.displayName || profile.username}
                   </h1>
-                  <span className="rounded-full border border-[#DDC0BA] bg-[#F5F3F0] px-3 py-1 font-mono-meta text-[12px] font-medium text-[#9D3D26]">
+                  <span className="rounded-full border border-[#EAE2D9] bg-[#F5F3F0] px-3 py-1 font-mono-meta text-[12px] font-medium text-[#A9472F]">
                     @{profile.username}
                   </span>
                 </div>
@@ -406,7 +420,7 @@ export function ProfileClient({
 
                 <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12px] text-[#56423D]">
                   <span className="inline-flex items-center gap-1.5">
-                    <MapPin className="h-3.5 w-3.5 text-[#9D3D26]" />
+                    <MapPin className="h-3.5 w-3.5 text-[#A9472F]" />
                     {profile.location || "Việt Nam"}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
@@ -432,43 +446,42 @@ export function ProfileClient({
                   <button
                     type="button"
                     onClick={handleShareProfile}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#DDC0BA] bg-white px-4 py-2 text-[12px] font-medium text-[#1B1C1A] transition hover:bg-[#F5F3F0] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#EAE2D9] bg-white px-4 py-2 text-[12px] font-medium text-[#1B1C1A] transition hover:bg-[#F5F3F0] cursor-pointer"
                   >
-                    <Share2 className="h-3.5 w-3.5 text-[#9D3D26]" />
+                    <Share2 className="h-3.5 w-3.5 text-[#A9472F]" />
                     Chia sẻ trang
                   </button>
                 </div>
               </div>
             </div>
 
-            {/* 4-Column Travel Stats Strip */}
-            <div className="mt-6 grid grid-cols-2 gap-3 border-t border-[#DDC0BA]/50 pt-5 sm:grid-cols-4">
-              <div className="rounded-[12px] border border-[#DDC0BA]/40 bg-[#FAF8F5] p-3.5">
-                <p className="font-mono-meta text-[11px] uppercase tracking-wider text-[#56423D]">
-                  Chuyến đi
+            {/* 4-Column Unified Memory Archive & Wrapbook Stats Strip */}
+            <div className="mt-6 grid grid-cols-2 gap-3 border-t border-[#EAE2D9]/70 pt-5 sm:grid-cols-4">
+              <div className="rounded-[12px] border border-[#EAE2D9]/70 bg-[#FAF8F5] p-3.5">
+                <p className="font-mono-meta text-[11px] uppercase tracking-wider text-[#65463B]">
+                  Khoảnh khắc
                 </p>
-                <p className="mt-1 font-headline text-[26px] font-bold text-[#9D3D26]">
+                <p className="mt-1 font-headline text-[26px] font-bold text-[#A9472F]">
+                  {archiveStats?.totalMemories ?? totalGpsPhotos}
+                </p>
+              </div>
+              <div className="rounded-[12px] border border-[#EAE2D9]/70 bg-[#FAF8F5] p-3.5">
+                <p className="font-mono-meta text-[11px] uppercase tracking-wider text-[#65463B]">
+                  Cuốn Wrapbook
+                </p>
+                <p className="mt-1 font-headline text-[26px] font-bold text-[#4C6544]">
                   {trips.length}
                 </p>
               </div>
-              <div className="rounded-[12px] border border-[#DDC0BA]/40 bg-[#FAF8F5] p-3.5">
-                <p className="font-mono-meta text-[11px] uppercase tracking-wider text-[#56423D]">
-                  Ảnh gắn GPS
-                </p>
-                <p className="mt-1 font-headline text-[26px] font-bold text-[#4C6544]">
-                  {totalGpsPhotos}
-                </p>
-              </div>
-              <div className="rounded-[12px] border border-[#DDC0BA]/40 bg-[#FAF8F5] p-3.5">
-                <p className="font-mono-meta text-[11px] uppercase tracking-wider text-[#56423D]">
-                  Quãng đường
+              <div className="rounded-[12px] border border-[#EAE2D9]/70 bg-[#FAF8F5] p-3.5">
+                <p className="font-mono-meta text-[11px] uppercase tracking-wider text-[#65463B]">
+                  Bộ sưu tập
                 </p>
                 <p className="mt-1 font-headline text-[26px] font-bold text-[#355B9F]">
-                  {totalDistanceKm}{" "}
-                  <span className="font-mono-meta text-[12px] font-normal">km</span>
+                  {archiveStats?.collectionCount ?? 0}
                 </p>
               </div>
-              <div className="rounded-[12px] border border-[#DDC0BA]/40 bg-[#FAF8F5] p-3.5">
+              <div className="rounded-[12px] border border-[#EAE2D9]/40 bg-[#FAF8F5] p-3.5">
                 <p className="font-mono-meta text-[11px] uppercase tracking-wider text-[#56423D]">
                   Bạn đồng hành
                 </p>
@@ -480,10 +493,10 @@ export function ProfileClient({
           </section>
 
           {/* Passport Stamps Collection */}
-          <section className="scrap-shadow mb-8 rounded-[16px] border border-[#DDC0BA]/70 bg-[#EADBC8]/70 p-6">
+          <section className="scrap-shadow mb-8 rounded-[16px] border border-[#EAE2D9]/70 bg-[#EADBC8]/70 p-6">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <span className="font-mono-meta text-[11px] font-medium uppercase tracking-widest text-[#9D3D26]">
+                <span className="font-mono-meta text-[11px] font-medium uppercase tracking-widest text-[#A9472F]">
                   Hộ chiếu hành trình
                 </span>
                 <h2 className="font-headline text-[22px] font-bold text-[#1B1C1A]">
@@ -589,7 +602,7 @@ export function ProfileClient({
               <button
                 type="button"
                 onClick={() => setUploadOpen(true)}
-                className="flex h-[88px] w-[88px] flex-col items-center justify-center rounded-full border-2 border-dashed border-[#8A726C]/60 bg-white/40 text-center text-[#56423D] transition hover:border-[#9D3D26] hover:bg-white/80 hover:text-[#9D3D26] cursor-pointer"
+                className="flex h-[88px] w-[88px] flex-col items-center justify-center rounded-full border-2 border-dashed border-[#8A726C]/60 bg-white/40 text-center text-[#56423D] transition hover:border-[#A9472F] hover:bg-white/80 hover:text-[#A9472F] cursor-pointer"
               >
                 <Plus className="h-5 w-5" />
                 <span className="mt-1 text-[10px] font-medium">Điểm tiếp theo</span>
@@ -598,7 +611,7 @@ export function ProfileClient({
           </section>
 
           {/* Profile Navigation Tabs */}
-          <div className="mb-6 flex flex-wrap items-center gap-2 border-b border-[#DDC0BA]/60 pb-3">
+          <div className="mb-6 flex flex-wrap items-center gap-2 border-b border-[#EAE2D9]/60 pb-3">
             {(
               [
                 { id: "journals", label: `Sổ tay hành trình (${trips.length})`, icon: BookOpen },
@@ -617,7 +630,7 @@ export function ProfileClient({
                   className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[12px] font-medium transition cursor-pointer ${
                     active
                       ? "bg-[#30312F] text-[#F2F0ED] shadow-sm"
-                      : "border border-[#DDC0BA] bg-white text-[#1B1C1A] hover:bg-[#F5F3F0]"
+                      : "border border-[#EAE2D9] bg-white text-[#1B1C1A] hover:bg-[#F5F3F0]"
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -635,13 +648,13 @@ export function ProfileClient({
                   <p className="font-mono-meta text-[11px] uppercase tracking-wider text-[#56423D]">
                     {trips.length} cuốn sổ hành trình
                   </p>
-                  <div className="inline-flex items-center rounded-full border border-[#DDC0BA] bg-white p-0.5 text-[12px] font-medium">
+                  <div className="inline-flex items-center rounded-full border border-[#EAE2D9] bg-white p-0.5 text-[12px] font-medium">
                     <button
                       type="button"
                       onClick={() => setJournalView("cards")}
                       className={`inline-flex items-center gap-1 rounded-full px-3 py-1 transition cursor-pointer ${
                         journalView === "cards"
-                          ? "bg-[#9D3D26] text-white"
+                          ? "bg-[#A9472F] text-white"
                           : "text-[#56423D] hover:text-[#1B1C1A]"
                       }`}
                     >
@@ -653,7 +666,7 @@ export function ProfileClient({
                       onClick={() => setJournalView("shelf")}
                       className={`inline-flex items-center gap-1 rounded-full px-3 py-1 transition cursor-pointer ${
                         journalView === "shelf"
-                          ? "bg-[#9D3D26] text-white"
+                          ? "bg-[#A9472F] text-white"
                           : "text-[#56423D] hover:text-[#1B1C1A]"
                       }`}
                     >
@@ -673,7 +686,7 @@ export function ProfileClient({
                         { bg: "#354B3B", text: "#F4F6F0", accent: "#D5DFC8" },
                         { bg: "#23354F", text: "#F1F5FA", accent: "#BDD0EE" },
                         { bg: "#252321", text: "#F6F2EC", accent: "#E6C79C" },
-                        { bg: "#E9DFD1", text: "#2A231F", accent: "#9D3D26" },
+                        { bg: "#E9DFD1", text: "#2A231F", accent: "#A9472F" },
                       ][idx % 5];
                       return (
                         <Link
@@ -734,9 +747,9 @@ export function ProfileClient({
                     <button
                       type="button"
                       onClick={() => setUploadOpen(true)}
-                      className="flex aspect-[3/4] flex-col items-center justify-center gap-3 rounded-r-[18px] rounded-l-[5px] border-2 border-dashed border-[#C7B3A2] bg-white/60 p-5 text-center transition hover:border-[#9D3D26] hover:bg-white cursor-pointer"
+                      className="flex aspect-[3/4] flex-col items-center justify-center gap-3 rounded-r-[18px] rounded-l-[5px] border-2 border-dashed border-[#C7B3A2] bg-white/60 p-5 text-center transition hover:border-[#A9472F] hover:bg-white cursor-pointer"
                     >
-                      <BookPlus className="h-7 w-7 text-[#9D3D26]" />
+                      <BookPlus className="h-7 w-7 text-[#A9472F]" />
                       <span className="font-headline text-[16px] font-semibold text-[#1B1C1A]">
                         Thêm cuốn sổ mới
                       </span>
@@ -754,7 +767,7 @@ export function ProfileClient({
                   <Link
                     key={trip.id}
                     href={`/trips/${trip.slug}`}
-                    className="scrap-shadow group relative flex flex-col justify-between rounded-[6px] border border-[#DDC0BA]/60 bg-white p-4 transition-transform duration-200 hover:-translate-y-1"
+                    className="scrap-shadow group relative flex flex-col justify-between rounded-[6px] border border-[#EAE2D9]/60 bg-white p-4 transition-transform duration-200 hover:-translate-y-1"
                   >
                     <div
                       className={`washi-tape pointer-events-none absolute -top-2.5 left-8 h-5 w-20 rounded-[2px] ${washi}`}
@@ -782,7 +795,7 @@ export function ProfileClient({
                       </div>
 
                       <div className="mb-1 flex items-center justify-between text-[11px]">
-                        <span className="font-mono-meta font-medium text-[#9D3D26]">
+                        <span className="font-mono-meta font-medium text-[#A9472F]">
                           {formatShortDate(trip.startDate, trip.createdAt)}
                         </span>
                         <span className="font-mono-meta text-[#56423D]">
@@ -790,7 +803,7 @@ export function ProfileClient({
                         </span>
                       </div>
 
-                      <h3 className="font-headline text-[21px] font-semibold italic text-[#1B1C1A] group-hover:text-[#9D3D26]">
+                      <h3 className="font-headline text-[21px] font-semibold italic text-[#1B1C1A] group-hover:text-[#A9472F]">
                         {trip.title}
                       </h3>
                       {trip.description && (
@@ -800,11 +813,11 @@ export function ProfileClient({
                       )}
                     </div>
 
-                    <div className="mt-4 flex items-center justify-between border-t border-[#DDC0BA]/40 pt-3">
+                    <div className="mt-4 flex items-center justify-between border-t border-[#EAE2D9]/40 pt-3">
                       <span className="font-mono-meta text-[11px] text-[#56423D]">
                         {trip.photoCount} ảnh
                       </span>
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#9D3D26]">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#A9472F]">
                         Mở sổ tay
                         <ArrowRight className="h-3.5 w-3.5" />
                       </span>
@@ -814,7 +827,7 @@ export function ProfileClient({
               })}
 
               {trips.length === 0 && (
-                <div className="col-span-full rounded-[16px] border-2 border-dashed border-[#DDC0BA] bg-white/70 p-10 text-center">
+                <div className="col-span-full rounded-[16px] border-2 border-dashed border-[#EAE2D9] bg-white/70 p-10 text-center">
                   <p className="font-headline text-xl font-semibold text-[#1B1C1A]">
                     Chưa có cuốn sổ hành trình nào
                   </p>
@@ -825,7 +838,7 @@ export function ProfileClient({
                   <button
                     type="button"
                     onClick={() => setUploadOpen(true)}
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#9D3D26] px-5 py-2 text-xs font-medium text-white hover:bg-[#BD553B] cursor-pointer"
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#A9472F] px-5 py-2 text-xs font-medium text-white hover:bg-[#BD553B] cursor-pointer"
                   >
                     <Plus className="h-4 w-4" />
                     Tạo chuyến đi đầu tiên
@@ -839,12 +852,12 @@ export function ProfileClient({
 
           {/* TAB 2: Footprint Map */}
           {activeTab === "footprint" && (
-            <section className="scrap-shadow relative overflow-hidden rounded-[18px] border border-[#DDC0BA] bg-white">
+            <section className="scrap-shadow relative overflow-hidden rounded-[18px] border border-[#EAE2D9] bg-white">
               <div className="relative h-[520px] w-full bg-[#F2F5F0]">
                 <div ref={mapContainerRef} className="h-full w-full" />
 
-                <div className="pointer-events-none absolute left-4 top-4 z-10 inline-flex items-center gap-2 rounded-full border border-[#DDC0BA] bg-white/95 px-3.5 py-2 shadow-sm">
-                  <Route className="h-4 w-4 text-[#9D3D26]" />
+                <div className="pointer-events-none absolute left-4 top-4 z-10 inline-flex items-center gap-2 rounded-full border border-[#EAE2D9] bg-white/95 px-3.5 py-2 shadow-sm">
+                  <Route className="h-4 w-4 text-[#A9472F]" />
                   <span className="text-[12px] font-medium text-[#1B1C1A]">
                     Bản đồ dấu chân: {footprintPoints.length} điểm ảnh GPS ·{" "}
                     {totalDistanceKm} km
@@ -852,7 +865,7 @@ export function ProfileClient({
                 </div>
 
                 {selectedPoint && (
-                  <div className="scrap-shadow-lg absolute bottom-4 left-4 right-4 z-10 flex items-center gap-3.5 rounded-[16px] border border-[#DDC0BA] bg-white/95 p-3.5 backdrop-blur-md sm:left-auto sm:w-[360px]">
+                  <div className="scrap-shadow-lg absolute bottom-4 left-4 right-4 z-10 flex items-center gap-3.5 rounded-[16px] border border-[#EAE2D9] bg-white/95 p-3.5 backdrop-blur-md sm:left-auto sm:w-[360px]">
                     <img
                       src={selectedPoint.imageUrl}
                       alt={selectedPoint.caption || selectedPoint.tripTitle}
@@ -864,7 +877,7 @@ export function ProfileClient({
                           selectedPoint.provinceName ||
                           selectedPoint.tripTitle}
                       </p>
-                      <p className="font-mono-meta text-[11px] text-[#9D3D26]">
+                      <p className="font-mono-meta text-[11px] text-[#A9472F]">
                         {selectedPoint.lat.toFixed(4)}°N ·{" "}
                         {selectedPoint.lng.toFixed(4)}°E
                       </p>
@@ -881,7 +894,7 @@ export function ProfileClient({
 
                 {footprintPoints.length === 0 && (
                   <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#FAF8F5]/75">
-                    <div className="rounded-2xl border border-[#DDC0BA] bg-white px-6 py-4 text-center shadow-sm">
+                    <div className="rounded-2xl border border-[#EAE2D9] bg-white px-6 py-4 text-center shadow-sm">
                       <p className="font-headline text-lg font-semibold text-[#1B1C1A]">
                         Chưa có điểm GPS nào được ghim
                       </p>
@@ -898,10 +911,10 @@ export function ProfileClient({
 
           {/* TAB 2.5: Vietnam Travel Passport Stamps */}
           {activeTab === "passport" && (
-            <section className="scrap-shadow rounded-[18px] border border-[#DDC0BA]/80 bg-[#FBF9F5] p-6">
-              <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-[#DDC0BA]/60 pb-4">
+            <section className="scrap-shadow rounded-[18px] border border-[#EAE2D9]/80 bg-[#FBF9F5] p-6">
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-[#EAE2D9]/60 pb-4">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[#9D3D26]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#9D3D26]">
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[#A9472F]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#A9472F]">
                     <Award className="h-3.5 w-3.5" />
                     Hộ chiếu du lịch Việt Nam
                   </div>
@@ -914,12 +927,12 @@ export function ProfileClient({
                 </div>
 
                 <div className="flex flex-col items-end gap-1.5">
-                  <div className="font-mono-meta text-[13px] font-bold text-[#9D3D26]">
+                  <div className="font-mono-meta text-[13px] font-bold text-[#A9472F]">
                     Đã mở khóa {unlockedStampIds.size} / {VIETNAM_PASSPORT_STAMPS.length} địa danh
                   </div>
                   <div className="h-2.5 w-48 overflow-hidden rounded-full bg-[#EADFD9]">
                     <div
-                      className="h-full rounded-full bg-[#9D3D26] transition-all duration-500"
+                      className="h-full rounded-full bg-[#A9472F] transition-all duration-500"
                       style={{
                         width: `${Math.round(
                           (unlockedStampIds.size / VIETNAM_PASSPORT_STAMPS.length) * 100
@@ -940,7 +953,7 @@ export function ProfileClient({
                       className={`relative flex flex-col items-center justify-between rounded-[14px] p-4 text-center transition ${
                         unlocked
                           ? "bg-white shadow-sm"
-                          : "border-2 border-dashed border-[#DDC0BA]/80 bg-[#F5F2EC]/60 opacity-60 grayscale"
+                          : "border-2 border-dashed border-[#EAE2D9]/80 bg-[#F5F2EC]/60 opacity-60 grayscale"
                       }`}
                       style={
                         unlocked
@@ -989,7 +1002,7 @@ export function ProfileClient({
                             Đã đóng mộc
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-[#DDC0BA] px-2.5 py-0.5 text-[10px] text-[#8A726C]">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[#EAE2D9] px-2.5 py-0.5 text-[10px] text-[#8A726C]">
                             <Lock className="h-2.5 w-2.5" />
                             Chưa ghé thăm
                           </span>
@@ -1004,7 +1017,7 @@ export function ProfileClient({
 
           {/* TAB 3: Default Settings */}
           {activeTab === "settings" && (
-            <section className="scrap-shadow max-w-2xl rounded-[16px] border border-[#DDC0BA]/70 bg-white p-6">
+            <section className="scrap-shadow max-w-2xl rounded-[16px] border border-[#EAE2D9]/70 bg-white p-6">
               <h2 className="font-headline text-[22px] font-bold text-[#1B1C1A]">
                 Cài đặt mặc định cho sổ tay mới
               </h2>
@@ -1046,17 +1059,17 @@ export function ProfileClient({
                       onClick={() => handleSaveDefaultVisibility(opt.id)}
                       className={`flex flex-col items-start rounded-[14px] border p-4 text-left transition cursor-pointer ${
                         active
-                          ? "border-[#9D3D26] bg-[#FADCD5]/30 ring-1 ring-[#9D3D26]"
-                          : "border-[#DDC0BA] bg-[#FAF8F5] hover:bg-white"
+                          ? "border-[#A9472F] bg-[#FADCD5]/30 ring-1 ring-[#A9472F]"
+                          : "border-[#EAE2D9] bg-[#FAF8F5] hover:bg-white"
                       }`}
                     >
                       <div className="flex w-full items-center justify-between">
                         <Icon
                           className={`h-4 w-4 ${
-                            active ? "text-[#9D3D26]" : "text-[#56423D]"
+                            active ? "text-[#A9472F]" : "text-[#56423D]"
                           }`}
                         />
-                        {active && <Check className="h-4 w-4 text-[#9D3D26]" />}
+                        {active && <Check className="h-4 w-4 text-[#A9472F]" />}
                       </div>
                       <p className="mt-2.5 text-[14px] font-semibold text-[#1B1C1A]">
                         {opt.label}
@@ -1082,7 +1095,7 @@ export function ProfileClient({
           <form
             onSubmit={handleSaveProfile}
             onClick={(e) => e.stopPropagation()}
-            className="scrap-shadow-lg w-full max-w-md rounded-[20px] border border-[#DDC0BA] bg-white p-6"
+            className="scrap-shadow-lg w-full max-w-md rounded-[20px] border border-[#EAE2D9] bg-white p-6"
           >
             <div className="mb-4 flex items-center justify-between">
               <h2 className="font-headline text-[22px] font-bold text-[#1B1C1A]">
@@ -1107,7 +1120,7 @@ export function ProfileClient({
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
                   placeholder="VD: Minh Anh"
-                  className="w-full rounded-xl border border-[#DDC0BA] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1B1C1A] outline-none focus:border-[#9D3D26] focus:bg-white"
+                  className="w-full rounded-xl border border-[#EAE2D9] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1B1C1A] outline-none focus:border-[#A9472F] focus:bg-white"
                 />
               </div>
 
@@ -1120,7 +1133,7 @@ export function ProfileClient({
                   value={editLocation}
                   onChange={(e) => setEditLocation(e.target.value)}
                   placeholder="VD: Cần Thơ, Việt Nam"
-                  className="w-full rounded-xl border border-[#DDC0BA] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1B1C1A] outline-none focus:border-[#9D3D26] focus:bg-white"
+                  className="w-full rounded-xl border border-[#EAE2D9] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1B1C1A] outline-none focus:border-[#A9472F] focus:bg-white"
                 />
               </div>
 
@@ -1133,7 +1146,7 @@ export function ProfileClient({
                   value={editBio}
                   onChange={(e) => setEditBio(e.target.value)}
                   placeholder="Đôi dòng về sở thích du lịch, chụp ảnh phim của bạn..."
-                  className="w-full rounded-xl border border-[#DDC0BA] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1B1C1A] outline-none focus:border-[#9D3D26] focus:bg-white"
+                  className="w-full rounded-xl border border-[#EAE2D9] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1B1C1A] outline-none focus:border-[#A9472F] focus:bg-white"
                 />
               </div>
             </div>
@@ -1142,14 +1155,14 @@ export function ProfileClient({
               <button
                 type="button"
                 onClick={() => setEditOpen(false)}
-                className="rounded-full border border-[#DDC0BA] px-4 py-2 text-xs font-medium text-[#1B1C1A] hover:bg-[#F5F3F0] cursor-pointer"
+                className="rounded-full border border-[#EAE2D9] px-4 py-2 text-xs font-medium text-[#1B1C1A] hover:bg-[#F5F3F0] cursor-pointer"
               >
                 Hủy
               </button>
               <button
                 type="submit"
                 disabled={savingProfile}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#9D3D26] px-5 py-2 text-xs font-medium text-white hover:bg-[#BD553B] disabled:opacity-60 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#A9472F] px-5 py-2 text-xs font-medium text-white hover:bg-[#BD553B] disabled:opacity-60 cursor-pointer"
               >
                 {savingProfile && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 Lưu thay đổi

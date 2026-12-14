@@ -24,7 +24,7 @@ async function ProfileContent() {
     redirect("/");
   }
 
-  const [trips, friendCount, pendingCount] = await Promise.all([
+  const [trips, friendCount, pendingCount, totalMemories, favoriteMemories, collectionCount, topCategoriesRaw, allGpsPhotos] = await Promise.all([
     prisma.trip.findMany({
       where: { userId: dbUser.id },
       orderBy: { createdAt: "desc" },
@@ -54,7 +54,53 @@ async function ProfileContent() {
         status: "PENDING",
       },
     }),
+    prisma.photo.count({
+      where: { OR: [{ userId: dbUser.id }, { trip: { userId: dbUser.id } }] },
+    }),
+    prisma.photo.count({
+      where: {
+        isFavorite: true,
+        OR: [{ userId: dbUser.id }, { trip: { userId: dbUser.id } }],
+      },
+    }),
+    prisma.memoryCollection.count({
+      where: { userId: dbUser.id },
+    }),
+    prisma.memoryCategory.findMany({
+      where: { userId: dbUser.id },
+      orderBy: { sortOrder: "asc" },
+      include: { _count: { select: { photos: true } } },
+    }),
+    prisma.photo.findMany({
+      where: {
+        lat: { not: null },
+        lng: { not: null },
+        OR: [{ userId: dbUser.id }, { trip: { userId: dbUser.id } }],
+      },
+      orderBy: { createdAt: "desc" },
+      take: 200,
+      select: {
+        id: true,
+        lat: true,
+        lng: true,
+        imageUrl: true,
+        caption: true,
+        provinceName: true,
+        trip: { select: { title: true, slug: true } },
+      },
+    }),
   ]);
+
+  const topCategories = topCategoriesRaw
+    .filter((c) => c._count.photos > 0)
+    .sort((a, b) => b._count.photos - a._count.photos)
+    .slice(0, 6)
+    .map((c) => ({
+      id: c.id,
+      name: c.name,
+      color: c.color,
+      photoCount: c._count.photos,
+    }));
 
   const footprintPoints: FootprintPoint[] = [];
   const tripCards = trips.map((t) => {
@@ -95,8 +141,30 @@ async function ProfileContent() {
     redirect("/");
   }
 
+  const seenFootprint = new Set(footprintPoints.map((f) => f.id));
+  for (const p of allGpsPhotos) {
+    if (seenFootprint.has(p.id) || p.lat === null || p.lng === null) continue;
+    seenFootprint.add(p.id);
+    footprintPoints.push({
+      id: p.id,
+      lat: p.lat,
+      lng: p.lng,
+      imageUrl: p.imageUrl,
+      caption: p.caption,
+      provinceName: p.provinceName,
+      tripTitle: p.trip?.title || "Kho ký ức",
+      tripSlug: p.trip?.slug || "",
+    });
+  }
+
   return (
     <ProfileClient
+      archiveStats={{
+        totalMemories,
+        favoriteMemories,
+        collectionCount,
+        topCategories,
+      }}
       user={{
         id: dbUser.id,
         username: dbUser.username,

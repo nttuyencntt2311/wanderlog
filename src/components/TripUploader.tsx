@@ -1,26 +1,34 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   UploadCloud,
-  MapPin,
   X,
-  CheckCircle2,
-  AlertCircle,
-  Sparkles,
   Loader2,
   Trash2,
   Globe,
   Users,
   Lock,
+  BookMarked,
+  Images,
+  Check,
+  Sparkles,
 } from "lucide-react";
 import {
   processPhotoBeforeUpload,
   type ProcessedPhoto,
 } from "@/lib/image-processor";
 
-type FrameStyle = "POLAROID" | "WRAPBOOK" | "PAPER" | "FILM" | "AIRMAIL" | "STAMP" | "ARCH" | "EDITORIAL";
+type FrameStyle =
+  | "POLAROID"
+  | "WRAPBOOK"
+  | "PAPER"
+  | "FILM"
+  | "AIRMAIL"
+  | "STAMP"
+  | "ARCH"
+  | "EDITORIAL";
 
 interface StagedPhoto {
   id: string;
@@ -31,7 +39,13 @@ interface StagedPhoto {
   frameStyle: FrameStyle;
   manualLat: string;
   manualLng: string;
-  editingGps: boolean;
+}
+
+interface ArchivePhotoOption {
+  id: string;
+  imageUrl: string;
+  caption: string | null;
+  provinceName: string | null;
 }
 
 interface TripUploaderProps {
@@ -40,15 +54,48 @@ interface TripUploaderProps {
   onClose?: () => void;
 }
 
-const FRAME_LABELS: { value: FrameStyle; label: string }[] = [
-  { value: "POLAROID", label: "Polaroid" },
-  { value: "WRAPBOOK", label: "Wrapbook" },
-  { value: "PAPER", label: "Giấy xé" },
-  { value: "FILM", label: "Phim 35mm" },
-  { value: "AIRMAIL", label: "Bưu thiếp" },
-  { value: "STAMP", label: "Tem thư" },
-  { value: "ARCH", label: "Khung vòm" },
-  { value: "EDITORIAL", label: "Editorial" },
+const PAPER_THEMES = [
+  {
+    id: "cream",
+    label: "Kem ấm",
+    paperColor: "#FAF8F5",
+    inkColor: "#A9472F",
+    spineColor: "#E4D7C8",
+  },
+  {
+    id: "blush",
+    label: "Hồng phấn",
+    paperColor: "#FDF2F4",
+    inkColor: "#9B4A62",
+    spineColor: "#ECCFD6",
+  },
+  {
+    id: "sage",
+    label: "Xô thơm",
+    paperColor: "#F2F5F0",
+    inkColor: "#4C6544",
+    spineColor: "#D6E2D0",
+  },
+  {
+    id: "sky",
+    label: "Xanh mây",
+    paperColor: "#F0F6FA",
+    inkColor: "#32589C",
+    spineColor: "#D2E1EE",
+  },
+] as const;
+
+const TEXTURE_OPTIONS = [
+  { id: "dots", label: "Chấm bi" },
+  { id: "grid", label: "Kẻ ô" },
+  { id: "plain", label: "Giấy trơn" },
+] as const;
+
+const TITLE_IDEAS = [
+  "Đà Lạt mùa sương",
+  "Nhật ký bé mèo",
+  "Cuối tuần cùng nhau",
+  "Một năm đáng nhớ",
 ];
 
 export function TripUploader({
@@ -60,25 +107,70 @@ export function TripUploader({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [title, setTitle] = useState("");
-  const [visibility, setVisibility] = useState<"PUBLIC" | "FRIENDS" | "PRIVATE">(
-    "PUBLIC"
-  );
+  const [description, setDescription] = useState("");
+  const [visibility, setVisibility] = useState<"PRIVATE" | "FRIENDS" | "PUBLIC">("PRIVATE");
+  const [themeId, setThemeId] = useState<(typeof PAPER_THEMES)[number]["id"]>("cream");
+  const [paperTexture, setPaperTexture] = useState<"dots" | "grid" | "plain">("dots");
+
+  const [sourceTab, setSourceTab] = useState<"archive" | "upload">("archive");
+  const [archivePhotos, setArchivePhotos] = useState<ArchivePhotoOption[]>([]);
+  const [loadingArchive, setLoadingArchive] = useState(false);
+  const [selectedArchiveIds, setSelectedArchiveIds] = useState<string[]>([]);
+
   const [stagedPhotos, setStagedPhotos] = useState<StagedPhoto[]>([]);
   const [processingFiles, setProcessingFiles] = useState(false);
   const [isDraggingOver, setIsDraggingOver] = useState(false);
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const activeTheme = PAPER_THEMES.find((t) => t.id === themeId) || PAPER_THEMES[0];
+
+  useEffect(() => {
+    if (mode === "modal" && !open) return;
+    let cancelled = false;
+    setLoadingArchive(true);
+    fetch("/api/memories?limit=60")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        const list: ArchivePhotoOption[] = Array.isArray(data.memories)
+          ? data.memories.map((m: ArchivePhotoOption) => ({
+              id: m.id,
+              imageUrl: m.imageUrl,
+              caption: m.caption,
+              provinceName: m.provinceName,
+            }))
+          : [];
+        setArchivePhotos(list);
+        if (list.length === 0) {
+          setSourceTab("upload");
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoadingArchive(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, open]);
+
   if (mode === "modal" && !open) return null;
 
+  const toggleArchivePhoto = (photoId: string) => {
+    setSelectedArchiveIds((prev) =>
+      prev.includes(photoId) ? prev.filter((id) => id !== photoId) : [...prev, photoId]
+    );
+  };
+
   const handleFilesSelected = async (incomingFiles: FileList | File[]) => {
-    const fileArray = Array.from(incomingFiles).filter((f) =>
-      f.type.startsWith("image/")
+    const fileArray = Array.from(incomingFiles).filter(
+      (f) => f.type.startsWith("image/") || f.type.startsWith("video/")
     );
     if (fileArray.length === 0) return;
 
     setProcessingFiles(true);
-    setStatus(`Đang đọc EXIF & nén WebP cho ${fileArray.length} ảnh...`);
+    setStatus(`Đang xử lý ${fileArray.length} tệp...`);
 
     const newlyStaged: StagedPhoto[] = [];
     for (let i = 0; i < fileArray.length; i++) {
@@ -88,28 +180,21 @@ export function TripUploader({
         newlyStaged.push({
           id: `${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
           fileName: file.name,
-          previewUrl: URL.createObjectURL(processed.webpBlob),
+          previewUrl: URL.createObjectURL(processed.uploadFile),
           processed,
           caption: "",
           frameStyle: "POLAROID",
           manualLat: processed.lat !== null ? processed.lat.toFixed(5) : "",
           manualLng: processed.lng !== null ? processed.lng.toFixed(5) : "",
-          editingGps: false,
         });
       } catch (err) {
-        console.error("Không thể xử lý ảnh:", file.name, err);
+        console.error("Không thể xử lý tệp:", file.name, err);
       }
     }
 
     setStagedPhotos((prev) => [...prev, ...newlyStaged]);
     setProcessingFiles(false);
     setStatus("");
-  };
-
-  const updateStaged = (id: string, patch: Partial<StagedPhoto>) => {
-    setStagedPhotos((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, ...patch } : item))
-    );
   };
 
   const removeStaged = (id: string) => {
@@ -120,420 +205,606 @@ export function TripUploader({
     });
   };
 
-  const totalOriginalKB = stagedPhotos.reduce(
-    (sum, p) => sum + p.processed.originalSizeKB,
-    0
-  );
-  const totalCompressedKB = stagedPhotos.reduce(
-    (sum, p) => sum + p.processed.compressedSizeKB,
-    0
-  );
-  const savingsPct =
-    totalOriginalKB > 0
-      ? Math.max(0, Math.round((1 - totalCompressedKB / totalOriginalKB) * 100))
-      : 0;
+  const totalSelectedCount = selectedArchiveIds.length + stagedPhotos.length;
+
+  const previewCoverUrl =
+    (selectedArchiveIds.length > 0
+      ? archivePhotos.find((p) => p.id === selectedArchiveIds[0])?.imageUrl
+      : null) ||
+    stagedPhotos[0]?.previewUrl ||
+    null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || stagedPhotos.length === 0) return;
+    if (!title.trim() || loading) return;
 
     setLoading(true);
     try {
-      setStatus("Đang tạo chuyến đi mới...");
+      setStatus("Đang đóng gáy cuốn Wrapbook mới...");
       const tripRes = await fetch("/api/trips", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, visibility }),
+        body: JSON.stringify({
+          title: title.trim(),
+          description: description.trim() || undefined,
+          visibility,
+          paperColor: activeTheme.paperColor,
+          paperTexture,
+          inkColor: activeTheme.inkColor,
+          existingPhotoIds: selectedArchiveIds,
+        }),
       });
-      if (!tripRes.ok) throw new Error("Không thể tạo chuyến đi");
+      if (!tripRes.ok) throw new Error("Không thể tạo Wrapbook");
       const trip = await tripRes.json();
 
-      const signRes = await fetch("/api/cloudinary/sign", { method: "POST" });
-      if (!signRes.ok) throw new Error("Không thể ký upload Cloudinary");
-      const sign = await signRes.json();
+      if (stagedPhotos.length > 0) {
+        const signRes = await fetch("/api/cloudinary/sign", { method: "POST" });
+        if (!signRes.ok) throw new Error("Không thể ký upload Cloudinary");
+        const sign = await signRes.json();
 
-      const uploadedPhotos = [];
-      for (let i = 0; i < stagedPhotos.length; i++) {
-        const item = stagedPhotos[i];
-        setStatus(`Đang tải lên ảnh ${i + 1}/${stagedPhotos.length}...`);
+        const uploadedPhotos = [];
+        for (let i = 0; i < stagedPhotos.length; i++) {
+          const item = stagedPhotos[i];
+          setStatus(`Đang tải lên ảnh mới ${i + 1}/${stagedPhotos.length}...`);
 
-        const formData = new FormData();
-        const ext =
-          item.processed.mediaKind === "video"
-            ? item.fileName.split(".").pop() || "mp4"
-            : item.processed.mediaKind === "gif"
-            ? "gif"
-            : "webp";
-        formData.append("file", item.processed.uploadFile, `media_${i}.${ext}`);
-        formData.append("api_key", sign.apiKey);
-        formData.append("timestamp", String(sign.timestamp));
-        formData.append("folder", sign.folder);
-        formData.append("signature", sign.signature);
+          const formData = new FormData();
+          const ext =
+            item.processed.mediaKind === "video"
+              ? item.fileName.split(".").pop() || "mp4"
+              : item.processed.mediaKind === "gif"
+              ? "gif"
+              : "webp";
+          formData.append("file", item.processed.uploadFile, `media_${i}.${ext}`);
+          formData.append("api_key", sign.apiKey);
+          formData.append("timestamp", String(sign.timestamp));
+          formData.append("folder", sign.folder);
+          formData.append("signature", sign.signature);
 
-        const resourceEndpoint =
-          item.processed.resourceType === "video" ? "video" : "image";
-        const cloudRes = await fetch(
-          `https://api.cloudinary.com/v1_1/${sign.cloudName}/${resourceEndpoint}/upload`,
-          { method: "POST", body: formData }
-        );
-        const cloudData = await cloudRes.json();
+          const resourceEndpoint =
+            item.processed.resourceType === "video" ? "video" : "image";
+          const cloudRes = await fetch(
+            `https://api.cloudinary.com/v1_1/${sign.cloudName}/${resourceEndpoint}/upload`,
+            { method: "POST", body: formData }
+          );
+          const cloudData = await cloudRes.json();
 
-        const parsedLat = parseFloat(item.manualLat);
-        const parsedLng = parseFloat(item.manualLng);
-        const finalLat = !Number.isNaN(parsedLat)
-          ? parsedLat
-          : item.processed.lat;
-        const finalLng = !Number.isNaN(parsedLng)
-          ? parsedLng
-          : item.processed.lng;
+          const parsedLat = parseFloat(item.manualLat);
+          const parsedLng = parseFloat(item.manualLng);
+          uploadedPhotos.push({
+            imageUrl: cloudData.secure_url,
+            publicId: cloudData.public_id,
+            blurhash: item.processed.blurhash,
+            lat: !Number.isNaN(parsedLat) ? parsedLat : item.processed.lat,
+            lng: !Number.isNaN(parsedLng) ? parsedLng : item.processed.lng,
+            takenAt: item.processed.takenAt,
+            caption: item.caption.trim() || null,
+            frameStyle: item.frameStyle,
+          });
+        }
 
-        uploadedPhotos.push({
-          imageUrl: cloudData.secure_url,
-          publicId: cloudData.public_id,
-          blurhash: item.processed.blurhash,
-          lat: finalLat,
-          lng: finalLng,
-          takenAt: item.processed.takenAt,
-          caption: item.caption.trim() || null,
-          frameStyle: item.frameStyle,
+        setStatus("Đang sắp xếp ảnh vào trang sổ...");
+        await fetch(`/api/trips/${trip.id}/photos`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ photos: uploadedPhotos }),
         });
       }
 
-      setStatus("Đang lưu tọa độ và tính tổng quãng đường...");
-      const saveRes = await fetch(`/api/trips/${trip.id}/photos`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ photos: uploadedPhotos }),
-      });
-      const result = await saveRes.json();
-
-      setStatus(
-        `Hoàn tất! Đã lưu ${uploadedPhotos.length} ảnh (${result.totalDistanceKm.toFixed(1)} km).`
-      );
       setTitle("");
+      setDescription("");
+      setSelectedArchiveIds([]);
       setStagedPhotos([]);
+      setStatus("");
       onClose?.();
-      router.push(`/trips/${trip.slug}`);
+      router.push(`/trips/${trip.slug}?edit=1`);
       router.refresh();
     } catch (err) {
       console.error(err);
-      setStatus("Có lỗi xảy ra khi tải lên. Vui lòng thử lại.");
+      setStatus("Có lỗi xảy ra khi tạo Wrapbook. Vui lòng thử lại.");
     } finally {
       setLoading(false);
     }
   };
 
+  const textureStyle =
+    paperTexture === "dots"
+      ? {
+          backgroundImage: `radial-gradient(${activeTheme.inkColor}24 1px, transparent 1px)`,
+          backgroundSize: "14px 14px",
+        }
+      : paperTexture === "grid"
+      ? {
+          backgroundImage: `linear-gradient(${activeTheme.inkColor}14 1px, transparent 1px), linear-gradient(90deg, ${activeTheme.inkColor}14 1px, transparent 1px)`,
+          backgroundSize: "18px 18px",
+        }
+      : {};
+
   const formContent = (
-    <form onSubmit={handleSubmit} className="flex h-full flex-col">
+    <form onSubmit={handleSubmit} className="flex max-h-[88vh] flex-col overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-[#E7E5E4] bg-white px-6 py-4">
-        <div>
-          <h2 className="font-editorial text-xl font-bold text-[#18181B]">
-            Tạo nhật ký chuyến đi
-          </h2>
-          <p className="text-xs text-[#71717A]">
-            Tự động đọc GPS EXIF & nén WebP ngay trên trình duyệt
-          </p>
+      <div className="flex items-center justify-between border-b border-[#EAE2D9] bg-white px-6 py-4">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F6EAE4] text-[#A9472F]">
+            <BookMarked className="h-4.5 w-4.5" />
+          </div>
+          <div>
+            <h2 className="font-headline text-[19px] font-semibold text-[#1B1C1A]">
+              Tạo cuốn Wrapbook mới
+            </h2>
+            <p className="text-[12px] text-[#65463B]">
+              Chọn phong cách giấy, gom ảnh từ Kho ký ức hoặc tải ảnh mới vào sổ.
+            </p>
+          </div>
         </div>
         {mode === "modal" && onClose && (
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full p-2 text-[#71717A] transition hover:bg-[#FAF8F5] hover:text-[#18181B] cursor-pointer"
+            className="rounded-full p-2 text-[#65463B] transition hover:bg-[#FAF8F5] hover:text-[#1B1C1A] cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         )}
       </div>
 
-      {/* Body */}
-      <div className="flex-1 space-y-5 overflow-y-auto p-6">
-        {/* Tên chuyến đi + Quyền riêng tư */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="sm:col-span-2">
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#71717A]">
-              Tên chuyến đi
-            </label>
-            <input
-              type="text"
-              placeholder="VD: Đà Lạt mùa sương 2026"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded-xl border border-[#E7E5E4] bg-white px-4 py-2.5 text-sm text-[#18181B] outline-none transition focus:border-[#E05A47]"
-              required
-            />
+      {/* 2-Column Editorial Studio Body */}
+      <div className="grid flex-1 grid-cols-1 overflow-y-auto md:grid-cols-[310px_1fr]">
+        {/* LEFT COLUMN: LIVE 3D WRAPBOOK COVER PREVIEW & PAPER STYLE */}
+        <div className="flex flex-col justify-between gap-5 border-b border-[#EAE2D9] bg-[#FAF8F5] p-6 md:border-b-0 md:border-r">
+          <div className="space-y-4">
+            <p className="font-mono-meta text-[10px] uppercase tracking-[0.2em] text-[#94877F]">
+              Xem trước bìa sổ
+            </p>
+
+            {/* 3D Book Mockup */}
+            <div className="mx-auto w-full max-w-[225px]">
+              <div
+                style={{
+                  backgroundColor: activeTheme.paperColor,
+                  ...textureStyle,
+                }}
+                className="relative flex aspect-[3/4] flex-col justify-between overflow-hidden rounded-r-[18px] rounded-l-[5px] border border-[#EAE2D9] p-4 shadow-[6px_10px_24px_rgba(27,28,26,0.10)] transition-colors duration-300"
+              >
+                {/* Book Spine */}
+                <div
+                  style={{ backgroundColor: activeTheme.spineColor }}
+                  className="pointer-events-none absolute inset-y-0 left-0 w-3.5 border-r border-black/5"
+                />
+
+                {/* Top Meta */}
+                <div className="relative flex items-center justify-between pl-2.5">
+                  <span
+                    style={{ color: activeTheme.inkColor }}
+                    className="font-mono-meta text-[9px] font-semibold uppercase tracking-[0.2em]"
+                  >
+                    WANDERLOG
+                  </span>
+                  <span className="font-mono-meta text-[9px] text-[#94877F]">
+                    {new Date().getFullYear()}
+                  </span>
+                </div>
+
+                {/* Cover Photo Window */}
+                <div className="relative my-2.5 ml-2.5 flex-1 overflow-hidden rounded-xl border border-black/5 bg-white/80 shadow-2xs">
+                  {previewCoverUrl ? (
+                    <img
+                      src={previewCoverUrl}
+                      alt="Ảnh bìa Wrapbook"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full flex-col items-center justify-center p-3 text-center">
+                      <Sparkles
+                        style={{ color: activeTheme.inkColor }}
+                        className="h-5 w-5 opacity-60"
+                      />
+                      <span className="mt-1.5 text-[10.5px] text-[#94877F]">
+                        Chọn ảnh để làm bìa
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Book Title & Subtitle */}
+                <div className="relative pl-2.5">
+                  <p
+                    style={{ color: activeTheme.inkColor }}
+                    className="font-headline line-clamp-2 text-[17px] font-semibold leading-tight"
+                  >
+                    {title.trim() || "Cuốn sổ ký ức mới"}
+                  </p>
+                  <p className="mt-1 line-clamp-1 text-[10.5px] text-[#65463B]">
+                    {description.trim() ||
+                      (totalSelectedCount > 0
+                        ? `${totalSelectedCount} khoảnh khắc được lưu giữ`
+                        : "Mỗi khoảnh khắc đều xứng đáng có một trang")}
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#71717A]">
-              Hiển thị
-            </label>
-            <div className="grid grid-cols-3 gap-1 rounded-xl border border-[#E7E5E4] bg-white p-1">
-              {(
-                [
-                  { id: "PUBLIC", label: "Công khai", icon: Globe },
-                  { id: "FRIENDS", label: "Bạn bè", icon: Users },
-                  { id: "PRIVATE", label: "Riêng tư", icon: Lock },
-                ] as const
-              ).map((opt) => {
-                const Icon = opt.icon;
-                const active = visibility === opt.id;
-                return (
+
+          {/* Paper Palette & Texture Controls */}
+          <div className="space-y-3">
+            <div>
+              <p className="mb-1.5 font-mono-meta text-[10px] uppercase tracking-[0.16em] text-[#94877F]">
+                Màu giấy & mực
+              </p>
+              <div className="grid grid-cols-2 gap-1.5">
+                {PAPER_THEMES.map((t) => {
+                  const active = t.id === themeId;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setThemeId(t.id)}
+                      className={`flex items-center gap-2 rounded-xl border px-2.5 py-1.5 text-[11.5px] font-medium transition cursor-pointer ${
+                        active
+                          ? "border-[#A9472F] bg-white text-[#1B1C1A] shadow-2xs"
+                          : "border-[#EAE2D9] bg-white/60 text-[#65463B] hover:bg-white"
+                      }`}
+                    >
+                      <span
+                        style={{
+                          backgroundColor: t.paperColor,
+                          borderColor: t.inkColor,
+                        }}
+                        className="h-3.5 w-3.5 shrink-0 rounded-full border-2"
+                      />
+                      <span className="truncate">{t.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-1.5 font-mono-meta text-[10px] uppercase tracking-[0.16em] text-[#94877F]">
+                Chất liệu trang
+              </p>
+              <div className="grid grid-cols-3 gap-1 rounded-xl border border-[#EAE2D9] bg-white p-1">
+                {TEXTURE_OPTIONS.map((tex) => (
                   <button
-                    key={opt.id}
+                    key={tex.id}
                     type="button"
-                    onClick={() => setVisibility(opt.id)}
-                    title={opt.label}
-                    className={`flex items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-medium transition cursor-pointer ${
-                      active
-                        ? "bg-[#18181B] text-[#FAF8F5]"
-                        : "text-[#71717A] hover:bg-[#FAF8F5]"
+                    onClick={() => setPaperTexture(tex.id)}
+                    className={`rounded-lg py-1 text-[11px] font-medium transition cursor-pointer ${
+                      paperTexture === tex.id
+                        ? "bg-[#1B1C1A] text-white"
+                        : "text-[#65463B] hover:bg-[#FAF8F5]"
                     }`}
                   >
-                    <Icon className="h-3.5 w-3.5" />
-                    <span className="hidden xl:inline">{opt.label}</span>
+                    {tex.label}
                   </button>
-                );
-              })}
+                ))}
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Vùng kéo thả ảnh */}
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            setIsDraggingOver(true);
-          }}
-          onDragLeave={() => setIsDraggingOver(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setIsDraggingOver(false);
-            handleFilesSelected(e.dataTransfer.files);
-          }}
-          onClick={() => fileInputRef.current?.click()}
-          className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition cursor-pointer ${
-            isDraggingOver
-              ? "border-[#E05A47] bg-[#E05A47]/5"
-              : "border-[#E7E5E4] bg-white/80 hover:border-[#E05A47]/60 hover:bg-white"
-          }`}
-        >
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            accept="image/*,video/mp4,video/webm,video/quicktime"
-            onChange={(e) => {
-              if (e.target.files) handleFilesSelected(e.target.files);
-              e.target.value = "";
-            }}
-            className="hidden"
-          />
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E05A47]/10 text-[#E05A47]">
-            {processingFiles ? (
-              <Loader2 className="h-6 w-6 animate-spin" />
-            ) : (
-              <UploadCloud className="h-6 w-6" />
+        {/* RIGHT COLUMN: FORM DETAILS & DUAL PHOTO PICKER */}
+        <div className="flex flex-col gap-5 bg-white p-6">
+          {/* Title + Quick Ideas */}
+          <div className="space-y-2">
+            <label className="block font-mono-meta text-[10.5px] uppercase tracking-[0.16em] text-[#65463B]">
+              Tên cuốn Wrapbook
+            </label>
+            <input
+              type="text"
+              placeholder="VD: Đà Lạt mùa sương, Nhật ký bé mèo, Mùa hè 2026..."
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="w-full rounded-xl border border-[#EAE2D9] bg-[#FAF8F5]/60 px-3.5 py-2.5 text-[14px] text-[#1B1C1A] placeholder:text-[#94877F] focus:border-[#A9472F] focus:bg-white focus:outline-none"
+              required
+              autoFocus
+            />
+            {!title.trim() && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                <span className="text-[11px] text-[#94877F]">Gợi ý:</span>
+                {TITLE_IDEAS.map((idea) => (
+                  <button
+                    key={idea}
+                    type="button"
+                    onClick={() => setTitle(idea)}
+                    className="rounded-full border border-[#EAE2D9] bg-[#FAF8F5] px-2.5 py-0.5 text-[11px] text-[#65463B] transition hover:border-[#A9472F]/50 hover:text-[#A9472F] cursor-pointer"
+                  >
+                    {idea}
+                  </button>
+                ))}
+              </div>
             )}
           </div>
-          <p className="mt-3 text-sm font-semibold text-[#18181B]">
-            Kéo thả ảnh, GIF động hoặc video ngắn vào đây
-          </p>
-          <p className="mt-1 text-xs text-[#71717A]">
-            Hỗ trợ ảnh gốc (tự đọc GPS), ảnh động GIF và video ngắn (MP4/MOV dưới 25MB)
-          </p>
-        </div>
 
-        {/* Thanh thống kê nén WebP */}
-        {stagedPhotos.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs text-emerald-900">
-            <span className="flex items-center gap-1.5 font-medium">
-              <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
-              Đã tối ưu {stagedPhotos.length} ảnh sang WebP
-            </span>
-            <span className="font-mono-meta font-semibold">
-              {totalOriginalKB} KB → {totalCompressedKB} KB (-{savingsPct}%)
-            </span>
+          {/* Short Description + Visibility */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label className="block font-mono-meta text-[10.5px] uppercase tracking-[0.16em] text-[#65463B]">
+                Lời mở đầu ngắn (tùy chọn)
+              </label>
+              <input
+                type="text"
+                placeholder="Vài dòng ghi nhớ trên bìa sổ..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className="w-full rounded-xl border border-[#EAE2D9] bg-[#FAF8F5]/60 px-3 py-2 text-[13px] text-[#1B1C1A] placeholder:text-[#94877F] focus:border-[#A9472F] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block font-mono-meta text-[10.5px] uppercase tracking-[0.16em] text-[#65463B]">
+                Quyền xem sổ
+              </label>
+              <div className="grid grid-cols-3 gap-1 rounded-xl border border-[#EAE2D9] bg-[#FAF8F5]/70 p-1">
+                {(
+                  [
+                    { id: "PRIVATE", label: "Riêng tư", Icon: Lock },
+                    { id: "FRIENDS", label: "Bạn bè", Icon: Users },
+                    { id: "PUBLIC", label: "Công khai", Icon: Globe },
+                  ] as const
+                ).map(({ id, label, Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setVisibility(id)}
+                    className={`inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-[11.5px] font-medium transition cursor-pointer ${
+                      visibility === id
+                        ? "bg-[#1B1C1A] text-white shadow-2xs"
+                        : "text-[#65463B] hover:bg-white"
+                    }`}
+                  >
+                    <Icon className="h-3 w-3 shrink-0" />
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
-        )}
 
-        {/* Danh sách ảnh đã chọn */}
-        {stagedPhotos.length > 0 && (
-          <div className="space-y-3">
-            {stagedPhotos.map((item, idx) => {
-              const hasGps =
-                item.manualLat.trim() !== "" && item.manualLng.trim() !== "";
-              return (
-                <div
-                  key={item.id}
-                  className="rounded-2xl border border-[#E7E5E4] bg-white p-3.5 shadow-xs"
+          {/* Dual Photo Source Switcher */}
+          <div className="flex flex-1 flex-col space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="inline-flex rounded-xl border border-[#EAE2D9] bg-[#FAF8F5] p-1">
+                <button
+                  type="button"
+                  onClick={() => setSourceTab("archive")}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition cursor-pointer ${
+                    sourceTab === "archive"
+                      ? "bg-white text-[#A9472F] shadow-2xs"
+                      : "text-[#65463B] hover:text-[#1B1C1A]"
+                  }`}
                 >
-                  <div className="flex gap-3.5">
-                    <div className="relative h-20 w-24 shrink-0 overflow-hidden rounded-xl bg-neutral-100">
-                      <img
-                        src={item.previewUrl}
-                        alt={item.fileName}
-                        className="h-full w-full object-cover"
-                      />
-                      <span className="absolute left-1.5 top-1.5 rounded-full bg-[#18181B]/75 px-1.5 py-0.5 font-mono-meta text-[10px] text-white">
-                        #{idx + 1}
-                      </span>
-                    </div>
+                  <Images className="h-3.5 w-3.5" />
+                  <span>Chọn từ Kho ký ức ({selectedArchiveIds.length})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSourceTab("upload")}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition cursor-pointer ${
+                    sourceTab === "upload"
+                      ? "bg-white text-[#A9472F] shadow-2xs"
+                      : "text-[#65463B] hover:text-[#1B1C1A]"
+                  }`}
+                >
+                  <UploadCloud className="h-3.5 w-3.5" />
+                  <span>Tải từ máy ({stagedPhotos.length})</span>
+                </button>
+              </div>
 
-                    <div className="min-w-0 flex-1 space-y-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {hasGps ? (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateStaged(item.id, {
-                                  editingGps: !item.editingGps,
-                                })
-                              }
-                              className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 font-mono-meta text-[11px] text-emerald-700 border border-emerald-200 cursor-pointer"
-                            >
-                              <CheckCircle2 className="h-3 w-3" />
-                              {Number(item.manualLat).toFixed(4)},{" "}
-                              {Number(item.manualLng).toFixed(4)}
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateStaged(item.id, {
-                                  editingGps: !item.editingGps,
-                                })
-                              }
-                              className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 border border-amber-200 hover:bg-amber-100 cursor-pointer"
-                            >
-                              <AlertCircle className="h-3 w-3" />
-                              Chưa có GPS — Ghim tay
-                            </button>
-                          )}
-                          <span className="font-mono-meta text-[10px] text-[#71717A]">
-                            {item.processed.compressedSizeKB} KB
+              {totalSelectedCount > 0 && (
+                <span className="font-mono-meta text-[11px] text-[#A9472F]">
+                  Tổng {totalSelectedCount} ảnh
+                </span>
+              )}
+            </div>
+
+            {sourceTab === "archive" ? (
+              <div className="min-h-[210px] rounded-2xl border border-[#EAE2D9] bg-[#FAF8F5]/50 p-3">
+                {loadingArchive ? (
+                  <div className="grid grid-cols-4 gap-2">
+                    {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+                      <div
+                        key={n}
+                        className="aspect-square animate-pulse rounded-xl bg-[#EEE6DD]"
+                      />
+                    ))}
+                  </div>
+                ) : archivePhotos.length === 0 ? (
+                  <div className="flex h-[190px] flex-col items-center justify-center text-center">
+                    <p className="text-[13px] font-medium text-[#1B1C1A]">
+                      Kho ký ức chưa có ảnh nào
+                    </p>
+                    <p className="mt-1 text-[12px] text-[#65463B]">
+                      Chuyển sang tab Tải từ máy hoặc tạo sổ trống để trang trí trước.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setSourceTab("upload")}
+                      className="mt-3 rounded-xl border border-[#EAE2D9] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#A9472F] hover:border-[#A9472F] cursor-pointer"
+                    >
+                      Tải ảnh từ máy ngay
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid max-h-[230px] grid-cols-4 gap-2 overflow-y-auto pr-1 sm:grid-cols-5">
+                    {archivePhotos.map((photo) => {
+                      const checked = selectedArchiveIds.includes(photo.id);
+                      const orderIdx = selectedArchiveIds.indexOf(photo.id);
+                      return (
+                        <button
+                          key={photo.id}
+                          type="button"
+                          onClick={() => toggleArchivePhoto(photo.id)}
+                          className={`group relative aspect-square overflow-hidden rounded-xl border transition cursor-pointer ${
+                            checked
+                              ? "border-[#A9472F] ring-2 ring-[#A9472F]/80"
+                              : "border-[#EAE2D9] hover:border-[#A9472F]/50"
+                          }`}
+                        >
+                          <img
+                            src={photo.imageUrl}
+                            alt={photo.caption || "Ký ức"}
+                            loading="lazy"
+                            className="h-full w-full object-cover"
+                          />
+                          <span
+                            className={`absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-semibold transition ${
+                              checked
+                                ? "bg-[#A9472F] text-white shadow-xs"
+                                : "border border-white/80 bg-black/30 text-transparent group-hover:bg-black/50"
+                            }`}
+                          >
+                            {checked ? orderIdx + 1 : <Check className="h-3 w-3" />}
                           </span>
-                        </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setIsDraggingOver(true);
+                  }}
+                  onDragLeave={() => setIsDraggingOver(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setIsDraggingOver(false);
+                    if (e.dataTransfer.files?.length) {
+                      void handleFilesSelected(e.dataTransfer.files);
+                    }
+                  }}
+                  onClick={() => fileInputRef.current?.click()}
+                  className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-5 py-7 text-center transition ${
+                    isDraggingOver
+                      ? "border-[#A9472F] bg-[#F6EAE4]/60"
+                      : "border-[#EAE2D9] bg-[#FAF8F5]/60 hover:border-[#A9472F]/60 hover:bg-[#FAF8F5]"
+                  }`}
+                >
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F6EAE4] text-[#A9472F]">
+                    {processingFiles ? (
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                    ) : (
+                      <UploadCloud className="h-5 w-5" />
+                    )}
+                  </div>
+                  <p className="mt-2.5 text-[13px] font-semibold text-[#1B1C1A]">
+                    Kéo thả ảnh, GIF hoặc video ngắn vào đây
+                  </p>
+                  <p className="mt-0.5 text-[11.5px] text-[#94877F]">
+                    Tự động giữ ngày chụp, tọa độ GPS và tối ưu dung lượng
+                  </p>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    multiple
+                    accept="image/*,video/mp4,video/quicktime"
+                    className="hidden"
+                    onChange={(e) => {
+                      if (e.target.files?.length) {
+                        void handleFilesSelected(e.target.files);
+                        e.target.value = "";
+                      }
+                    }}
+                  />
+                </div>
+
+                {stagedPhotos.length > 0 && (
+                  <div className="grid max-h-[160px] grid-cols-4 gap-2 overflow-y-auto pr-1 sm:grid-cols-5">
+                    {stagedPhotos.map((item) => (
+                      <div
+                        key={item.id}
+                        className="group relative aspect-square overflow-hidden rounded-xl border border-[#EAE2D9] bg-[#FAF8F5]"
+                      >
+                        <img
+                          src={item.previewUrl}
+                          alt={item.fileName}
+                          className="h-full w-full object-cover"
+                        />
                         <button
                           type="button"
                           onClick={() => removeStaged(item.id)}
-                          className="rounded-full p-1 text-[#71717A] hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                          aria-label="Xóa ảnh"
+                          className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition group-hover:opacity-100 cursor-pointer"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-3 w-3" />
                         </button>
                       </div>
-
-                      {/* Nhập tọa độ thủ công khi bấm Ghim tay */}
-                      {item.editingGps && (
-                        <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#FAF8F5] p-2 border border-[#E7E5E4]">
-                          <input
-                            type="number"
-                            step="any"
-                            placeholder="Vĩ độ (VD: 11.9404)"
-                            value={item.manualLat}
-                            onChange={(e) =>
-                              updateStaged(item.id, {
-                                manualLat: e.target.value,
-                              })
-                            }
-                            className="rounded-lg border border-[#E7E5E4] bg-white px-2.5 py-1 font-mono-meta text-xs outline-none focus:border-[#E05A47]"
-                          />
-                          <input
-                            type="number"
-                            step="any"
-                            placeholder="Kinh độ (VD: 108.4583)"
-                            value={item.manualLng}
-                            onChange={(e) =>
-                              updateStaged(item.id, {
-                                manualLng: e.target.value,
-                              })
-                            }
-                            className="rounded-lg border border-[#E7E5E4] bg-white px-2.5 py-1 font-mono-meta text-xs outline-none focus:border-[#E05A47]"
-                          />
-                        </div>
-                      )}
-
-                      {/* Chú thích nhật ký */}
-                      <input
-                        type="text"
-                        placeholder="Viết vài dòng kỷ niệm cho tấm ảnh này..."
-                        value={item.caption}
-                        onChange={(e) =>
-                          updateStaged(item.id, { caption: e.target.value })
-                        }
-                        className="w-full rounded-lg border border-[#E7E5E4] bg-[#FAF8F5] px-3 py-1.5 text-xs text-[#18181B] outline-none focus:border-[#E05A47] focus:bg-white"
-                      />
-
-                      {/* Chọn kiểu khung trang trí */}
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[11px] text-[#71717A]">Khung:</span>
-                        {FRAME_LABELS.map((f) => (
-                          <button
-                            key={f.value}
-                            type="button"
-                            onClick={() =>
-                              updateStaged(item.id, { frameStyle: f.value })
-                            }
-                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium transition cursor-pointer ${
-                              item.frameStyle === f.value
-                                ? "bg-[#E05A47] text-white"
-                                : "bg-[#FAF8F5] text-[#71717A] border border-[#E7E5E4] hover:text-[#18181B]"
-                            }`}
-                          >
-                            {f.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+                    ))}
                   </div>
-                </div>
-              );
-            })}
+                )}
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </div>
 
-      {/* Footer CTA */}
-      <div className="border-t border-[#E7E5E4] bg-white px-6 py-4">
-        {status && (
-          <p className="mb-2.5 flex items-center gap-1.5 text-xs text-[#71717A]">
-            <MapPin className="h-3.5 w-3.5 text-[#E05A47]" />
-            {status}
-          </p>
-        )}
-        <button
-          type="submit"
-          disabled={loading || processingFiles || stagedPhotos.length === 0 || !title.trim()}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#18181B] px-6 py-3 text-sm font-semibold text-[#FAF8F5] shadow-sm transition hover:bg-[#27272A] disabled:opacity-50 cursor-pointer"
-        >
-          {loading ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Đang xuất bản nhật ký...</span>
-            </>
+      {/* Footer */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EAE2D9] bg-[#FAF8F5]/90 px-6 py-3.5">
+        <div className="text-[12px] text-[#65463B]">
+          {status ? (
+            <span className="inline-flex items-center gap-1.5 text-[#A9472F]">
+              {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {status}
+            </span>
+          ) : totalSelectedCount === 0 ? (
+            <span>Bạn có thể tạo sổ trống trước rồi thêm ảnh sau.</span>
           ) : (
             <span>
-              Tạo chuyến đi & Lưu {stagedPhotos.length || ""} ảnh
+              Ảnh bìa lấy theo ảnh đầu tiên — bạn có thể đổi lại bất cứ lúc nào.
             </span>
           )}
-        </button>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {mode === "modal" && onClose && (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={onClose}
+              className="rounded-xl border border-[#EAE2D9] bg-white px-4 py-2 text-[12.5px] font-medium text-[#65463B] hover:text-[#1B1C1A] cursor-pointer"
+            >
+              Hủy
+            </button>
+          )}
+          <button
+            type="submit"
+            disabled={loading || processingFiles || !title.trim()}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#A9472F] px-5 py-2 text-[13px] font-medium text-white shadow-xs transition hover:bg-[#8E3924] disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+          >
+            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+            <span>
+              {totalSelectedCount > 0
+                ? `Tạo Wrapbook (${totalSelectedCount} ảnh)`
+                : "Tạo sổ trống & mở ngay"}
+            </span>
+          </button>
+        </div>
       </div>
     </form>
   );
 
-  if (mode === "modal") {
+  if (mode === "inline") {
     return (
-      <div className="fixed inset-0 z-50 flex justify-end bg-[#18181B]/45 backdrop-blur-sm">
-        <div className="h-full w-full max-w-xl bg-[#FAF8F5] shadow-2xl">
-          {formContent}
-        </div>
+      <div className="overflow-hidden rounded-[24px] border border-[#EAE2D9] bg-white shadow-sm">
+        {formContent}
       </div>
     );
   }
 
   return (
-    <div className="w-full overflow-hidden rounded-3xl border border-[#E7E5E4] bg-[#FAF8F5] shadow-sm">
-      {formContent}
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs"
+      onClick={() => !loading && onClose?.()}
+    >
+      <div
+        className="w-full max-w-4xl overflow-hidden rounded-[26px] border border-[#EAE2D9] bg-white shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {formContent}
+      </div>
     </div>
   );
 }

@@ -33,7 +33,8 @@ body {
   font-family: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
 }
 
-.font-handwriting {
+.font-handwriting,
+.font-hand {
   font-family: var(--font-patrick-hand), var(--font-lora), Georgia, serif;
 }
 
@@ -351,8 +352,15 @@ body {
   }
 
   header,
+  nav,
+  .no-print,
   .print\:hidden {
     display: none !important;
+  }
+
+  .wb-book-shadow {
+    box-shadow: none !important;
+    border-radius: 0 !important;
   }
 
   main,
@@ -373,5 +381,14 @@ body {
   .wb-print-page:last-child {
     break-after: auto;
     page-break-after: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-book-reveal],
+  [data-journey-chapter] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 }

@@ -1562,10 +1562,14 @@ export default function OpenScrapbookBoard({
     setTool("select");
   };
 
-  const handleAddSticker = (payload: NewStickerPayload, toastLabel?: string) => {
+  const handleAddSticker = (
+    payload: NewStickerPayload,
+    toastLabel?: string,
+    dropPos?: { x: number; y: number }
+  ) => {
     if (!canEdit) return;
     pushHistory();
-    const center = getWorldCenter();
+    const center = dropPos || getWorldCenter();
     const maxZ = items.reduce((m, it) => Math.max(m, it.zIndex), 10);
     const isWashi = payload.variant === "washi" || payload.variant === "dymo";
     const isWide = payload.variant === "ticket" || payload.variant === "receipt";
@@ -2266,6 +2270,27 @@ export default function OpenScrapbookBoard({
         }}
         onTouchEnd={() => {
           pinchRef.current = null;
+        }}
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes("application/x-wanderlog-sticker")) {
+            e.preventDefault();
+          }
+        }}
+        onDrop={(e) => {
+          const raw = e.dataTransfer.getData("application/x-wanderlog-sticker");
+          if (!raw) return;
+          e.preventDefault();
+          try {
+            const parsed = JSON.parse(raw);
+            const rect = e.currentTarget.getBoundingClientRect();
+            const worldX = (e.clientX - rect.left - camera.x) / camera.zoom;
+            const worldY = (e.clientY - rect.top - camera.y) / camera.zoom;
+            if (parsed?.payload) {
+              handleAddSticker(parsed.payload, parsed.label, { x: worldX, y: worldY });
+            }
+          } catch {
+            // ignore malformed drag payload
+          }
         }}
         onPointerDown={handleViewportPointerDown}
         onPointerMove={handleViewportPointerMove}

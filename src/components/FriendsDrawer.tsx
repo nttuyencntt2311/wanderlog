@@ -130,9 +130,9 @@ export function FriendsDrawer({
       />
       <aside
         aria-labelledby="friends-drawer-title"
-        className="fixed top-0 right-0 z-[770] flex h-full w-full max-w-md flex-col border-l border-[#DDC0BA] bg-white text-[#1B1C1A] shadow-2xl"
+        className="fixed top-0 right-0 z-[770] flex h-full w-full max-w-md flex-col border-l border-[#EAE2D9] bg-white text-[#1B1C1A] shadow-2xl"
       >
-        <header className="flex items-center justify-between border-b border-[#DDC0BA]/70 px-6 py-4">
+        <header className="flex items-center justify-between border-b border-[#EAE2D9]/70 px-6 py-4">
           <div>
             <h2
               id="friends-drawer-title"
@@ -142,7 +142,7 @@ export function FriendsDrawer({
             </h2>
             <p className="text-[13px] text-[#56423D]">
               Mã của bạn:{" "}
-              <span className="font-mono-meta font-medium text-[#9D3D26]">
+              <span className="font-mono-meta font-medium text-[#A9472F]">
                 @{currentUsername}
               </span>
             </p>
@@ -168,13 +168,13 @@ export function FriendsDrawer({
                   value={usernameInput}
                   onChange={(e) => setUsernameInput(e.target.value)}
                   placeholder="Tìm bạn qua @username..."
-                  className="w-full rounded-full border border-[#DDC0BA] bg-[#F5F3F0] py-2 pl-9 pr-3 text-[13px] text-[#1B1C1A] placeholder:text-[#56423D] outline-none focus:border-[#9D3D26]"
+                  className="w-full rounded-full border border-[#EAE2D9] bg-[#F5F3F0] py-2 pl-9 pr-3 text-[13px] text-[#1B1C1A] placeholder:text-[#56423D] outline-none focus:border-[#A9472F]"
                 />
               </div>
               <button
                 type="submit"
                 disabled={submitting}
-                className="rounded-full bg-[#9D3D26] px-4 py-2 text-[12px] font-medium text-white transition hover:bg-[#BD553B] disabled:opacity-60 cursor-pointer"
+                className="rounded-full bg-[#A9472F] px-4 py-2 text-[12px] font-medium text-white transition hover:bg-[#BD553B] disabled:opacity-60 cursor-pointer"
               >
                 {submitting ? "..." : "Thêm"}
               </button>
@@ -208,7 +208,7 @@ export function FriendsDrawer({
                     {incoming.map((item) => (
                       <article
                         key={item.friendshipId}
-                        className="rounded-[14px] border border-[#DDC0BA] bg-[#F5F3F0] p-4"
+                        className="rounded-[14px] border border-[#EAE2D9] bg-[#F5F3F0] p-4"
                       >
                         <div className="flex items-center gap-3">
                           {item.user.avatarUrl ? (
@@ -218,7 +218,7 @@ export function FriendsDrawer({
                               className="h-10 w-10 shrink-0 rounded-full object-cover"
                             />
                           ) : (
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#9D3D26] text-sm font-semibold text-white">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#A9472F] text-sm font-semibold text-white">
                               {(item.user.displayName || item.user.username)
                                 .slice(0, 1)
                                 .toUpperCase()}
@@ -239,7 +239,7 @@ export function FriendsDrawer({
                             onClick={() =>
                               handleAction(item.friendshipId, "ACCEPT")
                             }
-                            className="rounded-full bg-[#9D3D26] px-3.5 py-1.5 text-[11px] font-medium text-white transition hover:bg-[#BD553B] cursor-pointer"
+                            className="rounded-full bg-[#A9472F] px-3.5 py-1.5 text-[11px] font-medium text-white transition hover:bg-[#BD553B] cursor-pointer"
                           >
                             Chấp nhận
                           </button>
@@ -248,7 +248,7 @@ export function FriendsDrawer({
                             onClick={() =>
                               handleAction(item.friendshipId, "DELETE")
                             }
-                            className="rounded-full border border-[#DDC0BA] bg-white px-3.5 py-1.5 text-[11px] font-medium text-[#1B1C1A] transition hover:bg-[#EFEEEB] cursor-pointer"
+                            className="rounded-full border border-[#EAE2D9] bg-white px-3.5 py-1.5 text-[11px] font-medium text-[#1B1C1A] transition hover:bg-[#EFEEEB] cursor-pointer"
                           >
                             Từ chối
                           </button>
@@ -265,7 +265,7 @@ export function FriendsDrawer({
                   Nhật ký mới từ bạn bè
                 </h3>
                 {friendTrips.length === 0 ? (
-                  <p className="rounded-[14px] border border-dashed border-[#DDC0BA] bg-[#FAF8F5] p-4 text-center text-xs text-[#56423D]">
+                  <p className="rounded-[14px] border border-dashed border-[#EAE2D9] bg-[#FAF8F5] p-4 text-center text-xs text-[#56423D]">
                     Chưa có nhật ký nào từ bạn bè. Khi bạn bè tạo chuyến đi chế
                     độ &ldquo;Bạn bè&rdquo; hoặc &ldquo;Công khai&rdquo;, sổ của
                     họ sẽ hiện ở đây.
@@ -277,7 +277,7 @@ export function FriendsDrawer({
                         key={t.id}
                         href={`/trips/${t.slug}`}
                         onClick={onClose}
-                        className="block rounded-[14px] border border-[#DDC0BA] bg-[#F5F3F0] p-4 transition hover:border-[#9D3D26]"
+                        className="block rounded-[14px] border border-[#EAE2D9] bg-[#F5F3F0] p-4 transition hover:border-[#A9472F]"
                       >
                         <div className="flex items-center gap-3">
                           {t.user.avatarUrl ? (
@@ -300,7 +300,7 @@ export function FriendsDrawer({
                               thăm
                             </p>
                           </div>
-                          <ArrowUpRight className="h-4 w-4 shrink-0 text-[#9D3D26]" />
+                          <ArrowUpRight className="h-4 w-4 shrink-0 text-[#A9472F]" />
                         </div>
 
                         {t.photos.length > 0 && (
@@ -331,7 +331,7 @@ export function FriendsDrawer({
                     {accepted.map((item) => (
                       <div
                         key={item.friendshipId}
-                        className="flex items-center justify-between rounded-[12px] border border-[#DDC0BA]/70 bg-white px-3.5 py-2.5"
+                        className="flex items-center justify-between rounded-[12px] border border-[#EAE2D9]/70 bg-white px-3.5 py-2.5"
                       >
                         <div>
                           <p className="text-[13px] font-medium text-[#1B1C1A]">

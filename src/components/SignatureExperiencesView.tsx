@@ -1,17 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ImagePlus,
-  Moon,
-  Sun,
   X,
   ChevronLeft,
   ChevronRight,
-  Heart,
   MapPin,
-  ArrowDown,
-  Film,
 } from "lucide-react";
 
 export interface ExperiencePhoto {
@@ -24,8 +19,6 @@ export interface ExperiencePhoto {
   caption: string | null;
 }
 
-export type ExperienceMode = "cereal" | "cosmos" | "retro";
-
 interface SignatureExperiencesViewProps {
   tripTitle: string;
   tripDescription: string | null;
@@ -36,37 +29,6 @@ interface SignatureExperiencesViewProps {
   isOwner: boolean;
   onTriggerUpload: () => void;
   onUpdateCaption: (photoId: string, caption: string) => void;
-}
-
-const RETRO_FILTERS = [
-  {
-    id: "kodak",
-    label: "Kodak Gold",
-    css: "contrast(1.06) saturate(1.18) sepia(0.18) brightness(1.02)",
-  },
-  {
-    id: "fuji",
-    label: "Fuji 400",
-    css: "contrast(1.08) saturate(1.05) hue-rotate(-6deg) brightness(1.01)",
-  },
-  {
-    id: "ilford",
-    label: "Ilford B&W",
-    css: "grayscale(1) contrast(1.18) brightness(0.98)",
-  },
-  {
-    id: "clean",
-    label: "Màu gốc",
-    css: "none",
-  },
-] as const;
-
-function formatFilmDate(iso: string | null) {
-  const d = iso ? new Date(iso) : new Date();
-  const yy = String(d.getFullYear()).slice(-2);
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  return `'${yy} ${mm} ${dd}`;
 }
 
 function formatReadableDate(iso: string | null, fallback: string) {
@@ -89,13 +51,82 @@ export function SignatureExperiencesView({
   onTriggerUpload,
   onUpdateCaption,
 }: SignatureExperiencesViewProps) {
-  const [mode, setMode] = useState<ExperienceMode>("cereal");
-  const [cosmosDark, setCosmosDark] = useState(false);
+  const [revealedChapters, setRevealedChapters] = useState<Record<number, boolean>>({ 0: true });
+  const [activeChapterIdx, setActiveChapterIdx] = useState(0);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
-  const [retroFilterIdx, setRetroFilterIdx] = useState(0);
-  const [likedIds, setLikedIds] = useState<Record<string, boolean>>({});
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftCaption, setDraftCaption] = useState("");
+
+  const chapters = useMemo(() => {
+    if (photos.length === 0) return [];
+    const grouped: {
+      title: string;
+      subtitle: string;
+      location: string | null;
+      items: { photo: ExperiencePhoto; globalIdx: number }[];
+    }[] = [];
+
+    const hasMeta = photos.some((p) => Boolean(p.takenAt || p.provinceName));
+    if (hasMeta) {
+      const bucketMap = new Map<string, number>();
+      photos.forEach((photo, globalIdx) => {
+        const dayKey = photo.takenAt
+          ? formatReadableDate(photo.takenAt, dateRangeLabel)
+          : photo.provinceName || `Chặng ${Math.floor(globalIdx / 3) + 1}`;
+        const key = `${dayKey}__${photo.provinceName || ""}`;
+        let idx = bucketMap.get(key);
+        if (idx === undefined) {
+          idx = grouped.length;
+          bucketMap.set(key, idx);
+          grouped.push({
+            title: photo.provinceName || `Chặng ${String(idx + 1).padStart(2, "0")}`,
+            subtitle: photo.takenAt ? formatReadableDate(photo.takenAt, dateRangeLabel) : dateRangeLabel,
+            location: photo.provinceName,
+            items: [],
+          });
+        }
+        grouped[idx].items.push({ photo, globalIdx });
+      });
+    } else {
+      const chunkSize = photos.length <= 4 ? 2 : 3;
+      for (let i = 0; i < photos.length; i += chunkSize) {
+        const chIdx = grouped.length;
+        grouped.push({
+          title: `Chặng ${String(chIdx + 1).padStart(2, "0")}`,
+          subtitle: dateRangeLabel,
+          location: null,
+          items: photos.slice(i, i + chunkSize).map((photo, offset) => ({
+            photo,
+            globalIdx: i + offset,
+          })),
+        });
+      }
+    }
+    return grouped;
+  }, [photos, dateRangeLabel]);
+
+  // Scroll-reveal for each journey chapter
+  useEffect(() => {
+    if (chapters.length === 0) return;
+    setRevealedChapters((prev) => (prev[0] ? prev : { ...prev, 0: true }));
+    const nodes = document.querySelectorAll<HTMLElement>("[data-journey-chapter]");
+    if (!nodes.length) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          const idx = Number(entry.target.getAttribute("data-journey-chapter"));
+          if (Number.isNaN(idx)) return;
+          if (entry.isIntersecting) {
+            setRevealedChapters((prev) => (prev[idx] ? prev : { ...prev, [idx]: true }));
+            setActiveChapterIdx(idx);
+          }
+        });
+      },
+      { threshold: 0.2, rootMargin: "0px 0px -60px 0px" }
+    );
+    nodes.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [chapters.length]);
 
   // Lightbox keyboard navigation
   useEffect(() => {
@@ -107,7 +138,7 @@ export function SignatureExperiencesView({
       }
       if (e.key === "ArrowLeft") {
         setLightboxIdx((i) =>
-          i === null ? null : (i - 1 + photos.length) % photos.length,
+          i === null ? null : (i - 1 + photos.length) % photos.length
         );
       }
     };
@@ -126,435 +157,239 @@ export function SignatureExperiencesView({
     setEditingId(null);
   };
 
-  const activeRetroFilter = RETRO_FILTERS[retroFilterIdx];
+  const activeLightboxPhoto = lightboxIdx !== null ? photos[lightboxIdx] : null;
 
   return (
-    <div
-      className="relative h-full w-full overflow-y-auto transition-colors duration-300"
-      style={{
-        backgroundColor:
-          mode === "cosmos"
-            ? cosmosDark
-              ? "#0D0D0C"
-              : "#FFFFFF"
-            : mode === "cereal"
-            ? "#FAF8F5"
-            : mode === "retro"
-            ? "#F5EFE6"
-            : "#FAF8F5",
-        color:
-          mode === "cosmos" && cosmosDark ? "#F3F1ED" : "#181817",
-      }}
-    >
-      {/* WHISPER-THIN FLOATING MODE SWITCHER — ZERO CLUTTER */}
-      <div className="sticky top-4 z-40 flex justify-center px-4 pointer-events-none">
-        <div
-          className={`pointer-events-auto inline-flex items-center gap-1 rounded-full px-1.5 py-1 text-[12px] backdrop-blur-xl transition ${
-            mode === "cosmos" && cosmosDark
-              ? "border border-white/12 bg-black/70 text-white/80"
-              : "border border-black/8 bg-white/88 text-[#56423D] shadow-[0_8px_30px_rgba(20,16,12,0.08)]"
-          }`}
-        >
-          {(
-            [
-              { id: "cereal", label: "Cereal Story" },
-              { id: "cosmos", label: "Cosmos" },
-              { id: "retro", label: "Retro 35mm" },
-            ] as const
-          ).map((tab) => {
-            const active = mode === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setMode(tab.id)}
-                className={`rounded-full px-3.5 py-1.5 font-medium transition cursor-pointer ${
-                  active
-                    ? mode === "cosmos" && cosmosDark
-                      ? "bg-white text-black"
-                      : "bg-[#181817] text-white"
-                    : "hover:opacity-100 opacity-75"
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-
-          {mode === "cosmos" && (
-            <button
-              type="button"
-              onClick={() => setCosmosDark((v) => !v)}
-              title="Đổi nền Sáng / Tối"
-              className="ml-0.5 rounded-full p-1.5 opacity-70 transition hover:opacity-100 cursor-pointer"
-            >
-              {cosmosDark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-            </button>
-          )}
-
-          {isOwner && (
-            <button
-              type="button"
-              onClick={onTriggerUpload}
-              title="Thêm ảnh mới"
-              className="ml-0.5 rounded-full p-1.5 text-[#9D3D26] transition hover:bg-[#9D3D26]/10 cursor-pointer"
-            >
-              <ImagePlus className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* EMPTY STATE (CLEAN & ARTISTIC — ZERO DASHED BOXES) */}
+    <div className="relative min-h-[calc(100vh-56px)] w-full bg-[#FAF8F5] text-[#181817]">
       {photos.length === 0 ? (
         <div className="flex min-h-[75vh] flex-col items-center justify-center px-6 text-center">
-          <p className="font-mono-meta text-[10px] uppercase tracking-[0.3em] opacity-50">
-            WANDERLOG ARCHIVE
+          <p className="font-mono-meta text-[10px] uppercase tracking-[0.3em] text-[#8A726C]">
+            WANDERLOG · HÀNH TRÌNH
           </p>
-          <h2 className="font-headline mt-3 text-[34px] font-normal italic">
+          <h2 className="font-headline mt-3 text-[34px] font-normal italic text-[#1B1C1A]">
             {tripTitle}
           </h2>
-          <p className="mt-2 max-w-sm text-[13.5px] opacity-65">
-            Tải vài tấm ảnh từ chuyến đi của bạn lên — không cần sắp xếp, bốn không gian nghệ thuật sẽ tự lên hình ngay lập tức.
+          <p className="mt-2 max-w-sm text-[13.5px] text-[#56423D]">
+            Tải những tấm ảnh đầu tiên của chuyến đi lên để WanderLog tự sắp xếp thành từng chặng hành trình theo ngày và tọa độ GPS.
           </p>
           {isOwner && (
             <button
               type="button"
               onClick={onTriggerUpload}
-              className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#181817] px-6 py-2.5 text-[12.5px] font-medium text-white transition hover:opacity-85 cursor-pointer"
+              className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#181817] px-6 py-2.5 text-[12.5px] font-medium text-white transition hover:bg-[#9D3D26] cursor-pointer"
             >
               <ImagePlus className="h-4 w-4" />
               <span>Chọn ảnh đầu tiên</span>
             </button>
           )}
         </div>
-      ) : null}
-
-      {/* ================================================================= */}
-      {/* 1. COSMOS / VSCO JOURNAL — ULTRA-MINIMAL MUSEUM GALLERY           */}
-      {/* ================================================================= */}
-      {mode === "cosmos" && photos.length > 0 && (
-        <div className="mx-auto max-w-[1380px] px-6 pb-28 pt-12 sm:px-10">
-          <header className="mb-14 flex flex-col justify-between gap-4 border-b border-current/8 pb-8 sm:flex-row sm:items-end">
-            <div>
-              <p className="font-mono-meta text-[10px] uppercase tracking-[0.28em] opacity-45">
-                ARCHIVE · {String(photos.length).padStart(2, "0")} FRAMES
+      ) : (
+        <div className="relative mx-auto max-w-[1060px] px-5 pb-32 pt-10 sm:px-10">
+          {/* Editorial Journey Header */}
+          <header className="mb-14 border-b border-[#DDC0BA]/55 pb-9 text-center">
+            <p className="font-mono-meta text-[10.5px] uppercase tracking-[0.28em] text-[#9D3D26]">
+              NHẬT KÝ HÀNH TRÌNH · {dateRangeLabel}
+            </p>
+            <h1 className="font-headline mt-3 text-[38px] font-normal italic leading-[1.1] tracking-tight text-[#1B1C1A] sm:text-[54px]">
+              {tripTitle}
+            </h1>
+            {tripDescription && (
+              <p className="mx-auto mt-4 max-w-xl text-[14.5px] leading-relaxed text-[#56423D]">
+                {tripDescription}
               </p>
-              <h1 className="font-headline mt-2 text-[36px] font-normal tracking-tight sm:text-[48px]">
-                {tripTitle}
-              </h1>
-            </div>
-            <div className="font-mono-meta text-[11px] tracking-wider opacity-50">
-              {authorName} — {dateRangeLabel}
+            )}
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <div className="inline-flex flex-wrap items-center justify-center gap-3 rounded-full border border-[#DDC0BA]/70 bg-white/85 px-5 py-2 font-mono-meta text-[11px] text-[#56423D] shadow-xs">
+                <span>{chapters.length} chặng</span>
+                <span>·</span>
+                <span>{photos.length} khung hình</span>
+                {totalDistanceKm > 0 && (
+                  <>
+                    <span>·</span>
+                    <span className="font-semibold text-[#9D3D26]">{totalDistanceKm} km</span>
+                  </>
+                )}
+                <span>·</span>
+                <span>{authorName}</span>
+              </div>
+              {isOwner && (
+                <button
+                  type="button"
+                  onClick={onTriggerUpload}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#1B1C1A] px-4 py-2 text-[11.5px] font-medium text-white transition hover:bg-[#9D3D26] cursor-pointer"
+                >
+                  <ImagePlus className="h-3.5 w-3.5" />
+                  <span>Thêm ảnh</span>
+                </button>
+              )}
             </div>
           </header>
 
-          {/* Pure borderless masonry wall */}
-          <div className="columns-1 gap-8 space-y-10 sm:columns-2 lg:columns-3">
-            {photos.map((photo, idx) => (
-              <figure
-                key={photo.id}
-                className="group break-inside-avoid cursor-zoom-in"
-                onClick={() => setLightboxIdx(idx)}
-              >
-                <div className="overflow-hidden bg-current/5">
-                  <img
-                    src={photo.imageUrl}
-                    alt={photo.caption || tripTitle}
-                    loading="lazy"
-                    className="w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
-                  />
-                </div>
-                <figcaption className="mt-2.5 flex items-baseline justify-between gap-4 text-[11.5px]">
-                  <span className="truncate opacity-65 group-hover:opacity-100 transition">
-                    {photo.caption || photo.provinceName || "—"}
-                  </span>
-                  <span className="font-mono-meta shrink-0 text-[10px] opacity-35">
-                    {String(idx + 1).padStart(2, "0")}
-                  </span>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* ================================================================= */}
-      {/* 2. CEREAL / NYTIMES — FULL-BLEED CINEMATIC SCROLLYTELLING         */}
-      {/* ================================================================= */}
-      {mode === "cereal" && photos.length > 0 && (
-        <article className="-mt-12 pb-32">
-          {/* Full-viewport Hero Cover */}
-          <section className="relative flex min-h-[86vh] w-full flex-col justify-end overflow-hidden bg-[#161514] text-white">
-            <img
-              src={photos[0].imageUrl}
-              alt={tripTitle}
-              className="absolute inset-0 h-full w-full object-cover opacity-85"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/20" />
-            <div className="relative z-10 mx-auto w-full max-w-[960px] px-6 pb-16 pt-32 text-center">
-              <p className="font-mono-meta text-[10.5px] uppercase tracking-[0.34em] text-white/75">
-                A VISUAL ESSAY BY {authorName.toUpperCase()}
-              </p>
-              <h1 className="font-headline mt-4 text-[44px] font-normal italic leading-[1.08] tracking-tight sm:text-[66px]">
-                {tripTitle}
-              </h1>
-              <p className="mx-auto mt-5 max-w-xl text-[15px] leading-relaxed text-white/80">
-                {tripDescription ||
-                  `Hành trình ${photos.length} khung hình lưu giữ ánh sáng, nhịp sống và những đoạn đường đáng nhớ qua ${dateRangeLabel}.`}
-              </p>
-              <div className="mt-10 inline-flex items-center gap-2 font-mono-meta text-[10px] uppercase tracking-[0.25em] text-white/65">
-                <ArrowDown className="h-3.5 w-3.5 animate-bounce" />
-                <span>Cuộn để đọc phóng sự</span>
-              </div>
-            </div>
-          </section>
-
-          {/* Editorial Chapters flowing smoothly down */}
-          <div className="mx-auto max-w-[1040px] space-y-24 px-6 pt-20 sm:px-10">
-            {photos.slice(1).map((photo, idx) => {
-              const isWide = idx % 3 === 0;
-              const reverse = idx % 2 === 1;
-              return isWide ? (
-                <section key={photo.id} className="space-y-5">
-                  <div className="aspect-[16/9] w-full overflow-hidden bg-[#ECE8E1]">
-                    <img
-                      src={photo.imageUrl}
-                      alt={photo.caption || tripTitle}
-                      loading="lazy"
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-                  <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
-                    <span className="font-mono-meta text-[10px] uppercase tracking-[0.26em] text-[#9D3D26]">
-                      CHƯƠNG {String(idx + 2).padStart(2, "0")} ·{" "}
-                      {formatReadableDate(photo.takenAt, dateRangeLabel)}
-                    </span>
-                    {editingId === photo.id ? (
-                      <input
-                        autoFocus
-                        value={draftCaption}
-                        onChange={(e) => setDraftCaption(e.target.value)}
-                        onBlur={() => commitCaption(photo.id)}
-                        onKeyDown={(e) => e.key === "Enter" && commitCaption(photo.id)}
-                        className="mt-2 w-full border-b border-[#9D3D26] bg-transparent text-center font-headline text-[22px] italic outline-none"
-                      />
-                    ) : (
-                      <p
-                        onClick={() => startEditCaption(photo)}
-                        className={`mt-2 font-headline text-[22px] italic leading-relaxed text-[#1B1C1A] ${
-                          isOwner ? "cursor-text hover:text-[#9D3D26]" : ""
-                        }`}
-                      >
-                        {photo.caption ||
-                          (isOwner
-                            ? "Chạm để viết vài dòng kể lại khoảnh khắc này..."
-                            : "Một khung hình tĩnh lặng giữa hành trình.")}
-                      </p>
-                    )}
-                  </div>
-                </section>
-              ) : (
-                <section
-                  key={photo.id}
-                  className={`grid grid-cols-1 items-center gap-10 md:grid-cols-12 ${
-                    reverse ? "md:[&>*:first-child]:order-2" : ""
-                  }`}
-                >
-                  <div className="md:col-span-7 overflow-hidden bg-[#ECE8E1]">
-                    <img
-                      src={photo.imageUrl}
-                      alt={photo.caption || tripTitle}
-                      loading="lazy"
-                      className="aspect-[4/5] w-full object-cover"
-                    />
-                  </div>
-                  <div className="md:col-span-5 space-y-4">
-                    <div className="font-mono-meta text-[10px] uppercase tracking-[0.26em] text-[#9D3D26]">
-                      {String(idx + 2).padStart(2, "0")} ·{" "}
-                      {photo.provinceName || formatReadableDate(photo.takenAt, dateRangeLabel)}
-                    </div>
-                    {editingId === photo.id ? (
-                      <textarea
-                        autoFocus
-                        rows={3}
-                        value={draftCaption}
-                        onChange={(e) => setDraftCaption(e.target.value)}
-                        onBlur={() => commitCaption(photo.id)}
-                        className="w-full resize-none border-b border-[#9D3D26] bg-transparent font-headline text-[24px] italic leading-snug outline-none"
-                      />
-                    ) : (
-                      <h3
-                        onClick={() => startEditCaption(photo)}
-                        className={`font-headline text-[26px] font-normal italic leading-snug text-[#1B1C1A] ${
-                          isOwner ? "cursor-text hover:text-[#9D3D26]" : ""
-                        }`}
-                      >
-                        {photo.caption ||
-                          (isOwner
-                            ? "Chạm để ghi chú lại cảm xúc ngay tại góc ảnh này..."
-                            : `Khoảnh khắc tại ${tripTitle}`)}
-                      </h3>
-                    )}
-                    <div className="h-px w-10 bg-[#1B1C1A]/20" />
-                    <p className="font-mono-meta text-[10.5px] uppercase tracking-widest text-[#7A6B60]">
-                      {formatReadableDate(photo.takenAt, dateRangeLabel)}
-                    </p>
-                  </div>
-                </section>
-              );
-            })}
-
-            {/* Colophon ending */}
-            <footer className="border-t border-[#1B1C1A]/12 pt-12 text-center">
-              <p className="font-mono-meta text-[10px] uppercase tracking-[0.3em] text-[#8A7A70]">
-                HẾT PHÓNG SỰ · {photos.length} ẢNH · {totalDistanceKm} KM
-              </p>
-              <p className="font-headline mt-2 text-[20px] italic text-[#1B1C1A]">
-                {tripTitle} — {authorName}
-              </p>
-            </footer>
-          </div>
-        </article>
-      )}
-
-      {/* ================================================================= */}
-      {/* 3. RETRO / TEZZA — WARM ANALOG 35MM FILM FEED                     */}
-      {/* ================================================================= */}
-      {mode === "retro" && photos.length > 0 && (
-        <div className="mx-auto max-w-[580px] px-5 pb-28 pt-10">
-          {/* Header + 1-click Analog Film Stock Switcher */}
-          <div className="mb-8 flex items-end justify-between gap-4">
-            <div>
-              <p className="font-mono-meta text-[10px] uppercase tracking-[0.24em] text-[#9D3D26]">
-                35MM ROLL · {photos.length} EXP
-              </p>
-              <h1 className="font-headline mt-1 text-[30px] font-bold italic text-[#1E1C1A]">
-                {tripTitle}
-              </h1>
-            </div>
-            <button
-              type="button"
-              onClick={() =>
-                setRetroFilterIdx((i) => (i + 1) % RETRO_FILTERS.length)
-              }
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#D8CBB9] bg-[#FFFDF9] px-3.5 py-1.5 font-mono-meta text-[10.5px] font-medium text-[#56423D] shadow-2xs transition hover:border-[#9D3D26] cursor-pointer"
+          {/* Subtle Side Chapter Progress Rail (Desktop) */}
+          {chapters.length > 1 && (
+            <aside
+              aria-label="Tiến độ các chặng hành trình"
+              className="fixed right-5 top-1/2 z-20 hidden -translate-y-1/2 flex-col items-center gap-2.5 rounded-full border border-[#DDC0BA]/60 bg-white/80 px-2 py-3 shadow-sm backdrop-blur-md xl:flex"
             >
-              <Film className="h-3.5 w-3.5 text-[#9D3D26]" />
-              <span>{activeRetroFilter.label}</span>
-            </button>
-          </div>
+              {chapters.map((ch, idx) => {
+                const active = activeChapterIdx === idx;
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    title={`${String(idx + 1).padStart(2, "0")} · ${ch.title}`}
+                    onClick={() => {
+                      const el = document.querySelector(`[data-journey-chapter="${idx}"]`);
+                      el?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }}
+                    className={`rounded-full transition-all duration-300 cursor-pointer ${
+                      active
+                        ? "h-6 w-2 bg-[#9D3D26]"
+                        : "h-2 w-2 bg-[#DDC0BA] hover:bg-[#9D3D26]/60"
+                    }`}
+                  />
+                );
+              })}
+            </aside>
+          )}
 
-          {/* Horizontal 35mm Contact Strip Scrubber */}
-          <div className="mb-10 flex items-center gap-2 overflow-x-auto no-scrollbar rounded-xl bg-[#1C1B1A] p-2.5">
-            {photos.map((p, idx) => (
-              <a
-                key={`strip_${p.id}`}
-                href={`#retro_${p.id}`}
-                className="group relative h-12 w-16 shrink-0 overflow-hidden rounded-[3px] border border-white/15"
-              >
-                <img
-                  src={p.imageUrl}
-                  alt=""
-                  className="h-full w-full object-cover opacity-80 transition group-hover:opacity-100"
-                  style={{ filter: activeRetroFilter.css }}
-                />
-                <span className="absolute bottom-0.5 right-1 font-mono-meta text-[8px] text-[#FFB4A2]">
-                  {String(idx + 1).padStart(2, "0")}
-                </span>
-              </a>
-            ))}
-          </div>
+          {/* Vertical Story Spine + Scroll-Revealed Chapters */}
+          <div className="relative pl-6 sm:pl-10">
+            <div className="pointer-events-none absolute bottom-8 left-2 top-3 w-[1.5px] bg-gradient-to-b from-[#9D3D26] via-[#DDC0BA] to-transparent sm:left-3.5" />
 
-          {/* Intimate Analog Film Cards */}
-          <div className="space-y-12">
-            {photos.map((photo, idx) => {
-              const liked = Boolean(likedIds[photo.id]);
-              return (
-                <article
-                  key={photo.id}
-                  id={`retro_${photo.id}`}
-                  className="bg-[#FFFDF9] p-3.5 pb-5 shadow-[0_14px_34px_-14px_rgba(32,24,18,0.16)]"
-                >
-                  <div className="relative overflow-hidden bg-[#EAE3D7]">
-                    <img
-                      src={photo.imageUrl}
-                      alt={photo.caption || tripTitle}
-                      loading="lazy"
-                      className="w-full object-cover transition-all duration-300"
-                      style={{ filter: activeRetroFilter.css }}
-                    />
-                    {/* Classic Orange Quartz Film Date Stamp */}
+            <div className="space-y-16 sm:space-y-24">
+              {chapters.map((chapter, chIdx) => {
+                const isVisible = Boolean(revealedChapters[chIdx]);
+                return (
+                  <section
+                    key={chIdx}
+                    data-journey-chapter={chIdx}
+                    className={`relative scroll-mt-24 transition-all duration-700 ease-out will-change-transform ${
+                      isVisible
+                        ? "translate-y-0 scale-100 opacity-100"
+                        : "translate-y-8 scale-[0.95] opacity-0"
+                    }`}
+                  >
                     <span
-                      className="pointer-events-none absolute bottom-3 right-3.5 font-mono-meta text-[12px] font-bold tracking-[0.18em]"
-                      style={{
-                        color: "#FF8A3D",
-                        textShadow: "0 0 8px rgba(255,106,0,0.65)",
-                      }}
+                      className={`absolute -left-[22px] top-1.5 flex h-4 w-4 items-center justify-center rounded-full border-2 border-[#FAF8F5] shadow-xs transition-all duration-500 sm:-left-[34px] ${
+                        isVisible ? "scale-100 bg-[#9D3D26]" : "scale-75 bg-[#DDC0BA]"
+                      }`}
                     >
-                      {formatFilmDate(photo.takenAt)}
+                      <span className="h-1.5 w-1.5 rounded-full bg-white" />
                     </span>
-                  </div>
 
-                  <div className="mt-4 flex items-start justify-between gap-3 px-1">
-                    <div className="min-w-0 flex-1">
-                      <div className="font-mono-meta text-[10px] uppercase tracking-wider text-[#9A877D]">
-                        FRAME {String(idx + 1).padStart(2, "0")}A
-                        {photo.provinceName ? ` · ${photo.provinceName}` : ""}
+                    <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+                      <div>
+                        <span className="font-mono-meta text-[10px] font-semibold uppercase tracking-[0.22em] text-[#9D3D26]">
+                          CHẶNG {String(chIdx + 1).padStart(2, "0")} · {chapter.subtitle}
+                        </span>
+                        <h2 className="font-headline mt-1 text-[26px] font-normal italic text-[#1B1C1A] sm:text-[32px]">
+                          {chapter.title}
+                        </h2>
                       </div>
-                      {editingId === photo.id ? (
-                        <input
-                          autoFocus
-                          value={draftCaption}
-                          onChange={(e) => setDraftCaption(e.target.value)}
-                          onBlur={() => commitCaption(photo.id)}
-                          onKeyDown={(e) => e.key === "Enter" && commitCaption(photo.id)}
-                          className="mt-1 w-full border-b border-[#9D3D26] bg-transparent font-headline text-[17px] italic outline-none"
-                        />
-                      ) : (
-                        <p
-                          onClick={() => startEditCaption(photo)}
-                          className={`mt-1 font-headline text-[17px] italic text-[#23201E] ${
-                            isOwner ? "cursor-text hover:text-[#9D3D26]" : ""
-                          }`}
-                        >
-                          {photo.caption ||
-                            (isOwner ? "Ghi lại 1 dòng cảm xúc ngắn..." : "Một ngày thật dễ chịu.")}
-                        </p>
+                      {chapter.location && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#DDC0BA]/60 bg-white px-3 py-1 font-mono-meta text-[10.5px] text-[#56423D]">
+                          <MapPin className="h-3 w-3 text-[#9D3D26]" />
+                          {chapter.location}
+                        </span>
                       )}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setLikedIds((prev) => ({ ...prev, [photo.id]: !prev[photo.id] }))
-                      }
-                      className={`mt-1 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] transition cursor-pointer ${
-                        liked
-                          ? "bg-[#9D3D26]/12 text-[#9D3D26]"
-                          : "text-[#8A7A70] hover:text-[#9D3D26]"
+                    <div
+                      className={`grid gap-6 ${
+                        chapter.items.length === 1
+                          ? "grid-cols-1"
+                          : chapter.items.length === 2
+                            ? "grid-cols-1 sm:grid-cols-2"
+                            : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
                       }`}
                     >
-                      <Heart className={`h-3.5 w-3.5 ${liked ? "fill-current" : ""}`} />
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
+                      {chapter.items.map(({ photo, globalIdx }, itemIdx) => (
+                        <figure
+                          key={photo.id}
+                          style={{ transitionDelay: `${Math.min(itemIdx * 90, 270)}ms` }}
+                          className={`group overflow-hidden rounded-2xl border border-[#DDC0BA]/50 bg-white p-2.5 shadow-[0_12px_30px_-16px_rgba(32,24,18,0.18)] transition-all duration-700 ease-out hover:-translate-y-1 hover:shadow-[0_20px_38px_-16px_rgba(32,24,18,0.28)] ${
+                            isVisible
+                              ? "translate-y-0 scale-100 opacity-100"
+                              : "translate-y-6 scale-[0.96] opacity-0"
+                          }`}
+                        >
+                          <div
+                            onClick={() => setLightboxIdx(globalIdx)}
+                            className={`relative overflow-hidden rounded-xl bg-[#EFEEEB] cursor-zoom-in ${
+                              chapter.items.length === 1 ? "aspect-[16/10]" : "aspect-[4/3]"
+                            }`}
+                          >
+                            <img
+                              src={photo.imageUrl}
+                              alt={photo.caption || tripTitle}
+                              loading="lazy"
+                              className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                            />
+                            <span className="absolute bottom-2.5 right-2.5 rounded-full bg-black/55 px-2.5 py-0.5 font-mono-meta text-[9.5px] text-white backdrop-blur-sm">
+                              {String(globalIdx + 1).padStart(2, "0")}
+                            </span>
+                          </div>
+                          <figcaption className="px-1.5 pb-1 pt-3">
+                            {editingId === photo.id ? (
+                              <input
+                                type="text"
+                                autoFocus
+                                value={draftCaption}
+                                onChange={(e) => setDraftCaption(e.target.value)}
+                                onBlur={() => commitCaption(photo.id)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") commitCaption(photo.id);
+                                  if (e.key === "Escape") setEditingId(null);
+                                }}
+                                placeholder="Viết vài dòng cho khoảnh khắc này..."
+                                className="w-full rounded-lg border border-[#9D3D26]/40 bg-[#FAF8F5] px-2.5 py-1 text-[13px] text-[#1B1C1A] focus:outline-none"
+                              />
+                            ) : (
+                              <p
+                                onClick={() => startEditCaption(photo)}
+                                className={`text-[13.5px] leading-relaxed text-[#2A2725] ${
+                                  isOwner ? "cursor-text hover:text-[#9D3D26]" : ""
+                                }`}
+                              >
+                                {photo.caption ||
+                                  (isOwner
+                                    ? "Bấm để thêm ghi chú kỷ niệm cho khung hình này..."
+                                    : "Một khoảnh khắc đáng nhớ trên hành trình.")}
+                              </p>
+                            )}
+                            <div className="mt-2 flex items-center justify-between font-mono-meta text-[10px] text-[#8A726C]">
+                              <span>
+                                {photo.provinceName ||
+                                  (photo.lat !== null && photo.lng !== null
+                                    ? `${photo.lat.toFixed(3)}, ${photo.lng.toFixed(3)}`
+                                    : "Chưa gắn GPS")}
+                              </span>
+                              <span>{formatReadableDate(photo.takenAt, dateRangeLabel)}</span>
+                            </div>
+                          </figcaption>
+                        </figure>
+                      ))}
+                    </div>
+                  </section>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}
 
-      {/* FULL-SCREEN MUSEUM LIGHTBOX (FOR COSMOS MODE) */}
-      {lightboxIdx !== null && photos[lightboxIdx] && (
+      {/* FULLSCREEN LIGHTBOX */}
+      {activeLightboxPhoto && lightboxIdx !== null && (
         <div
-          className="fixed inset-0 z-[750] flex items-center justify-center bg-black/94 p-6 text-white backdrop-blur-md"
+          className="fixed inset-0 z-[700] flex items-center justify-center bg-black/92 p-4 backdrop-blur-md"
           onClick={() => setLightboxIdx(null)}
         >
           <button
             type="button"
             onClick={() => setLightboxIdx(null)}
-            className="absolute right-6 top-6 rounded-full bg-white/10 p-2.5 text-white hover:bg-white/20 cursor-pointer"
+            aria-label="Đóng"
+            className="absolute right-5 top-5 rounded-full bg-white/10 p-2.5 text-white transition hover:bg-white/20 cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
@@ -567,9 +402,10 @@ export function SignatureExperiencesView({
                   e.stopPropagation();
                   setLightboxIdx((lightboxIdx - 1 + photos.length) % photos.length);
                 }}
-                className="absolute left-5 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-3 hover:bg-white/20 cursor-pointer"
+                aria-label="Ảnh trước"
+                className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-3 text-white transition hover:bg-white/20 cursor-pointer"
               >
-                <ChevronLeft className="h-5 w-5" />
+                <ChevronLeft className="h-6 w-6" />
               </button>
               <button
                 type="button"
@@ -577,32 +413,32 @@ export function SignatureExperiencesView({
                   e.stopPropagation();
                   setLightboxIdx((lightboxIdx + 1) % photos.length);
                 }}
-                className="absolute right-5 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-3 hover:bg-white/20 cursor-pointer"
+                aria-label="Ảnh sau"
+                className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-3 text-white transition hover:bg-white/20 cursor-pointer"
               >
-                <ChevronRight className="h-5 w-5" />
+                <ChevronRight className="h-6 w-6" />
               </button>
             </>
           )}
 
           <div
-            className="flex max-h-[88vh] max-w-[90vw] flex-col items-center gap-4"
+            className="flex max-h-[90vh] max-w-[92vw] flex-col items-center gap-4"
             onClick={(e) => e.stopPropagation()}
           >
             <img
-              src={photos[lightboxIdx].imageUrl}
-              alt={photos[lightboxIdx].caption || tripTitle}
-              className="max-h-[76vh] max-w-full object-contain"
+              src={activeLightboxPhoto.imageUrl}
+              alt={activeLightboxPhoto.caption || tripTitle}
+              className="max-h-[78vh] max-w-full rounded-lg object-contain shadow-2xl"
             />
-            <div className="text-center">
-              <div className="font-mono-meta text-[10px] uppercase tracking-[0.26em] text-white/50">
-                {String(lightboxIdx + 1).padStart(2, "0")} /{" "}
-                {String(photos.length).padStart(2, "0")}
-                {photos[lightboxIdx].provinceName
-                  ? ` · ${photos[lightboxIdx].provinceName}`
-                  : ""}
-              </div>
-              <p className="font-headline mt-1 text-[18px] italic text-white/90">
-                {photos[lightboxIdx].caption || tripTitle}
+            <div className="text-center text-white/90">
+              {activeLightboxPhoto.caption && (
+                <p className="text-[14px] font-medium">{activeLightboxPhoto.caption}</p>
+              )}
+              <p className="mt-1 font-mono-meta text-[11px] text-white/60">
+                {String(lightboxIdx + 1).padStart(2, "0")} / {String(photos.length).padStart(2, "0")}
+                {activeLightboxPhoto.provinceName ? ` · ${activeLightboxPhoto.provinceName}` : ""}
+                {" · "}
+                {formatReadableDate(activeLightboxPhoto.takenAt, dateRangeLabel)}
               </p>
             </div>
           </div>
