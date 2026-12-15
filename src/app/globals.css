@@ -38,6 +38,10 @@ body {
   font-family: var(--font-patrick-hand), var(--font-lora), Georgia, serif;
 }
 
+.font-pop-display {
+  font-family: "Fredoka", var(--font-be-vietnam), ui-rounded, system-ui, sans-serif;
+}
+
 /* ========================================================= */
 /* PAPER TEXTURES                                            */
 /* ========================================================= */
@@ -391,4 +395,106 @@ body {
     transform: none !important;
     transition: none !important;
   }
+}
+
+/* ========================================================= */
+/* USER-CUSTOMIZABLE WRAPBOOK TYPOGRAPHY & STYLE OVERRIDES   */
+/* (Only active when user selects a non-default preset;      */
+/*  16 base templates remain 100% untouched by default)      */
+/* ========================================================= */
+.wb-font-editorial,
+.wb-font-editorial p,
+.wb-font-editorial div {
+  font-family: var(--font-lora), Georgia, "Times New Roman", serif;
+}
+.wb-font-editorial .font-headline,
+.wb-font-editorial .font-editorial,
+.wb-font-editorial h1,
+.wb-font-editorial h2 {
+  font-family: var(--font-playfair), var(--font-lora), Georgia, serif !important;
+}
+
+.wb-font-modern,
+.wb-font-modern .font-headline,
+.wb-font-modern .font-editorial,
+.wb-font-modern .font-pop-display,
+.wb-font-modern h1,
+.wb-font-modern h2,
+.wb-font-modern p {
+  font-family: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif !important;
+}
+
+.wb-font-romantic,
+.wb-font-romantic p {
+  font-family: var(--font-lora), Georgia, serif;
+}
+.wb-font-romantic .font-headline,
+.wb-font-romantic .font-editorial,
+.wb-font-romantic .font-hand,
+.wb-font-romantic .font-handwriting,
+.wb-font-romantic h1,
+.wb-font-romantic h2 {
+  font-family: var(--font-dancing), var(--font-patrick-hand), cursive !important;
+}
+
+.wb-font-diary,
+.wb-font-diary .font-headline,
+.wb-font-diary .font-editorial,
+.wb-font-diary .font-hand,
+.wb-font-diary .font-handwriting,
+.wb-font-diary h1,
+.wb-font-diary h2,
+.wb-font-diary p {
+  font-family: var(--font-patrick-hand), var(--font-lora), cursive !important;
+}
+
+.wb-font-retro,
+.wb-font-retro .font-headline,
+.wb-font-retro .font-editorial,
+.wb-font-retro .font-mono-meta,
+.wb-font-retro h1,
+.wb-font-retro h2,
+.wb-font-retro p {
+  font-family: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace !important;
+}
+
+/* Title style overrides */
+.wb-title-italic h1,
+.wb-title-italic h2 {
+  font-style: italic !important;
+}
+.wb-title-uppercase h1,
+.wb-title-uppercase h2 {
+  text-transform: uppercase !important;
+  letter-spacing: 0.08em !important;
+}
+.wb-title-light h1,
+.wb-title-light h2 {
+  font-weight: 400 !important;
+}
+
+/* Spacing / tracking overrides */
+.wb-space-compact p,
+.wb-space-compact .wb-editable {
+  line-height: 1.38 !important;
+  letter-spacing: -0.01em;
+}
+.wb-space-airy p,
+.wb-space-airy .wb-editable {
+  line-height: 1.8 !important;
+  letter-spacing: 0.03em;
+}
+
+/* Photo frame corner radius overrides */
+.wb-radius-sharp img,
+.wb-radius-sharp .group.relative.overflow-hidden {
+  border-radius: 0px !important;
+}
+.wb-radius-soft img,
+.wb-radius-soft .group.relative.overflow-hidden {
+  border-radius: 10px !important;
+}
+.wb-radius-round img,
+.wb-radius-round .group.relative.overflow-hidden {
+  border-radius: 20px !important;
 }

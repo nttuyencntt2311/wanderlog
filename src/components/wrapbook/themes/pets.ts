@@ -2,21 +2,76 @@ import type { WrapbookTemplateEntry } from "../types";
 
 /**
  * Thư viện mẫu Wrapbook cho chủ đề: Thú cưng & Động vật
- *
- * Cách thêm mẫu mới (chỉ ~12 dòng/mẫu, tự hiện trong Studio & tự có thumbnail):
- * {
- *   id: "pets-sample-01",
- *   mode: "blueprint",
- *   theme: "pets",
- *   baseEngine: "polaroid", // Chọn 1 trong 10 engine: editorial | polaroid | airmail | film35mm | gpsmap | cafereceipt | swissjp | pantone | hobonichi | widescreen
- *   num: "01",
- *   shortName: "Thú cưng & Động vật · 01",
- *   name: "Tên mẫu mới",
- *   vibe: "Mô tả ngắn phong cách mẫu",
- *   badge: "4 bố cục",
- *   accent: "#A9472F",
- *   paper: "#FAF8F5",
- *   grain: "dots",
- * }
  */
-export const PETS_TEMPLATES: WrapbookTemplateEntry[] = [];
+export const PETS_TEMPLATES: WrapbookTemplateEntry[] = [
+  {
+    id: "pet-editorial",
+    mode: "custom",
+    theme: "pets",
+    baseEngine: "pet-editorial",
+    num: "01",
+    shortName: "Pet Life Editorial",
+    name: "Pet Life Editorial",
+    vibe: "Tạp chí phong cách sống & scrapbook thú cưng với 10 bố cục độc lập",
+    badge: "10 BỐ CỤC",
+    accent: "#A77C5B",
+    paper: "#F7F5EF",
+    grain: "cotton",
+  },
+  {
+    id: "pet-postcards",
+    mode: "custom",
+    theme: "pets",
+    baseEngine: "pet-postcards",
+    num: "02",
+    shortName: "Paws & Postcards",
+    name: "Paws & Postcards",
+    vibe: "Nhật ký du lịch cùng thú cưng phong cách bưu thiếp, hộ chiếu & tem cổ điển",
+    badge: "10 BỐ CỤC",
+    accent: "#B95D49",
+    paper: "#F1E7D3",
+    grain: "kraft",
+  },
+  {
+    id: "pet-club",
+    mode: "custom",
+    theme: "pets",
+    baseEngine: "pet-club",
+    num: "03",
+    shortName: "Pet Club",
+    name: "Pet Club",
+    vibe: "Tạp chí Pop Art năng động, bóng thoại comic, bảng màu khối & thẻ thành viên thú cưng",
+    badge: "10 BỐ CỤC",
+    accent: "#3155D9",
+    paper: "#FFF6E8",
+    grain: "dots",
+  },
+  {
+    id: "pet-wild",
+    mode: "custom",
+    theme: "pets",
+    baseEngine: "pet-wild",
+    num: "04",
+    shortName: "Wild & Wonder",
+    name: "Wild & Wonder",
+    vibe: "Tạp chí thiên nhiên & động vật phong cách thực vật, tranh màu nước, hồ sơ loài & sổ tay điền dã",
+    badge: "10 BỐ CỤC",
+    accent: "#344C3B",
+    paper: "#F3EFE3",
+    grain: "cotton",
+  },
+  {
+    id: "pet-couture",
+    mode: "custom",
+    theme: "pets",
+    baseEngine: "pet-couture",
+    num: "05",
+    shortName: "Paw Couture",
+    name: "Paw Couture",
+    vibe: "Tạp chí thời trang cao cấp đen–ngà–vàng champagne, chân dung studio, sàn diễn & bộ sưu tập đen trắng",
+    badge: "10 BỐ CỤC",
+    accent: "#C6A875",
+    paper: "#171717",
+    grain: "none",
+  },
+];

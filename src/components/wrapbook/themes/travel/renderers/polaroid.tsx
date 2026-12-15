@@ -29,6 +29,7 @@ export function renderPolaroidPageInner(
     updatePageAt,
     updatePageExtra,
   } = ctx;
+  const customTitle = pg.title && !/^(trang|page|khoảnh khắc trang)\s*\d+$/i.test(pg.title.trim()) ? pg.title : "";
 
   const layout = getPolaroidLayout(pg, pageIndex);
   const numStr = String(pageIndex + 1).padStart(2, "0");
@@ -181,6 +182,8 @@ export function renderPolaroidPageInner(
                 alt={cameoPhoto.caption || "Ảnh tròn"}
                 crossOrigin="anonymous"
                 className={`h-full w-full object-cover ${getPhotoFocalClass(pg, cameoPhoto.photoId)} transition duration-500 group-hover:scale-105`}
+                loading="lazy"
+                decoding="async"
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center text-[#6A5851]">
@@ -233,7 +236,7 @@ export function renderPolaroidPageInner(
             </span>
             <InlineText
               as="h2"
-              value={pg.title}
+              value={customTitle}
               placeholder={`Mảnh ký ức trang ${numStr}`}
               canEdit={canEdit}
               onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}

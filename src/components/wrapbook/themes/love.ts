@@ -2,21 +2,76 @@ import type { WrapbookTemplateEntry } from "../types";
 
 /**
  * Thư viện mẫu Wrapbook cho chủ đề: Tình yêu & Hẹn hò
- *
- * Cách thêm mẫu mới (chỉ ~12 dòng/mẫu, tự hiện trong Studio & tự có thumbnail):
- * {
- *   id: "love-sample-01",
- *   mode: "blueprint",
- *   theme: "love",
- *   baseEngine: "polaroid", // Chọn 1 trong 10 engine: editorial | polaroid | airmail | film35mm | gpsmap | cafereceipt | swissjp | pantone | hobonichi | widescreen
- *   num: "01",
- *   shortName: "Tình yêu & Hẹn hò · 01",
- *   name: "Tên mẫu mới",
- *   vibe: "Mô tả ngắn phong cách mẫu",
- *   badge: "4 bố cục",
- *   accent: "#A9472F",
- *   paper: "#FAF8F5",
- *   grain: "dots",
- * }
  */
-export const LOVE_TEMPLATES: WrapbookTemplateEntry[] = [];
+export const LOVE_TEMPLATES: WrapbookTemplateEntry[] = [
+  {
+    id: "love-story",
+    mode: "custom",
+    theme: "love",
+    baseEngine: "love-story",
+    num: "01",
+    shortName: "Our Love Story",
+    name: "Our Love Story",
+    vibe: "Scrapbook tình yêu lãng mạn sắc hồng phấn–kem ấm–rượu vang với 10 bố cục nhật ký, playlist & thư tay",
+    badge: "10 BỐ CỤC",
+    accent: "#803D50",
+    paper: "#FFF8F0",
+    grain: "cotton",
+  },
+  {
+    id: "love-sunday",
+    mode: "custom",
+    theme: "love",
+    baseEngine: "love-sunday",
+    num: "02",
+    shortName: "Love On Sunday",
+    name: "Love On Sunday",
+    vibe: "Tạp chí mùa hè Địa Trung Hải sắc vàng chanh–xanh trời–san hô với 14 bố cục cà phê, bưu thiếp, bucket list & contact sheet",
+    badge: "14 BỐ CỤC",
+    accent: "#507D78",
+    paper: "#F5F0DF",
+    grain: "none",
+  },
+  {
+    id: "love-night",
+    mode: "custom",
+    theme: "love",
+    baseEngine: "love-night",
+    num: "03",
+    shortName: "After Hours",
+    name: "After Hours, Just Us",
+    vibe: "Scrapbook đêm thành phố sắc Navy–Tím điện–Cherry Neon–Xanh băng với 10 bố cục vé hẹn 7:07, metro, konbini 24/7, arcade & photobooth",
+    badge: "10 BỐ CỤC",
+    accent: "#FF416C",
+    paper: "#17152F",
+    grain: "none",
+  },
+  {
+    id: "love-green",
+    mode: "custom",
+    theme: "love",
+    baseEngine: "love-green",
+    num: "04",
+    shortName: "Into The Green",
+    name: "Into The Green With You",
+    vibe: "Scrapbook rừng nhiệt đới sắc xanh lá–vàng chanh–sương bạc với 10 bố cục picnic bên suối, thác nước, lá ép & đom đóm đêm",
+    badge: "10 BỐ CỤC",
+    accent: "#21664B",
+    paper: "#FFFDF3",
+    grain: "cotton",
+  },
+  {
+    id: "love-cosmos",
+    mode: "custom",
+    theme: "love",
+    baseEngine: "love-cosmos",
+    num: "05",
+    shortName: "Universe Picked Us",
+    name: "The Universe Picked Us",
+    vibe: "Scrapbook thiên hà & ngắm sao sắc Xanh Vũ Trụ–Tím Cực Quang–Bạc Ánh Sao với 10 bố cục vé đài thiên văn, mái vòm, bản đồ sao & hộp thư ngân hà",
+    badge: "10 BỐ CỤC",
+    accent: "#425AE8",
+    paper: "#111A3A",
+    grain: "none",
+  },
+];

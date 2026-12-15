@@ -2,21 +2,76 @@ import type { WrapbookTemplateEntry } from "../types";
 
 /**
  * Thư viện mẫu Wrapbook cho chủ đề: Gia đình & Bạn bè
- *
- * Cách thêm mẫu mới (chỉ ~12 dòng/mẫu, tự hiện trong Studio & tự có thumbnail):
- * {
- *   id: "family-friends-sample-01",
- *   mode: "blueprint",
- *   theme: "family-friends",
- *   baseEngine: "polaroid", // Chọn 1 trong 10 engine: editorial | polaroid | airmail | film35mm | gpsmap | cafereceipt | swissjp | pantone | hobonichi | widescreen
- *   num: "01",
- *   shortName: "Gia đình & Bạn bè · 01",
- *   name: "Tên mẫu mới",
- *   vibe: "Mô tả ngắn phong cách mẫu",
- *   badge: "4 bố cục",
- *   accent: "#A9472F",
- *   paper: "#FAF8F5",
- *   grain: "dots",
- * }
  */
-export const FAMILY_FRIENDS_TEMPLATES: WrapbookTemplateEntry[] = [];
+export const FAMILY_FRIENDS_TEMPLATES: WrapbookTemplateEntry[] = [
+  {
+    id: "family-world",
+    mode: "custom",
+    theme: "family-friends",
+    baseEngine: "family-world",
+    num: "01",
+    shortName: "Our Little World",
+    name: "Our Little World",
+    vibe: "Scrapbook gia đình & hội bạn thân sắc kem ấm–vàng bơ–xanh trời–san hô với 10 bố cục chân dung, photobooth, ẩm thực, sinh nhật & thư tay",
+    badge: "10 BỐ CỤC",
+    accent: "#FF9E9E",
+    paper: "#FFF9EC",
+    grain: "dots",
+  },
+  {
+    id: "family-besties",
+    mode: "custom",
+    theme: "family-friends",
+    baseEngine: "family-besties",
+    num: "02",
+    shortName: "Besties Club",
+    name: "Besties Club",
+    vibe: "Zine hội bạn thân phong cách Y2K Pop-Art sắc xanh Cobalt–vàng chanh–đỏ Cherry–xanh Lime với 10 bố cục thẻ thành viên, photobooth, bản đồ tụ tập & group chat",
+    badge: "10 BỐ CỤC",
+    accent: "#2855D9",
+    paper: "#2855D9",
+    grain: "none",
+  },
+  {
+    id: "family-grandma",
+    mode: "custom",
+    theme: "family-friends",
+    baseEngine: "family-grandma",
+    num: "03",
+    shortName: "Sunday at Grandma's",
+    name: "Sunday at Grandma's",
+    vibe: "Scrapbook gia đình phong cách sách tranh & vải chắp vá màu bơ–đỏ cà chua–xanh bạc hà–xanh trời với 20 bố cục mâm cơm, tạp dề, khung thêu, dây phơi & chăn Quilt",
+    badge: "20 BỐ CỤC",
+    accent: "#E95B48",
+    paper: "#FFE69A",
+    grain: "none",
+  },
+  {
+    id: "family-heirloom",
+    mode: "custom",
+    theme: "family-friends",
+    baseEngine: "family-heirloom",
+    num: "04",
+    shortName: "Heirloom Together",
+    name: "The Art of Being Together",
+    vibe: "Tạp chí kỷ vật gia truyền & kiến trúc Art Deco sắc kem ngà–xanh rừng–đỏ rượu vang–vàng champagne với 20 bố cục chân dung, khung vòm, sổ bếp & huy hiệu",
+    badge: "20 BỐ CỤC",
+    accent: "#34453D",
+    paper: "#F7F4ED",
+    grain: "cotton",
+  },
+  {
+    id: "family-hours",
+    mode: "custom",
+    theme: "family-friends",
+    baseEngine: "family-hours",
+    num: "05",
+    shortName: "The Hours We Keep",
+    name: "The Hours We Keep",
+    vibe: "Ấn phẩm lưu trữ tình bạn phong cách châu Âu Quiet Luxury sắc kem ngà–đỏ rượu trầm–vàng champagne với 10 bố cục gáy sách, vellum, thực đơn, tĩnh vật & thư tay",
+    badge: "10 BỐ CỤC",
+    accent: "#623C49",
+    paper: "#FEF9F1",
+    grain: "cotton",
+  },
+];

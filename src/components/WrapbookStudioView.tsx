@@ -174,6 +174,40 @@ import {
   HOBONICHI_PAPERS,
   WIDESCREEN_LAYOUTS,
   WIDESCREEN_GRADES,
+  PET_EDITORIAL_LAYOUTS,
+  PET_EDITORIAL_PAPERS,
+  PET_POSTCARDS_LAYOUTS,
+  PET_POSTCARDS_PAPERS,
+  PET_CLUB_LAYOUTS,
+  PET_CLUB_PAPERS,
+  PET_WILD_LAYOUTS,
+  PET_WILD_PAPERS,
+  LOVE_STORY_LAYOUTS,
+  LOVE_STORY_PAPERS,
+  LOVE_SUNDAY_LAYOUTS,
+  LOVE_SUNDAY_PAPERS,
+  LOVE_NIGHT_LAYOUTS,
+  LOVE_NIGHT_PAPERS,
+  LOVE_GREEN_LAYOUTS,
+  LOVE_GREEN_PAPERS,
+  LOVE_COSMOS_LAYOUTS,
+  LOVE_COSMOS_PAPERS,
+  FAMILY_WORLD_LAYOUTS,
+  FAMILY_WORLD_PAPERS,
+  FAMILY_BESTIES_LAYOUTS,
+  FAMILY_BESTIES_PAPERS,
+  FAMILY_GRANDMA_LAYOUTS,
+  FAMILY_GRANDMA_PAPERS,
+  FAMILY_HEIRLOOM_LAYOUTS,
+  FAMILY_HEIRLOOM_PAPERS,
+  FAMILY_HOURS_LAYOUTS,
+  FAMILY_HOURS_PAPERS,
+  WRAPBOOK_FONT_PRESETS,
+  WRAPBOOK_TITLE_STYLES,
+  WRAPBOOK_SPACING_PRESETS,
+  WRAPBOOK_PHOTO_RADII,
+  PET_COUTURE_LAYOUTS,
+  PET_COUTURE_PAPERS,
   AIRMAIL_GRAINS,
   AIRMAIL_BORDERS,
   WAX_COLORS,
@@ -197,6 +231,25 @@ import {
   getPantoneLayout,
   getHobonichiLayout,
   getWidescreenLayout,
+  getPetEditorialLayout,
+  getPetPostcardsLayout,
+  getPetClubLayout,
+  getPetWildLayout,
+  getLoveStoryLayout,
+  getLoveSundayLayout,
+  getLoveNightLayout,
+  getLoveGreenLayout,
+  getLoveCosmosLayout,
+  getFamilyWorldLayout,
+  getFamilyBestiesLayout,
+  getFamilyGrandmaLayout,
+  getFamilyHeirloomLayout,
+  getFamilyHoursLayout,
+  getPageFontPreset,
+  getPageTitleStyle,
+  getPageSpacingPreset,
+  getPagePhotoRadius,
+  getPetCoutureLayout,
   getAirmailLayout,
   getAirmailBorder,
   getTemplateMeta,
@@ -217,8 +270,8 @@ import { TemplateGalleryPopover } from "./wrapbook/TemplateGalleryPopover";
 import type { WrapbookTemplateEntry } from "./wrapbook/registry";
 import { exportElementToPng } from "@/lib/wrapbook-export";
 import { InlineText } from "./wrapbook/shared/InlineText";
-import type { WrapbookPageRenderContext } from "./wrapbook/shared/renderer-context";
-import { TRAVEL_PAGE_RENDERERS } from "./wrapbook/themes/travel/renderers";
+import type { WrapbookPageRenderContext, WrapbookPopoverId } from "./wrapbook/shared/renderer-context";
+import { getCachedRenderer, loadRenderer } from "./wrapbook/renderers";
 
 export function createDefaultWrapbookPage(
   tripTitle: string,
@@ -407,9 +460,7 @@ export function WrapbookStudioView({
   onOpenGuestbook,
 }: WrapbookStudioViewProps) {
   const [readingMode, setReadingMode] = useState<"cover" | "spread" | "single" | "scroll">("spread");
-  const [openPopover, setOpenPopover] = useState<
-    "cover" | "templates" | "layout" | "paper" | "editorial" | "photo" | "more" | null
-  >(null);
+  const [openPopover, setOpenPopover] = useState<WrapbookPopoverId>(null);
   const [templateScope, setTemplateScope] = useState<"book" | "page">("book");
   const [colorScope, setColorScope] = useState<"book" | "page">("book");
   const [photoTarget, setPhotoTarget] = useState<{ pageIndex: number; slotIndex: number }>({
@@ -482,6 +533,35 @@ export function WrapbookStudioView({
 
   const activePage = pages[activeIndex] || pages[0];
   const activeTemplate: BookTemplateId = getPageTemplate(activePage);
+
+  const [, setRendererReadyTick] = useState(0);
+  const requiredTemplatesKey = useMemo(() => {
+    const ids = new Set<BookTemplateId>();
+    ids.add(activeTemplate);
+    for (const pg of pages) {
+      ids.add(getPageTemplate(pg));
+    }
+    return Array.from(ids).sort().join(",");
+  }, [pages, activeTemplate]);
+
+  useEffect(() => {
+    const ids = requiredTemplatesKey
+      .split(",")
+      .filter(Boolean) as BookTemplateId[];
+    const missing = ids.filter((id) => !getCachedRenderer(id));
+    if (missing.length === 0) return;
+    let cancelled = false;
+    Promise.all(missing.map((id) => loadRenderer(id)))
+      .then(() => {
+        if (!cancelled) setRendererReadyTick((n) => n + 1);
+      })
+      .catch(() => {
+        // Non-blocking fallback if chunk load fails transiently
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [requiredTemplatesKey]);
   const bookPaperHex = getPagePaper(activePage || pages[0]);
   const bookAccentHex = getPageAccent(activePage || pages[0]);
   const bookGrain = getPageGrain(activePage || pages[0]);
@@ -515,6 +595,7 @@ export function WrapbookStudioView({
     scope: "book" | "page" = templateScope,
     override?: { paper?: string; accent?: string; grain?: PaperGrainId }
   ) => {
+    void loadRenderer(tpl);
     const isPol = tpl === "polaroid";
     const isAir = tpl === "airmail";
     const isFilm = tpl === "film35mm";
@@ -524,9 +605,24 @@ export function WrapbookStudioView({
     const isPantone = tpl === "pantone";
     const isHobo = tpl === "hobonichi";
     const isWide = tpl === "widescreen";
-    const defaultPaper = override?.paper || (isWide ? "#101C27" : isHobo ? "#FFFDF5" : isPantone ? "#FAF8F5" : isSwiss ? "#FAF8F4" : isCafe ? "#FAF6EE" : isGps ? "#F7F4EC" : isFilm ? "#171614" : isAir ? "#FFF6D6" : isPol ? "#FFF9FA" : "#FFFFFF");
-    const defaultAccent = override?.accent || (isWide ? "#E5B98A" : isHobo ? "#C77B72" : isPantone ? "#9D3D26" : isSwiss ? "#B53B27" : isCafe ? "#9D3D26" : isGps ? "#B44B32" : isFilm ? "#D79647" : isAir ? "#9D3D26" : isPol ? "#B34D34" : "#9D3D26");
-    const defaultGrain: PaperGrainId = override?.grain || (isWide ? "film" : isHobo ? "grid" : isPantone ? "cotton" : isSwiss ? "cotton" : isCafe ? "cotton" : isGps ? "grid" : isFilm ? "film" : isPol ? "dots" : "cotton");
+    const isPet = tpl === "pet-editorial";
+    const isPetPost = tpl === "pet-postcards";
+    const isPetClub = tpl === "pet-club";
+    const isPetWild = tpl === "pet-wild";
+    const isPetCouture = tpl === "pet-couture";
+    const isLoveStory = tpl === "love-story";
+    const isLoveSunday = tpl === "love-sunday";
+    const isLoveNight = tpl === "love-night";
+    const isLoveGreen = tpl === "love-green";
+    const isLoveCosmos = tpl === "love-cosmos";
+    const isFamilyWorld = tpl === "family-world";
+    const isFamilyBesties = tpl === "family-besties";
+    const isFamilyGrandma = tpl === "family-grandma";
+    const isFamilyHeirloom = tpl === "family-heirloom";
+    const isFamilyHours = tpl === "family-hours";
+    const defaultPaper = override?.paper || (isFamilyHours ? "#FEF9F1" : isFamilyHeirloom ? "#F7F4ED" : isFamilyGrandma ? "#FFE69A" : isFamilyBesties ? "#2855D9" : isFamilyWorld ? "#FFF9EC" : isLoveCosmos ? "#111A3A" : isLoveGreen ? "#FFFDF3" : isLoveNight ? "#17152F" : isLoveSunday ? "#F5F0DF" : isLoveStory ? "#FFF8F0" : isPetCouture ? "#171717" : isPetWild ? "#F3EFE3" : isPetClub ? "#FFF6E8" : isPetPost ? "#F1E7D3" : isPet ? "#F7F5EF" : isWide ? "#101C27" : isHobo ? "#FFFDF5" : isPantone ? "#FAF8F5" : isSwiss ? "#FAF8F4" : isCafe ? "#FAF6EE" : isGps ? "#F7F4EC" : isFilm ? "#171614" : isAir ? "#FFF6D6" : isPol ? "#FFF9FA" : "#FFFFFF");
+    const defaultAccent = override?.accent || (isFamilyHours ? "#623C49" : isFamilyHeirloom ? "#34453D" : isFamilyGrandma ? "#E95B48" : isFamilyBesties ? "#2855D9" : isFamilyWorld ? "#FF9E9E" : isLoveCosmos ? "#425AE8" : isLoveGreen ? "#21664B" : isLoveNight ? "#FF416C" : isLoveSunday ? "#507D78" : isLoveStory ? "#803D50" : isPetCouture ? "#C6A875" : isPetWild ? "#344C3B" : isPetClub ? "#3155D9" : isPetPost ? "#B95D49" : isPet ? "#A77C5B" : isWide ? "#E5B98A" : isHobo ? "#C77B72" : isPantone ? "#9D3D26" : isSwiss ? "#B53B27" : isCafe ? "#9D3D26" : isGps ? "#B44B32" : isFilm ? "#D79647" : isAir ? "#9D3D26" : isPol ? "#B34D34" : "#9D3D26");
+    const defaultGrain: PaperGrainId = override?.grain || (isFamilyHours ? "cotton" : isFamilyHeirloom ? "cotton" : isFamilyGrandma ? "none" : isFamilyBesties ? "none" : isFamilyWorld ? "dots" : isLoveCosmos ? "none" : isLoveGreen ? "cotton" : isLoveNight ? "none" : isLoveSunday ? "cotton" : isLoveStory ? "cotton" : isPetCouture ? "none" : isPetWild ? "cotton" : isPetClub ? "dots" : isPetPost ? "kraft" : isPet ? "cotton" : isWide ? "film" : isHobo ? "grid" : isPantone ? "cotton" : isSwiss ? "cotton" : isCafe ? "cotton" : isGps ? "grid" : isFilm ? "film" : isPol ? "dots" : "cotton");
     const polLayouts: PolaroidLayoutId[] = [
       "collage-hero",
       "collage-duet",
@@ -596,6 +692,47 @@ export function WrapbookStudioView({
           hoboShowDoodles: pg.extras?.hoboShowDoodles ?? "true",
           hoboShowStickers: pg.extras?.hoboShowStickers ?? "true",
           wideLayout: pg.extras?.wideLayout || WIDESCREEN_LAYOUTS[idx % WIDESCREEN_LAYOUTS.length].id,
+          petLayout: pg.extras?.petLayout || PET_EDITORIAL_LAYOUTS[idx % PET_EDITORIAL_LAYOUTS.length].id,
+          petPaper: pg.extras?.petPaper || "ivory",
+          ppLayout: pg.extras?.ppLayout || PET_POSTCARDS_LAYOUTS[idx % PET_POSTCARDS_LAYOUTS.length].id,
+          pcLayout: pg.extras?.pcLayout || PET_CLUB_LAYOUTS[idx % PET_CLUB_LAYOUTS.length].id,
+          wwLayout: pg.extras?.wwLayout || PET_WILD_LAYOUTS[idx % PET_WILD_LAYOUTS.length].id,
+          wwPaper: pg.extras?.wwPaper || "ivory",
+          wwShowBotanicals: pg.extras?.wwShowBotanicals ?? "true",
+          pcoutLayout: pg.extras?.pcoutLayout || PET_COUTURE_LAYOUTS[idx % PET_COUTURE_LAYOUTS.length].id,
+          pcoutPaper: pg.extras?.pcoutPaper || "auto",
+          pcoutShowRules: pg.extras?.pcoutShowRules ?? "true",
+          lsLayout: pg.extras?.lsLayout || LOVE_STORY_LAYOUTS[idx % LOVE_STORY_LAYOUTS.length].id,
+          lsPaper: pg.extras?.lsPaper || "cream",
+          lsShowDecor: pg.extras?.lsShowDecor ?? "true",
+          losLayout: pg.extras?.losLayout || LOVE_SUNDAY_LAYOUTS[idx % LOVE_SUNDAY_LAYOUTS.length].id,
+          losPaper: pg.extras?.losPaper || "auto",
+          losShowStripes: pg.extras?.losShowStripes ?? "true",
+          lnLayout: pg.extras?.lnLayout || LOVE_NIGHT_LAYOUTS[idx % LOVE_NIGHT_LAYOUTS.length].id,
+          lnPaper: pg.extras?.lnPaper || "auto",
+          lnShowChrome: pg.extras?.lnShowChrome ?? "true",
+          lgLayout: pg.extras?.lgLayout || LOVE_GREEN_LAYOUTS[idx % LOVE_GREEN_LAYOUTS.length].id,
+          lgPaper: pg.extras?.lgPaper || "auto",
+          lgShowWashi: pg.extras?.lgShowWashi ?? "true",
+          lcLayout: pg.extras?.lcLayout || LOVE_COSMOS_LAYOUTS[idx % LOVE_COSMOS_LAYOUTS.length].id,
+          lcPaper: pg.extras?.lcPaper || "auto",
+          lcShowStars: pg.extras?.lcShowStars ?? "true",
+          fwLayout: pg.extras?.fwLayout || FAMILY_WORLD_LAYOUTS[idx % FAMILY_WORLD_LAYOUTS.length].id,
+          fwPaper: pg.extras?.fwPaper || "auto",
+          fwShowStickers: pg.extras?.fwShowStickers ?? "true",
+          fbLayout: pg.extras?.fbLayout || FAMILY_BESTIES_LAYOUTS[idx % FAMILY_BESTIES_LAYOUTS.length].id,
+          fbPaper: pg.extras?.fbPaper || "auto",
+          fbShowStickers: pg.extras?.fbShowStickers ?? "true",
+          fgLayout: pg.extras?.fgLayout || FAMILY_GRANDMA_LAYOUTS[idx % FAMILY_GRANDMA_LAYOUTS.length].id,
+          fgPaper: pg.extras?.fgPaper || "auto",
+          fgShowStickers: pg.extras?.fgShowStickers ?? "true",
+          fhLayout: pg.extras?.fhLayout || FAMILY_HEIRLOOM_LAYOUTS[idx % FAMILY_HEIRLOOM_LAYOUTS.length].id,
+          fhPaper: pg.extras?.fhPaper || "auto",
+          fhShowBotanicals: pg.extras?.fhShowBotanicals ?? "true",
+          fkLayout: pg.extras?.fkLayout || FAMILY_HOURS_LAYOUTS[idx % FAMILY_HOURS_LAYOUTS.length].id,
+          fkPaper: pg.extras?.fkPaper || "auto",
+          fkShowRibbon: pg.extras?.fkShowRibbon ?? "true",
+          ppPaper: pg.extras?.ppPaper || "aged",
           wideGrade: pg.extras?.wideGrade || "deep",
           wideShowReticle: pg.extras?.wideShowReticle ?? "true",
           wideShowBrackets: pg.extras?.wideShowBrackets ?? "true",
@@ -722,8 +859,53 @@ export function WrapbookStudioView({
     const nextHobo =
       hoboIds[(Math.max(0, hoboIds.indexOf(getHobonichiLayout(cur, activeIndex))) + 1) % hoboIds.length];
     const wideIds = WIDESCREEN_LAYOUTS.map((l) => l.id);
+    const petIds = PET_EDITORIAL_LAYOUTS.map((l) => l.id);
+    const ppIds = PET_POSTCARDS_LAYOUTS.map((l) => l.id);
+    const pcIds = PET_CLUB_LAYOUTS.map((l) => l.id);
+    const wwIds = PET_WILD_LAYOUTS.map((l) => l.id);
+    const pcoutIds = PET_COUTURE_LAYOUTS.map((l) => l.id);
+    const lsIds = LOVE_STORY_LAYOUTS.map((l) => l.id);
+    const losIds = LOVE_SUNDAY_LAYOUTS.map((l) => l.id);
+    const lnIds = LOVE_NIGHT_LAYOUTS.map((l) => l.id);
+    const lgIds = LOVE_GREEN_LAYOUTS.map((l) => l.id);
+    const lcIds = LOVE_COSMOS_LAYOUTS.map((l) => l.id);
+    const fwIds = FAMILY_WORLD_LAYOUTS.map((l) => l.id);
+    const fbIds = FAMILY_BESTIES_LAYOUTS.map((l) => l.id);
+    const fgIds = FAMILY_GRANDMA_LAYOUTS.map((l) => l.id);
+    const fhIds = FAMILY_HEIRLOOM_LAYOUTS.map((l) => l.id);
+    const fkIds = FAMILY_HOURS_LAYOUTS.map((l) => l.id);
     const nextWide =
       wideIds[(Math.max(0, wideIds.indexOf(getWidescreenLayout(cur, activeIndex))) + 1) % wideIds.length];
+    const nextPet =
+      petIds[(Math.max(0, petIds.indexOf(getPetEditorialLayout(cur, activeIndex))) + 1) % petIds.length];
+    const nextPp =
+      ppIds[(Math.max(0, ppIds.indexOf(getPetPostcardsLayout(cur, activeIndex))) + 1) % ppIds.length];
+    const nextPc =
+      pcIds[(Math.max(0, pcIds.indexOf(getPetClubLayout(cur, activeIndex))) + 1) % pcIds.length];
+    const nextWw =
+      wwIds[(Math.max(0, wwIds.indexOf(getPetWildLayout(cur, activeIndex))) + 1) % wwIds.length];
+    const nextPcout =
+      pcoutIds[(Math.max(0, pcoutIds.indexOf(getPetCoutureLayout(cur, activeIndex))) + 1) % pcoutIds.length];
+    const nextLs =
+      lsIds[(Math.max(0, lsIds.indexOf(getLoveStoryLayout(cur, activeIndex))) + 1) % lsIds.length];
+    const nextLos =
+      losIds[(Math.max(0, losIds.indexOf(getLoveSundayLayout(cur, activeIndex))) + 1) % losIds.length];
+    const nextLn =
+      lnIds[(Math.max(0, lnIds.indexOf(getLoveNightLayout(cur, activeIndex))) + 1) % lnIds.length];
+    const nextLg =
+      lgIds[(Math.max(0, lgIds.indexOf(getLoveGreenLayout(cur, activeIndex))) + 1) % lgIds.length];
+    const nextLc =
+      lcIds[(Math.max(0, lcIds.indexOf(getLoveCosmosLayout(cur, activeIndex))) + 1) % lcIds.length];
+    const nextFw =
+      fwIds[(Math.max(0, fwIds.indexOf(getFamilyWorldLayout(cur, activeIndex))) + 1) % fwIds.length];
+    const nextFb =
+      fbIds[(Math.max(0, fbIds.indexOf(getFamilyBestiesLayout(cur, activeIndex))) + 1) % fbIds.length];
+    const nextFg =
+      fgIds[(Math.max(0, fgIds.indexOf(getFamilyGrandmaLayout(cur, activeIndex))) + 1) % fgIds.length];
+    const nextFh =
+      fhIds[(Math.max(0, fhIds.indexOf(getFamilyHeirloomLayout(cur, activeIndex))) + 1) % fhIds.length];
+    const nextFk =
+      fkIds[(Math.max(0, fkIds.indexOf(getFamilyHoursLayout(cur, activeIndex))) + 1) % fkIds.length];
 
     // Strict format lock: inherit current template, paper, accent, grain, sunlight, washi, frame, airmail & 35mm settings!
     newPg.paperBg = getPagePaper(cur);
@@ -764,6 +946,49 @@ export function WrapbookStudioView({
       hoboShowDoodles: cur.extras?.hoboShowDoodles ?? "true",
       hoboShowStickers: cur.extras?.hoboShowStickers ?? "true",
       wideLayout: nextWide,
+      petLayout: nextPet,
+      ppLayout: nextPp,
+      pcLayout: nextPc,
+      lsLayout: nextLs,
+      lsPaper: cur.extras?.lsPaper || "cream",
+      lsShowDecor: cur.extras?.lsShowDecor ?? "true",
+      losLayout: nextLos,
+      losPaper: cur.extras?.losPaper || "auto",
+      losShowStripes: cur.extras?.losShowStripes ?? "true",
+      lnLayout: nextLn,
+      lnPaper: cur.extras?.lnPaper || "auto",
+      lnShowChrome: cur.extras?.lnShowChrome ?? "true",
+      lgLayout: nextLg,
+      lgPaper: cur.extras?.lgPaper || "auto",
+      lgShowWashi: cur.extras?.lgShowWashi ?? "true",
+      lcLayout: nextLc,
+      lcPaper: cur.extras?.lcPaper || "auto",
+      lcShowStars: cur.extras?.lcShowStars ?? "true",
+      fwLayout: nextFw,
+      fwPaper: cur.extras?.fwPaper || "auto",
+      fwShowStickers: cur.extras?.fwShowStickers ?? "true",
+      fbLayout: nextFb,
+      fbPaper: cur.extras?.fbPaper || "auto",
+      fbShowStickers: cur.extras?.fbShowStickers ?? "true",
+      fgLayout: nextFg,
+      fgPaper: cur.extras?.fgPaper || "auto",
+      fgShowStickers: cur.extras?.fgShowStickers ?? "true",
+      fhLayout: nextFh,
+      fhPaper: cur.extras?.fhPaper || "auto",
+      fhShowBotanicals: cur.extras?.fhShowBotanicals ?? "true",
+      fkLayout: nextFk,
+      fkPaper: cur.extras?.fkPaper || "auto",
+      fkShowRibbon: cur.extras?.fkShowRibbon ?? "true",
+      wbFont: cur.extras?.wbFont || "default",
+      wbTitleStyle: cur.extras?.wbTitleStyle || "default",
+      wbSpacing: cur.extras?.wbSpacing || "default",
+      wbPhotoRadius: cur.extras?.wbPhotoRadius || "default",
+      wwLayout: nextWw,
+      wwPaper: cur.extras?.wwPaper || "ivory",
+      wwShowBotanicals: cur.extras?.wwShowBotanicals ?? "true",
+      pcoutLayout: nextPcout,
+      pcoutPaper: cur.extras?.pcoutPaper || "auto",
+      pcoutShowRules: cur.extras?.pcoutShowRules ?? "true",
       wideGrade: cur.extras?.wideGrade || "deep",
       wideShowReticle: cur.extras?.wideShowReticle ?? "true",
       wideShowBrackets: cur.extras?.wideShowBrackets ?? "true",
@@ -1005,7 +1230,7 @@ export function WrapbookStudioView({
           >
             <ImagePlus className="h-5 w-5 opacity-60 group-hover:opacity-100" />
             <span className="font-mono-meta text-[10px] uppercase tracking-wider">
-              {canEdit ? "Bấm để chọn ảnh" : "Chưa có ảnh"}
+              {canEdit ? "Chọn ảnh" : "Chưa có ảnh"}
             </span>
           </button>
         </div>
@@ -1024,6 +1249,8 @@ export function WrapbookStudioView({
           alt={photo.caption || pg.title}
           crossOrigin="anonymous"
           className={`h-full w-full object-cover ${getPhotoFocalClass(pg, photo.photoId)} transition duration-500 group-hover:scale-[1.02]`}
+          loading="lazy"
+          decoding="async"
         />
         {canEdit && (
           <div className="no-print pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 transition group-hover:bg-black/25">
@@ -1126,6 +1353,8 @@ export function WrapbookStudioView({
               alt={photo.caption || pg.title}
               crossOrigin="anonymous"
               className={`h-full w-full object-cover ${getPhotoFocalClass(pg, photo.photoId)} transition duration-500 group-hover:scale-[1.03]`}
+              loading="lazy"
+              decoding="async"
             />
             {canEdit && (
               <div className="no-print pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 transition group-hover:bg-black/25">
@@ -1144,7 +1373,7 @@ export function WrapbookStudioView({
           >
             <ImagePlus className="h-4 w-4 opacity-60" />
             <span className="font-mono-meta text-[9.5px] uppercase tracking-wider">
-              {canEdit ? "Chọn ảnh" : "Trống"}
+              {canEdit ? "Chọn ảnh" : "Chưa có ảnh"}
             </span>
           </button>
         )}
@@ -1201,6 +1430,18 @@ export function WrapbookStudioView({
     const tpl = getPageTemplate(pg);
     const paper = getPagePaper(pg);
     const accent = getPageAccent(pg);
+    const fontPreset = getPageFontPreset(pg);
+    const titleStyle = getPageTitleStyle(pg);
+    const spacingPreset = getPageSpacingPreset(pg);
+    const photoRadius = getPagePhotoRadius(pg);
+    const customStyleCls = [
+      fontPreset !== "default" ? `wb-font-${fontPreset}` : "",
+      titleStyle !== "default" ? `wb-title-${titleStyle}` : "",
+      spacingPreset !== "default" ? `wb-space-${spacingPreset}` : "",
+      photoRadius !== "default" ? `wb-radius-${photoRadius}` : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
     const dark = isHexDark(paper);
     const hairline = dark ? "rgba(255,255,255,0.15)" : "rgba(27,28,26,0.14)";
 
@@ -1222,7 +1463,7 @@ export function WrapbookStudioView({
             setExtractedPairs([]);
           }
         }}
-        className={`relative overflow-hidden flex flex-col justify-between border transition-shadow duration-150 ${heightCls} ${roundCls} ${
+        className={`wb-page-sheet relative overflow-hidden flex flex-col justify-between border transition-shadow duration-150 ${heightCls} ${roundCls} ${customStyleCls} ${
           mode === "single"
             ? "wb-sheet-shadow wb-page-fade"
             : mode === "scroll"
@@ -1241,12 +1482,28 @@ export function WrapbookStudioView({
         }
       >
         {renderGrainAndSunlight(pg, dark)}
-        {(TRAVEL_PAGE_RENDERERS[tpl] ?? TRAVEL_PAGE_RENDERERS.editorial)(
-          pg,
-          pageIndex,
-          isSpreadHalf,
-          pageRenderCtx
-        )}
+        {(() => {
+          const rendererFn = getCachedRenderer(tpl);
+          if (rendererFn) {
+            return rendererFn(pg, pageIndex, isSpreadHalf, pageRenderCtx);
+          }
+          return (
+            <div className="relative z-10 flex flex-1 h-full w-full flex-col items-center justify-center gap-2 p-8 opacity-45">
+              <Loader2 className="w-5 h-5 animate-spin" />
+              <span className="text-[10px] font-mono uppercase tracking-[0.22em]">
+                Đang tải bố cục…
+              </span>
+            </div>
+          );
+        })()}
+        {(tpl.startsWith("pet-") || tpl.startsWith("love-") || tpl.startsWith("family-")) &&
+          (pg.extras?.showGps === "true" ||
+            pg.extras?.showWeather === "true" ||
+            pg.extras?.showMusic === "true") && (
+            <div className="relative z-20 px-5 pb-3.5 pt-0.5">
+              {renderEditorialMetaStrip(pg, pageIndex)}
+            </div>
+          )}
       </article>
     );
   };
@@ -1277,6 +1534,8 @@ export function WrapbookStudioView({
               setOpenPopover("photo");
             }}
             className={`absolute inset-0 h-full w-full object-cover ${getPhotoFocalClass(pg, photo.photoId)} cursor-pointer transition duration-700 hover:scale-[1.01]`}
+            loading="lazy"
+            decoding="async"
           />
         ) : (
           <button
@@ -1292,7 +1551,7 @@ export function WrapbookStudioView({
           >
             <ImagePlus className="h-7 w-7" />
             <span className="font-mono-meta text-[11px] uppercase tracking-widest">
-              Chọn ảnh toàn cảnh tràn gáy 2 trang
+              Chọn ảnh
             </span>
           </button>
         )}
@@ -1392,6 +1651,92 @@ export function WrapbookStudioView({
   const activeHoboPaper = activePage?.extras?.hoboPaper || "cream";
   const activeWideLayout = activePage ? getWidescreenLayout(activePage, activeIndex) : "horizon-cinema";
   const activeWideGrade = activePage?.extras?.wideGrade || "deep";
+  const activePetLayout = activePage ? getPetEditorialLayout(activePage, activeIndex) : "pet-cover";
+  const activePetPaper = activePage?.extras?.petPaper || "ivory";
+  const activePetPostcardsLayout = activePage ? getPetPostcardsLayout(activePage, activeIndex) : "pp-cover";
+  const activePetPostcardsPaper = activePage?.extras?.ppPaper || "aged";
+  const activePetClubLayout = activePage ? getPetClubLayout(activePage, activeIndex) : "pc-cover";
+  const activePetClubPaper = activePage?.extras?.pcPaper || "auto";
+  const activePetWildLayout = activePage ? getPetWildLayout(activePage, activeIndex) : "ww-cover";
+  const activePetWildPaper = activePage?.extras?.wwPaper || "ivory";
+  const activePetWildBotanicals = activePage?.extras?.wwShowBotanicals !== "false";
+  const activePetCoutureLayout = activePage ? getPetCoutureLayout(activePage, activeIndex) : "cout-cover";
+  const activePetCouturePaper = activePage?.extras?.pcoutPaper || "auto";
+  const activePetCoutureRules = activePage?.extras?.pcoutShowRules !== "false";
+  const activeLoveStoryLayout = activePage ? getLoveStoryLayout(activePage, activeIndex) : "ls-cover";
+  const activeLoveStoryPaper = activePage?.extras?.lsPaper || "cream";
+  const activeLoveStoryDecor = activePage?.extras?.lsShowDecor !== "false";
+  const activeLoveSundayLayout = activePage ? getLoveSundayLayout(activePage, activeIndex) : "los-cover";
+  const activeLoveSundayPaper = activePage?.extras?.losPaper || "auto";
+  const activeLoveSundayStripes = activePage?.extras?.losShowStripes !== "false";
+  const activeLoveNightLayout = activePage ? getLoveNightLayout(activePage, activeIndex) : "ln-cover";
+  const activeLoveNightPaper = activePage?.extras?.lnPaper || "auto";
+  const activeLoveNightChrome = activePage?.extras?.lnShowChrome !== "false";
+  const activeLoveGreenLayout = activePage ? getLoveGreenLayout(activePage, activeIndex) : "lg-cover";
+  const activeLoveGreenPaper = activePage?.extras?.lgPaper || "auto";
+  const activeLoveGreenWashi = activePage?.extras?.lgShowWashi !== "false";
+  const activeLoveCosmosLayout = activePage ? getLoveCosmosLayout(activePage, activeIndex) : "lc-cover";
+  const activeLoveCosmosPaper = activePage?.extras?.lcPaper || "auto";
+  const activeLoveCosmosStars = activePage?.extras?.lcShowStars !== "false";
+  const activeFamilyWorldLayout = activePage ? getFamilyWorldLayout(activePage, activeIndex) : "fw-cover";
+  const activeFamilyWorldPaper = activePage?.extras?.fwPaper || "auto";
+  const activeFamilyWorldStickers = activePage?.extras?.fwShowStickers !== "false";
+  const activeFamilyBestiesLayout = activePage ? getFamilyBestiesLayout(activePage, activeIndex) : "fb-cover";
+  const activeFamilyBestiesPaper = activePage?.extras?.fbPaper || "auto";
+  const activeFamilyBestiesStickers = activePage?.extras?.fbShowStickers !== "false";
+  const activeFamilyGrandmaLayout = activePage ? getFamilyGrandmaLayout(activePage, activeIndex) : "fg-cover";
+  const activeFamilyGrandmaPaper = activePage?.extras?.fgPaper || "auto";
+  const activeFamilyGrandmaStickers = activePage?.extras?.fgShowStickers !== "false";
+  const activeFamilyHeirloomLayout = activePage ? getFamilyHeirloomLayout(activePage, activeIndex) : "fh-cover";
+  const activeFamilyHeirloomPaper = activePage?.extras?.fhPaper || "auto";
+  const activeFamilyHeirloomBotanicals = activePage?.extras?.fhShowBotanicals !== "false";
+  const activeFamilyHoursLayout = activePage ? getFamilyHoursLayout(activePage, activeIndex) : "fk-cover";
+  const activeFamilyHoursPaper = activePage?.extras?.fkPaper || "auto";
+  const activeFamilyHoursRibbon = activePage?.extras?.fkShowRibbon !== "false";
+  const activeFontPreset = getPageFontPreset(activePage);
+  const activeTitleStyle = getPageTitleStyle(activePage);
+  const activeSpacingPreset = getPageSpacingPreset(activePage);
+  const activePhotoRadius = getPagePhotoRadius(activePage);
+  const [typoScope, setTypoScope] = useState<"page" | "book">("page");
+
+  const applyTypographyExtra = (key: string, val: string, label?: string) => {
+    if (typoScope === "book") {
+      onChangePages(
+        pages.map((p) => ({
+          ...p,
+          extras: { ...(p.extras || {}), [key]: val },
+        }))
+      );
+      if (label) showToast(`Đã áp dụng "${label}" cho cả cuốn sổ`);
+    } else {
+      updatePageExtra(activeIndex, key, val);
+      if (label) showToast(`Đã đổi "${label}" cho trang ${activeIndex + 1}`);
+    }
+  };
+
+  const resetTypographyToDefault = () => {
+    const patch = {
+      wbFont: "default",
+      wbTitleStyle: "default",
+      wbSpacing: "default",
+      wbPhotoRadius: "default",
+    };
+    if (typoScope === "book") {
+      onChangePages(
+        pages.map((p) => ({
+          ...p,
+          extras: { ...(p.extras || {}), ...patch },
+        }))
+      );
+      showToast("Đã khôi phục kiểu chữ mặc định của mẫu cho cả cuốn");
+    } else {
+      updatePageAt(activeIndex, (p) => ({
+        ...p,
+        extras: { ...(p.extras || {}), ...patch },
+      }));
+      showToast(`Đã khôi phục mặc định của mẫu cho trang ${activeIndex + 1}`);
+    }
+  };
   const activeAirBorder = getAirmailBorder(activePage);
   const activeTemplateMeta = getTemplateMeta(activeTemplate);
   const currentTargetPhotoId =
@@ -1569,9 +1914,9 @@ export function WrapbookStudioView({
         }
       `}</style>
 
-      {/* SLIM CENTERED TOP BOOK BAR */}
-      <div className="no-print mb-6 flex justify-center">
-        <div className="inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border border-black/10 bg-white/95 px-2.5 py-1.5 shadow-sm backdrop-blur-md">
+      {/* SLIM CENTERED TOP BOOK BAR (PINNED ON SCROLL) */}
+      <div className="no-print sticky top-3 z-[580] mb-6 flex justify-center">
+        <div className="inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border border-black/10 bg-white/95 px-2.5 py-1.5 shadow-md backdrop-blur-md">
           {/* Scalable Visual Template Trigger Chip */}
           {canEdit && (
             <>
@@ -1749,6 +2094,8 @@ export function WrapbookStudioView({
                       alt={coverPhoto.caption || tripTitle}
                       crossOrigin="anonymous"
                       className="h-full w-full object-cover"
+                      loading="lazy"
+                      decoding="async"
                     />
                   </div>
                 ) : (
@@ -2008,6 +2355,8 @@ export function WrapbookStudioView({
                           src={ph.imageUrl}
                           alt={ph.caption || "Ảnh bìa"}
                           className="h-full w-full object-cover"
+                          loading="lazy"
+                          decoding="async"
                         />
                       </button>
                     );
@@ -2058,7 +2407,405 @@ export function WrapbookStudioView({
               </button>
             </div>
 
-            {activeTemplate === "widescreen" ? (
+            {activeTemplate === "family-hours" ? (
+              <div className="grid max-h-[52vh] grid-cols-2 gap-1.5 overflow-y-auto pr-1">
+                {FAMILY_HOURS_LAYOUTS.map((l) => {
+                  const isAct = activeFamilyHoursLayout === l.id;
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => updatePageExtra(activeIndex, "fkLayout", l.id)}
+                      className={`flex flex-col gap-0.5 rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                        isAct
+                          ? "border-[#623C49] bg-[#623C49] text-[#FEF9F1]"
+                          : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A] hover:border-black/25"
+                      }`}
+                    >
+                      <div className="text-[11px] font-bold leading-tight">{l.name}</div>
+                      <div className={`text-[9.5px] leading-snug ${isAct ? "text-[#DFC296]" : "text-[#6D635B]"}`}>
+                        {l.desc}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : activeTemplate === "family-heirloom" ? (
+              <div className="grid max-h-[52vh] grid-cols-2 gap-1.5 overflow-y-auto pr-1">
+                {FAMILY_HEIRLOOM_LAYOUTS.map((l) => {
+                  const isAct = activeFamilyHeirloomLayout === l.id;
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => {
+                        updatePageExtra(activeIndex, "fhLayout", l.id);
+                        setOpenPopover(null);
+                      }}
+                      className={`rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                        isAct
+                          ? "border-[#34453D] bg-[#34453D] text-[#F7F4ED]"
+                          : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A] hover:border-[#34453D]/50"
+                      }`}
+                    >
+                      <div className="text-[11px] font-bold">{l.name}</div>
+                      <div
+                        className={`mt-0.5 text-[9.5px] leading-snug ${
+                          isAct ? "text-[#D9BD8C]" : "text-[#6D635B]"
+                        }`}
+                      >
+                        {l.desc}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : activeTemplate === "family-grandma" ? (
+              <div className="grid max-h-[52vh] grid-cols-2 gap-1.5 overflow-y-auto pr-1">
+                {FAMILY_GRANDMA_LAYOUTS.map((l) => {
+                  const isAct = activeFamilyGrandmaLayout === l.id;
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => {
+                        updatePageExtra(activeIndex, "fgLayout", l.id);
+                        setOpenPopover(null);
+                      }}
+                      className={`rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                        isAct
+                          ? "border-[#49342B] bg-[#E95B48] text-[#FFF9ED]"
+                          : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A] hover:border-[#E95B48]/50"
+                      }`}
+                    >
+                      <div className="text-[11px] font-bold">{l.name}</div>
+                      <div
+                        className={`mt-0.5 text-[9.5px] leading-snug ${
+                          isAct ? "text-[#FFE69A]" : "text-[#6D635B]"
+                        }`}
+                      >
+                        {l.desc}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : activeTemplate === "family-besties" ? (
+              <div className="grid max-h-[52vh] grid-cols-2 gap-1.5 overflow-y-auto pr-1">
+                {FAMILY_BESTIES_LAYOUTS.map((l) => {
+                  const isAct = activeFamilyBestiesLayout === l.id;
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => {
+                        updatePageExtra(activeIndex, "fbLayout", l.id);
+                        setOpenPopover(null);
+                      }}
+                      className={`rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                        isAct
+                          ? "border-[#191919] bg-[#2855D9] text-white"
+                          : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A] hover:border-[#2855D9]/50"
+                      }`}
+                    >
+                      <div className="text-[11px] font-bold">{l.name}</div>
+                      <div
+                        className={`mt-0.5 text-[9.5px] leading-snug ${
+                          isAct ? "text-[#FFE44D]" : "text-[#6D635B]"
+                        }`}
+                      >
+                        {l.desc}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : activeTemplate === "family-world" ? (
+              <div className="grid max-h-[52vh] grid-cols-2 gap-1.5 overflow-y-auto pr-1">
+                {FAMILY_WORLD_LAYOUTS.map((l) => {
+                  const isAct = activeFamilyWorldLayout === l.id;
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => {
+                        updatePageExtra(activeIndex, "fwLayout", l.id);
+                        setOpenPopover(null);
+                      }}
+                      className={`rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                        isAct
+                          ? "border-[#FF9E9E] bg-[#343A40] text-[#FFF9EC]"
+                          : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A] hover:border-[#FF9E9E]/60"
+                      }`}
+                    >
+                      <div className="text-[11px] font-bold">{l.name}</div>
+                      <div
+                        className={`mt-0.5 text-[9.5px] leading-snug ${
+                          isAct ? "text-[#FFF0C4]/90" : "text-[#6D635B]"
+                        }`}
+                      >
+                        {l.desc}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : activeTemplate === "love-cosmos" ? (
+              <div className="grid max-h-[52vh] grid-cols-2 gap-1.5 overflow-y-auto pr-1">
+                {LOVE_COSMOS_LAYOUTS.map((l) => {
+                  const isAct = activeLoveCosmosLayout === l.id;
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => {
+                        updatePageExtra(activeIndex, "lcLayout", l.id);
+                        setOpenPopover(null);
+                      }}
+                      className={`rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                        isAct
+                          ? "border-[#425AE8] bg-[#111A3A] text-[#FFF9E9]"
+                          : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A] hover:border-[#425AE8]/50"
+                      }`}
+                    >
+                      <div className="text-[11px] font-bold">{l.name}</div>
+                      <div
+                        className={`mt-0.5 text-[9.5px] leading-snug ${
+                          isAct ? "text-[#DDE6F5]/85" : "text-[#6D635B]"
+                        }`}
+                      >
+                        {l.desc}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : activeTemplate === "love-green" ? (
+              <div className="grid max-h-[52vh] grid-cols-2 gap-1.5 overflow-y-auto pr-1">
+                {LOVE_GREEN_LAYOUTS.map((l) => {
+                  const isAct = activeLoveGreenLayout === l.id;
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => {
+                        updatePageExtra(activeIndex, "lgLayout", l.id);
+                        setOpenPopover(null);
+                        showToast(`Đã đổi bố cục Into The Green: ${l.name}`);
+                      }}
+                      className={`rounded-xl border px-2.5 py-2 text-left transition cursor-pointer ${
+                        isAct
+                          ? "border-[#21664B] bg-[#21664B] text-[#FFFDF3]"
+                          : "border-[#8FBF83]/60 bg-[#FFFDF3] text-[#21664B] hover:border-[#21664B]"
+                      }`}
+                    >
+                      <div className="text-[11.5px] font-semibold leading-tight">{l.name}</div>
+                      <div className="mt-0.5 text-[10px] opacity-80 leading-snug">{l.desc}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : activeTemplate === "love-night" ? (
+              <div className="grid max-h-[52vh] grid-cols-2 gap-1.5 overflow-y-auto pr-1">
+                {LOVE_NIGHT_LAYOUTS.map((l) => {
+                  const isAct = activeLoveNightLayout === l.id;
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => {
+                        updatePageExtra(activeIndex, "lnLayout", l.id);
+                        setOpenPopover(null);
+                        showToast(`Đã đổi bố cục After Hours: ${l.name}`);
+                      }}
+                      className={`rounded-xl border px-2.5 py-2 text-left transition cursor-pointer ${
+                        isAct
+                          ? "border-[#FF416C] bg-[#17152F] text-[#F7F5FF]"
+                          : "border-[#8557F6]/45 bg-[#F7F5FF] text-[#17152F] hover:border-[#FF416C]"
+                      }`}
+                    >
+                      <div className="text-[11.5px] font-semibold leading-tight">{l.name}</div>
+                      <div className="mt-0.5 text-[10px] opacity-80 leading-snug">{l.desc}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : activeTemplate === "love-sunday" ? (
+              <div className="grid max-h-[52vh] grid-cols-2 gap-1.5 overflow-y-auto pr-1">
+                {LOVE_SUNDAY_LAYOUTS.map((l) => {
+                  const isAct = activeLoveSundayLayout === l.id;
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => {
+                        updatePageExtra(activeIndex, "losLayout", l.id);
+                        setOpenPopover(null);
+                        showToast(`Đã đổi bố cục Love On Sunday: ${l.name}`);
+                      }}
+                      className={`rounded-xl border px-2.5 py-2 text-left transition cursor-pointer ${
+                        isAct
+                          ? "border-[#507D78] bg-[#507D78] text-[#F5F0DF]"
+                          : "border-[#8EC9D8]/65 bg-[#F5F0DF] text-[#1D3532] hover:border-[#507D78]"
+                      }`}
+                    >
+                      <div className="text-[11.5px] font-semibold leading-tight">{l.name}</div>
+                      <div className="mt-0.5 text-[10px] opacity-80 leading-snug">{l.desc}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : activeTemplate === "love-story" ? (
+              <div className="grid max-h-[52vh] grid-cols-2 gap-1.5 overflow-y-auto pr-1">
+                {LOVE_STORY_LAYOUTS.map((l) => {
+                  const isAct = activeLoveStoryLayout === l.id;
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => {
+                        updatePageExtra(activeIndex, "lsLayout", l.id);
+                        setOpenPopover(null);
+                        showToast(`Đã đổi bố cục Our Love Story: ${l.name}`);
+                      }}
+                      className={`rounded-xl border px-2.5 py-2 text-left transition cursor-pointer ${
+                        isAct
+                          ? "border-[#803D50] bg-[#803D50] text-[#FFF8F0]"
+                          : "border-[#D99AA8]/50 bg-[#FFF8F0] text-[#3D272E] hover:border-[#803D50]"
+                      }`}
+                    >
+                      <div className="text-[11.5px] font-semibold leading-tight">{l.name}</div>
+                      <div className="mt-0.5 text-[10px] opacity-80 leading-snug">{l.desc}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : activeTemplate === "pet-couture" ? (
+              <div className="grid max-h-[52vh] grid-cols-2 gap-1.5 overflow-y-auto pr-1">
+                {PET_COUTURE_LAYOUTS.map((l) => {
+                  const isAct = activePetCoutureLayout === l.id;
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => {
+                        updatePageExtra(activeIndex, "pcoutLayout", l.id);
+                        setOpenPopover(null);
+                        showToast(`Đã đổi bố cục Paw Couture: ${l.name}`);
+                      }}
+                      className={`rounded-xl border px-2.5 py-2 text-left transition cursor-pointer ${
+                        isAct
+                          ? "border-[#C6A875] bg-[#171717] text-[#F4F0E8]"
+                          : "border-[#D8D0C3] bg-[#F4F0E8] text-[#171717] hover:border-[#171717]"
+                      }`}
+                    >
+                      <div className="text-[11.5px] font-semibold leading-tight">{l.name}</div>
+                      <div className="mt-0.5 text-[10px] opacity-80 leading-snug">{l.desc}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : activeTemplate === "pet-wild" ? (
+              <div className="grid max-h-[52vh] grid-cols-2 gap-1.5 overflow-y-auto pr-1">
+                {PET_WILD_LAYOUTS.map((l) => {
+                  const isAct = activePetWildLayout === l.id;
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => {
+                        updatePageExtra(activeIndex, "wwLayout", l.id);
+                        setOpenPopover(null);
+                        showToast(`Đã đổi bố cục Wild & Wonder: ${l.name}`);
+                      }}
+                      className={`rounded-xl border px-2.5 py-2 text-left transition cursor-pointer ${
+                        isAct
+                          ? "border-[#344C3B] bg-[#344C3B] text-[#F3EFE3]"
+                          : "border-[#B8BCA2] bg-[#F3EFE3] text-[#353A32] hover:border-[#344C3B]"
+                      }`}
+                    >
+                      <div className="text-[11.5px] font-semibold leading-tight">{l.name}</div>
+                      <div className="mt-0.5 text-[10px] opacity-80 leading-snug">{l.desc}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : activeTemplate === "pet-club" ? (
+              <div className="grid max-h-[52vh] grid-cols-2 gap-1.5 overflow-y-auto pr-1">
+                {PET_CLUB_LAYOUTS.map((l) => {
+                  const isAct = activePetClubLayout === l.id;
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => {
+                        updatePageExtra(activeIndex, "pcLayout", l.id);
+                        setOpenPopover(null);
+                        showToast(`Đã đổi bố cục Pet Club: ${l.name}`);
+                      }}
+                      className={`rounded-xl border-2 px-2.5 py-2 text-left transition cursor-pointer ${
+                        isAct
+                          ? "border-[#252525] bg-[#3155D9] text-[#FFF6E8]"
+                          : "border-[#252525]/20 bg-[#FFF6E8] text-[#252525] hover:border-[#3155D9]"
+                      }`}
+                    >
+                      <div className="text-[11.5px] font-bold leading-tight">{l.name}</div>
+                      <div className="mt-0.5 text-[10px] opacity-80 leading-snug">{l.desc}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : activeTemplate === "pet-postcards" ? (
+              <div className="grid max-h-[52vh] grid-cols-2 gap-1.5 overflow-y-auto pr-1">
+                {PET_POSTCARDS_LAYOUTS.map((l) => {
+                  const isAct = activePetPostcardsLayout === l.id;
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => {
+                        updatePageExtra(activeIndex, "ppLayout", l.id);
+                        setOpenPopover(null);
+                        showToast(`Đã đổi bố cục Paws & Postcards: ${l.name}`);
+                      }}
+                      className={`rounded-xl border px-2.5 py-2 text-left transition cursor-pointer ${
+                        isAct
+                          ? "border-[#263B52] bg-[#263B52] text-[#FAF4E8]"
+                          : "border-black/10 bg-[#FAF4E8] text-[#263B52] hover:border-[#B95D49]"
+                      }`}
+                    >
+                      <div className="text-[11.5px] font-semibold leading-tight">{l.name}</div>
+                      <div className="mt-0.5 text-[10px] opacity-75 leading-snug">{l.desc}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : activeTemplate === "pet-editorial" ? (
+              <div className="grid max-h-[52vh] grid-cols-2 gap-1.5 overflow-y-auto pr-1">
+                {PET_EDITORIAL_LAYOUTS.map((l) => {
+                  const isAct = activePetLayout === l.id;
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => {
+                        updatePageExtra(activeIndex, "petLayout", l.id);
+                        setOpenPopover(null);
+                        showToast(`Đã đổi bố cục Pet Life: ${l.name}`);
+                      }}
+                      className={`rounded-xl border px-2.5 py-2 text-left transition cursor-pointer ${
+                        isAct
+                          ? "border-[#292929] bg-[#292929] text-[#F7F5EF]"
+                          : "border-black/10 bg-[#F7F5EF] text-[#292929] hover:border-[#A77C5B]"
+                      }`}
+                    >
+                      <div className="text-[11.5px] font-semibold leading-tight">{l.name}</div>
+                      <div className="mt-0.5 text-[10px] opacity-75 leading-snug">{l.desc}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : activeTemplate === "widescreen" ? (
               <div className="grid max-h-[52vh] grid-cols-2 gap-1.5 overflow-y-auto pr-1">
                 {WIDESCREEN_LAYOUTS.map((l) => {
                   const isAct = activeWideLayout === l.id;
@@ -2314,6 +3061,180 @@ export function WrapbookStudioView({
         )}
 
         {/* Popover: Color Studio + Auto-Palette + Surface Pattern + Sunlight */}
+        {openPopover === "typography" && activePage && (
+          <div className="no-print mb-2.5 w-[min(92vw,520px)] rounded-2xl border border-black/10 bg-white/95 p-4 shadow-2xl backdrop-blur-xl">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="font-mono-meta text-[10px] uppercase tracking-[0.16em] text-[#8A726C]">
+                  Chữ &amp; Kiểu · Tự do tùy biến trên mọi mẫu
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <div className="inline-flex rounded-full border border-black/10 bg-[#F5F1EB] p-0.5 text-[10.5px]">
+                  <button
+                    type="button"
+                    onClick={() => setTypoScope("page")}
+                    className={`rounded-full px-2.5 py-0.5 font-medium transition cursor-pointer ${
+                      typoScope === "page"
+                        ? "bg-white text-[#1B1C1A] shadow-xs"
+                        : "text-[#6D5A52]"
+                    }`}
+                  >
+                    Trang {String(activeIndex + 1).padStart(2, "0")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTypoScope("book")}
+                    className={`rounded-full px-2.5 py-0.5 font-medium transition cursor-pointer ${
+                      typoScope === "book"
+                        ? "bg-white text-[#1B1C1A] shadow-xs"
+                        : "text-[#6D5A52]"
+                    }`}
+                  >
+                    Cả cuốn
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setOpenPopover(null)}
+                  className="rounded-full p-1 text-[#56423D] hover:bg-black/5 cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="max-h-[58vh] space-y-3.5 overflow-y-auto pr-0.5">
+              <div>
+                <div className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C]">
+                  Bộ Font tiếng Việt (giữ nguyên bố cục 16 mẫu)
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {WRAPBOOK_FONT_PRESETS.map((f) => {
+                    const isAct = activeFontPreset === f.id;
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => applyTypographyExtra("wbFont", f.id, f.name)}
+                        className={`rounded-xl border px-3 py-2 text-left transition cursor-pointer ${
+                          isAct
+                            ? "border-[#1B1C1A] bg-[#1B1C1A] text-white"
+                            : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A] hover:border-black/30"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[11px] font-semibold">{f.name}</span>
+                          {isAct && <Check className="h-3 w-3 shrink-0" />}
+                        </div>
+                        <div
+                          className="mt-0.5 truncate text-[15px] leading-snug"
+                          style={{ fontFamily: f.previewFont }}
+                        >
+                          {f.sample}
+                        </div>
+                        <div className={`mt-0.5 text-[9.5px] leading-tight ${isAct ? "text-white/75" : "text-[#7A6860]"}`}>
+                          {f.desc}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <div className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C]">
+                    Kiểu tiêu đề
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {WRAPBOOK_TITLE_STYLES.map((st) => {
+                      const isAct = activeTitleStyle === st.id;
+                      return (
+                        <button
+                          key={st.id}
+                          type="button"
+                          onClick={() => applyTypographyExtra("wbTitleStyle", st.id, st.label)}
+                          className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition cursor-pointer ${
+                            isAct
+                              ? "border-[#1B1C1A] bg-[#1B1C1A] text-white"
+                              : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A] hover:border-black/30"
+                          }`}
+                        >
+                          {st.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C]">
+                    Bo góc khung ảnh
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {WRAPBOOK_PHOTO_RADII.map((rd) => {
+                      const isAct = activePhotoRadius === rd.id;
+                      return (
+                        <button
+                          key={rd.id}
+                          type="button"
+                          onClick={() => applyTypographyExtra("wbPhotoRadius", rd.id, rd.label)}
+                          className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition cursor-pointer ${
+                            isAct
+                              ? "border-[#1B1C1A] bg-[#1B1C1A] text-white"
+                              : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A] hover:border-black/30"
+                          }`}
+                        >
+                          {rd.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C]">
+                  Độ thoáng dòng chữ
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {WRAPBOOK_SPACING_PRESETS.map((sp) => {
+                    const isAct = activeSpacingPreset === sp.id;
+                    return (
+                      <button
+                        key={sp.id}
+                        type="button"
+                        onClick={() => applyTypographyExtra("wbSpacing", sp.id, sp.label)}
+                        className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition cursor-pointer ${
+                          isAct
+                            ? "border-[#1B1C1A] bg-[#1B1C1A] text-white"
+                            : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A] hover:border-black/30"
+                        }`}
+                      >
+                        {sp.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-black/10 pt-2.5">
+                <span className="text-[10.5px] text-[#7A6860]">
+                  Không làm thay đổi bản gốc của 16 mẫu thiết kế.
+                </span>
+                <button
+                  type="button"
+                  onClick={resetTypographyToDefault}
+                  className="rounded-full border border-black/15 bg-white px-3 py-1 text-[10.5px] font-semibold text-[#1B1C1A] transition hover:bg-[#F3EFE9] cursor-pointer"
+                >
+                  Khôi phục mặc định
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {openPopover === "paper" && activePage && (
           <div className="mb-2.5 mx-auto w-[min(460px,92vw)] max-h-[70vh] overflow-y-auto rounded-2xl border border-black/10 bg-white/98 p-4 shadow-xl backdrop-blur-md">
             <div className="mb-3 flex items-center justify-between gap-2">
@@ -2356,6 +3277,909 @@ export function WrapbookStudioView({
             </div>
 
             <div className="space-y-3.5">
+              {activeTemplate === "family-hours" && (
+                <div className="space-y-3">
+                  <div>
+                    <div className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C]">
+                      Giấy lưu trữ · The Hours We Keep
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                      {FAMILY_HOURS_PAPERS.map((p) => {
+                        const isAct = activeFamilyHoursPaper === p.id;
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => updatePageExtra(activeIndex, "fkPaper", p.id)}
+                            className={`flex items-center gap-1.5 rounded-xl border px-2 py-1.5 text-left transition cursor-pointer ${
+                              isAct
+                                ? "border-[#623C49] bg-[#623C49] text-[#FEF9F1]"
+                                : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A]"
+                            }`}
+                          >
+                            <span
+                              className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
+                              style={{ backgroundColor: p.bg }}
+                            />
+                            <span className="truncate text-[10.5px] font-medium">{p.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl border border-black/10 bg-[#FAF8F5] px-3 py-2">
+                    <div>
+                      <div className="text-[11px] font-semibold text-[#1B1C1A]">Ruy-băng &amp; Dấu sáp</div>
+                      <div className="text-[9.5px] text-[#6D635B]">
+                        Bật/tắt ruy-băng đánh dấu, dấu sáp niêm phong &amp; góc ảnh
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updatePageExtra(
+                          activeIndex,
+                          "fkShowRibbon",
+                          activeFamilyHoursRibbon ? "false" : "true"
+                        )
+                      }
+                      className={`rounded-full px-2.5 py-1 font-mono-meta text-[9px] uppercase tracking-wider transition cursor-pointer ${
+                        activeFamilyHoursRibbon
+                          ? "bg-[#623C49] text-[#DFC296]"
+                          : "bg-black/10 text-[#623C49]"
+                      }`}
+                    >
+                      {activeFamilyHoursRibbon ? "BẬT" : "TẮT"}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {activeTemplate === "family-heirloom" && (
+                <div className="space-y-3">
+                  <div>
+                    <div className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C]">
+                      Giấy lưu trữ · The Art of Being Together
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                      {FAMILY_HEIRLOOM_PAPERS.map((p) => {
+                        const isAct = activeFamilyHeirloomPaper === p.id;
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => updatePageExtra(activeIndex, "fhPaper", p.id)}
+                            className={`flex items-center gap-1.5 rounded-xl border px-2 py-1.5 text-left transition cursor-pointer ${
+                              isAct
+                                ? "border-[#34453D] bg-[#34453D]/10 ring-1 ring-[#34453D]"
+                                : "border-black/10 bg-white hover:border-[#34453D]/40"
+                            }`}
+                          >
+                            <span
+                              className="h-4 w-4 shrink-0 rounded-full border border-[#34453D]/30"
+                              style={{ backgroundColor: p.bg }}
+                            />
+                            <span className="truncate text-[10.5px] font-semibold text-[#1B1C1A]">
+                              {p.name}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl border border-[#34453D]/25 bg-[#F7F4ED] px-3 py-2">
+                    <div>
+                      <div className="text-[11px] font-semibold text-[#34453D]">
+                        Họa tiết mực thực vật &amp; góc kẹp ảnh
+                      </div>
+                      <div className="text-[10px] text-[#5E5F5A]">
+                        Bật/tắt khung kẻ đôi dập chìm, góc kẹp ảnh và hình vẽ mực
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updatePageExtra(
+                          activeIndex,
+                          "fhShowBotanicals",
+                          activeFamilyHeirloomBotanicals ? "false" : "true"
+                        )
+                      }
+                      className={`rounded-full px-2.5 py-1 font-mono-meta text-[9px] uppercase tracking-wider transition cursor-pointer ${
+                        activeFamilyHeirloomBotanicals
+                          ? "bg-[#34453D] text-[#D9BD8C]"
+                          : "bg-black/10 text-[#34453D]"
+                      }`}
+                    >
+                      {activeFamilyHeirloomBotanicals ? "ĐANG BẬT" : "ĐÃ TẮT"}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {activeTemplate === "family-grandma" && (
+                <div className="space-y-3">
+                  <div>
+                    <div className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C]">
+                      Tông màu sách tranh · Sunday at Grandma&apos;s
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                      {FAMILY_GRANDMA_PAPERS.map((p) => {
+                        const isAct = activeFamilyGrandmaPaper === p.id;
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => updatePageExtra(activeIndex, "fgPaper", p.id)}
+                            className={`flex items-center gap-1.5 rounded-xl border px-2 py-1.5 text-left transition cursor-pointer ${
+                              isAct
+                                ? "border-[#E95B48] bg-[#E95B48]/10 ring-1 ring-[#E95B48]"
+                                : "border-black/10 bg-white hover:border-[#E95B48]/40"
+                            }`}
+                          >
+                            <span
+                              className="h-4 w-4 shrink-0 rounded-full border border-[#49342B]/30"
+                              style={{ backgroundColor: p.bg }}
+                            />
+                            <span className="truncate text-[10.5px] font-semibold text-[#1B1C1A]">
+                              {p.name}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl border border-[#E95B48]/25 bg-[#FFE69A]/35 px-3 py-2">
+                    <div>
+                      <div className="text-[11px] font-semibold text-[#49342B]">
+                        Sticker, băng keo caro &amp; trang trí
+                      </div>
+                      <div className="text-[10px] text-[#6D5A4E]">
+                        Bật/tắt sticker vẽ tay, băng keo gingham và góc giấy rách
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updatePageExtra(
+                          activeIndex,
+                          "fgShowStickers",
+                          activeFamilyGrandmaStickers ? "false" : "true"
+                        )
+                      }
+                      className={`rounded-full px-2.5 py-1 font-mono-meta text-[9px] uppercase tracking-wider transition cursor-pointer ${
+                        activeFamilyGrandmaStickers
+                          ? "bg-[#E95B48] text-[#FFF9ED]"
+                          : "bg-black/10 text-[#49342B]"
+                      }`}
+                    >
+                      {activeFamilyGrandmaStickers ? "ĐANG BẬT" : "ĐÃ TẮT"}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {activeTemplate === "family-besties" && (
+                <div className="space-y-3">
+                  <div>
+                    <div className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C]">
+                      Tông màu Pop-Art · Besties Club
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                      {FAMILY_BESTIES_PAPERS.map((p) => {
+                        const isAct = activeFamilyBestiesPaper === p.id;
+                        const dark = p.id === "cobalt" || p.id === "auto";
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => updatePageExtra(activeIndex, "fbPaper", p.id)}
+                            className={`flex items-center gap-1.5 rounded-xl border px-2 py-1.5 text-left transition cursor-pointer ${
+                              isAct
+                                ? "border-[#2855D9] bg-[#2855D9]/10 ring-1 ring-[#2855D9]"
+                                : "border-black/10 bg-white hover:border-[#2855D9]/40"
+                            }`}
+                          >
+                            <span
+                              className={`h-4 w-4 shrink-0 rounded-full border ${
+                                dark ? "border-white/30" : "border-black/20"
+                              }`}
+                              style={{ backgroundColor: p.bg }}
+                            />
+                            <span className="truncate text-[10.5px] font-semibold text-[#1B1C1A]">
+                              {p.name}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl border border-[#2855D9]/25 bg-[#2855D9]/5 px-3 py-2">
+                    <div>
+                      <div className="text-[11px] font-semibold text-[#191919]">
+                        Sticker Pop-Art, hình khối & băng keo
+                      </div>
+                      <div className="text-[10px] text-[#5B6282]">
+                        Bật/tắt sticker tia sét, đĩa CD, kính râm và băng keo dán ảnh
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updatePageExtra(
+                          activeIndex,
+                          "fbShowStickers",
+                          activeFamilyBestiesStickers ? "false" : "true"
+                        )
+                      }
+                      className={`rounded-full px-2.5 py-1 font-mono-meta text-[9px] uppercase tracking-wider transition cursor-pointer ${
+                        activeFamilyBestiesStickers
+                          ? "bg-[#2855D9] text-[#FFE44D]"
+                          : "bg-black/10 text-[#191919]"
+                      }`}
+                    >
+                      {activeFamilyBestiesStickers ? "ĐANG BẬT" : "ĐÃ TẮT"}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {activeTemplate === "family-world" && (
+                <div className="space-y-3">
+                  <div>
+                    <div className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C]">
+                      Tông giấy pastel · Our Little World
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                      {FAMILY_WORLD_PAPERS.map((p) => {
+                        const isAct = activeFamilyWorldPaper === p.id;
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => updatePageExtra(activeIndex, "fwPaper", p.id)}
+                            className={`flex items-center gap-1.5 rounded-xl border px-2 py-1.5 text-left transition cursor-pointer ${
+                              isAct
+                                ? "border-[#FF9E9E] bg-[#FFEDEC] ring-1 ring-[#FF9E9E]"
+                                : "border-black/10 bg-white hover:border-[#FF9E9E]/50"
+                            }`}
+                          >
+                            <span
+                              className="h-4 w-4 shrink-0 rounded-full border border-black/15"
+                              style={{ backgroundColor: p.bg }}
+                            />
+                            <span className="truncate text-[10.5px] font-semibold text-[#1B1C1A]">
+                              {p.name}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl border border-[#CBC6BA] bg-[#FFF9EC] px-3 py-2">
+                    <div>
+                      <div className="text-[11px] font-semibold text-[#343A40]">
+                        Sticker vẽ tay, băng keo washi & mảng giấy cắt
+                      </div>
+                      <div className="text-[10px] text-[#595F65]">
+                        Bật/tắt hình dán doodle, băng keo sọc và hình nền pastel
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updatePageExtra(
+                          activeIndex,
+                          "fwShowStickers",
+                          activeFamilyWorldStickers ? "false" : "true"
+                        )
+                      }
+                      className={`rounded-full px-2.5 py-1 font-mono-meta text-[9px] uppercase tracking-wider transition cursor-pointer ${
+                        activeFamilyWorldStickers
+                          ? "bg-[#343A40] text-[#FFE58A]"
+                          : "bg-black/10 text-[#343A40]"
+                      }`}
+                    >
+                      {activeFamilyWorldStickers ? "ĐANG BẬT" : "ĐÃ TẮT"}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {activeTemplate === "love-cosmos" && (
+                <div className="space-y-3">
+                  <div>
+                    <div className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C]">
+                      Tông màu ngân hà · The Universe Picked Us
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
+                      {LOVE_COSMOS_PAPERS.map((p) => {
+                        const isAct = activeLoveCosmosPaper === p.id;
+                        const dark = p.id === "cosmic" || p.id === "auto";
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => updatePageExtra(activeIndex, "lcPaper", p.id)}
+                            className={`flex items-center gap-1.5 rounded-xl border px-2 py-1.5 text-left transition cursor-pointer ${
+                              isAct
+                                ? "border-[#425AE8] bg-[#425AE8]/10 ring-1 ring-[#425AE8]"
+                                : "border-black/10 bg-white hover:border-[#425AE8]/40"
+                            }`}
+                          >
+                            <span
+                              className={`h-4 w-4 shrink-0 rounded-full border ${
+                                dark ? "border-white/30" : "border-black/15"
+                              }`}
+                              style={{ backgroundColor: p.bg }}
+                            />
+                            <span className="truncate text-[10.5px] font-semibold text-[#1B1C1A]">
+                              {p.name}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl border border-[#425AE8]/20 bg-[#111A3A]/5 px-3 py-2">
+                    <div>
+                      <div className="text-[11px] font-semibold text-[#111A3A]">
+                        Chòm sao, tem bạc & băng keo ánh sao
+                      </div>
+                      <div className="text-[10px] text-[#5B6282]">
+                        Bật/tắt đường nối chòm sao, huy hiệu ép bạc và băng dán góc ảnh
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updatePageExtra(
+                          activeIndex,
+                          "lcShowStars",
+                          activeLoveCosmosStars ? "false" : "true"
+                        )
+                      }
+                      className={`rounded-full px-2.5 py-1 font-mono-meta text-[9px] uppercase tracking-wider transition cursor-pointer ${
+                        activeLoveCosmosStars
+                          ? "bg-[#111A3A] text-[#F7E77D]"
+                          : "bg-black/10 text-[#111A3A]"
+                      }`}
+                    >
+                      {activeLoveCosmosStars ? "ĐANG BẬT" : "ĐÃ TẮT"}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {activeTemplate === "love-green" && (
+                <div className="space-y-3">
+                  <div>
+                    <div className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C]">
+                      Tông màu rừng nhiệt đới · Into The Green
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
+                      {LOVE_GREEN_PAPERS.map((p) => {
+                        const isAct = activeLoveGreenPaper === p.id;
+                        const dark = p.id === "nightforest";
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => updatePageExtra(activeIndex, "lgPaper", p.id)}
+                            className={`flex flex-col gap-1 rounded-xl border p-2 text-left transition cursor-pointer ${
+                              isAct
+                                ? "border-[#21664B] ring-2 ring-[#D7EB79]"
+                                : "border-[#8FBF83]/60 hover:border-[#21664B]"
+                            }`}
+                            style={{ backgroundColor: p.bg }}
+                          >
+                            <span
+                              className="h-3.5 w-3.5 rounded-full border border-[#21664B]/30"
+                              style={{
+                                backgroundColor:
+                                  p.id === "nightforest"
+                                    ? "#D7EB79"
+                                    : p.id === "mist"
+                                    ? "#16866B"
+                                    : "#21664B",
+                              }}
+                            />
+                            <div
+                              className={`text-[10px] font-semibold leading-tight ${
+                                dark ? "text-[#FFFDF3]" : "text-[#21664B]"
+                              }`}
+                            >
+                              {p.name}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl border border-[#8FBF83]/60 bg-[#FFFDF3] px-3 py-2 text-[#21664B]">
+                    <div>
+                      <div className="text-[11px] font-semibold">
+                        Washi Xanh Sương &amp; Sticker Lá
+                      </div>
+                      <div className="text-[10px] text-[#16866B]">
+                        Bật hoặc tắt dải băng keo washi, sticker trái tim lá và la bàn
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updatePageExtra(
+                          activeIndex,
+                          "lgShowWashi",
+                          activeLoveGreenWashi ? "false" : "true"
+                        )
+                      }
+                      className={`rounded-full px-2.5 py-1 font-mono-meta text-[9px] uppercase tracking-wider transition cursor-pointer ${
+                        activeLoveGreenWashi
+                          ? "bg-[#21664B] text-[#FFFDF3]"
+                          : "bg-black/10 text-[#21664B]"
+                      }`}
+                    >
+                      {activeLoveGreenWashi ? "ĐANG BẬT" : "ĐÃ TẮT"}
+                    </button>
+                  </div>
+                </div>
+              )}
+              {activeTemplate === "love-night" && (
+                <div className="space-y-3">
+                  <div>
+                    <div className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C]">
+                      Tông màu đêm thành phố · After Hours
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
+                      {LOVE_NIGHT_PAPERS.map((p) => {
+                        const isAct = activeLoveNightPaper === p.id;
+                        const dark = p.id !== "softwhite";
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => updatePageExtra(activeIndex, "lnPaper", p.id)}
+                            className={`flex flex-col gap-1 rounded-xl border p-2 text-left transition cursor-pointer ${
+                              isAct
+                                ? "border-[#FF416C] ring-2 ring-[#A9E5FF]/70"
+                                : "border-[#8557F6]/45 hover:border-[#FF416C]"
+                            }`}
+                            style={{ backgroundColor: p.bg }}
+                          >
+                            <span
+                              className="h-3.5 w-3.5 rounded-full border border-white/40"
+                              style={{
+                                backgroundColor:
+                                  p.id === "cherry"
+                                    ? "#17152F"
+                                    : p.id === "violet"
+                                    ? "#A9E5FF"
+                                    : "#FF416C",
+                              }}
+                            />
+                            <div
+                              className={`text-[10px] font-semibold leading-tight ${
+                                dark ? "text-[#F7F5FF]" : "text-[#17152F]"
+                              }`}
+                            >
+                              {p.name}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl border border-[#8557F6]/45 bg-[#17152F] px-3 py-2 text-[#F7F5FF]">
+                    <div>
+                      <div className="text-[11px] font-semibold">
+                        Tem Chrome &amp; Băng Keo Xanh Băng
+                      </div>
+                      <div className="text-[10px] text-[#D8D9E5]">
+                        Bật hoặc tắt sticker sao chrome, tim pixel 8-bit và dải băng keo
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updatePageExtra(
+                          activeIndex,
+                          "lnShowChrome",
+                          activeLoveNightChrome ? "false" : "true"
+                        )
+                      }
+                      className={`rounded-full px-2.5 py-1 font-mono-meta text-[9px] uppercase tracking-wider transition cursor-pointer ${
+                        activeLoveNightChrome
+                          ? "bg-[#FF416C] text-[#F7F5FF]"
+                          : "bg-white/15 text-[#D8D9E5]"
+                      }`}
+                    >
+                      {activeLoveNightChrome ? "ĐANG BẬT" : "ĐÃ TẮT"}
+                    </button>
+                  </div>
+                </div>
+              )}
+              {activeTemplate === "love-sunday" && (
+                <div className="space-y-3">
+                  <div>
+                    <div className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C]">
+                      Tông giấy Địa Trung Hải · Love On Sunday
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
+                      {LOVE_SUNDAY_PAPERS.map((p) => {
+                        const isAct = activeLoveSundayPaper === p.id;
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => updatePageExtra(activeIndex, "losPaper", p.id)}
+                            className={`flex flex-col gap-1 rounded-xl border p-2 text-left transition cursor-pointer ${
+                              isAct
+                                ? "border-[#507D78] ring-2 ring-[#8EC9D8]/60"
+                                : "border-[#8EC9D8]/55 hover:border-[#507D78]"
+                            }`}
+                            style={{ backgroundColor: p.bg }}
+                          >
+                            <span
+                              className="h-3.5 w-3.5 rounded-full border border-[#1D3532]/25"
+                              style={{ backgroundColor: p.id === "lemon" ? "#F5D65E" : p.id === "sky" ? "#8EC9D8" : "#507D78" }}
+                            />
+                            <div className="text-[10px] font-semibold leading-tight text-[#1D3532]">
+                              {p.name}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl border border-[#8EC9D8]/60 bg-[#F5F0DF] px-3 py-2">
+                    <div>
+                      <div className="text-[11px] font-semibold text-[#1D3532]">
+                        Sọc Địa Trung Hải &amp; Tem Chanh
+                      </div>
+                      <div className="text-[10px] text-[#507D78]">
+                        Bật hoặc tắt dải sọc xanh-trắng, viền ca-rô và dấu tem trái chanh
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updatePageExtra(
+                          activeIndex,
+                          "losShowStripes",
+                          activeLoveSundayStripes ? "false" : "true"
+                        )
+                      }
+                      className={`rounded-full px-2.5 py-1 font-mono-meta text-[9px] uppercase tracking-wider transition cursor-pointer ${
+                        activeLoveSundayStripes
+                          ? "bg-[#507D78] text-[#F5F0DF]"
+                          : "bg-black/10 text-[#1D3532]"
+                      }`}
+                    >
+                      {activeLoveSundayStripes ? "ĐANG BẬT" : "ĐÃ TẮT"}
+                    </button>
+                  </div>
+                </div>
+              )}
+              {activeTemplate === "love-story" && (
+                <div className="space-y-3">
+                  <div>
+                    <div className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C]">
+                      Tông giấy lãng mạn · Our Love Story
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                      {LOVE_STORY_PAPERS.map((p) => {
+                        const isAct = activeLoveStoryPaper === p.id;
+                        const dark = p.id === "burgundy";
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => updatePageExtra(activeIndex, "lsPaper", p.id)}
+                            className={`flex flex-col gap-1 rounded-xl border p-2 text-left transition cursor-pointer ${
+                              isAct
+                                ? "border-[#803D50] ring-2 ring-[#D99AA8]/50"
+                                : "border-[#D99AA8]/45 hover:border-[#803D50]"
+                            }`}
+                            style={{ backgroundColor: p.bg }}
+                          >
+                            <span
+                              className="h-3.5 w-3.5 rounded-full border border-[#D99AA8]"
+                              style={{ backgroundColor: dark ? "#F4C8D2" : "#803D50" }}
+                            />
+                            <div
+                              className={`text-[10px] font-semibold leading-tight ${
+                                dark ? "text-[#FFF8F0]" : "text-[#3D272E]"
+                              }`}
+                            >
+                              {p.name}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl border border-[#D99AA8]/45 bg-[#FFF8F0] px-3 py-2">
+                    <div>
+                      <div className="text-[11px] font-semibold text-[#3D272E]">
+                        Hoa ép &amp; Washi Tape
+                      </div>
+                      <div className="text-[10px] text-[#5E453C]">
+                        Bật hoặc tắt hoa ép góc giấy và dải washi tape hồng phấn
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updatePageExtra(
+                          activeIndex,
+                          "lsShowDecor",
+                          activeLoveStoryDecor ? "false" : "true"
+                        )
+                      }
+                      className={`rounded-full px-2.5 py-1 font-mono-meta text-[9px] uppercase tracking-wider transition cursor-pointer ${
+                        activeLoveStoryDecor
+                          ? "bg-[#803D50] text-[#FFF8F0]"
+                          : "bg-black/10 text-[#5E453C]"
+                      }`}
+                    >
+                      {activeLoveStoryDecor ? "ĐANG BẬT" : "ĐÃ TẮT"}
+                    </button>
+                  </div>
+                </div>
+              )}
+              {activeTemplate === "pet-couture" && (
+                <div className="space-y-3">
+                  <div>
+                    <div className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C]">
+                      Tông nền tạp chí · Paw Couture
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                      {PET_COUTURE_PAPERS.map((p) => {
+                        const isAct = activePetCouturePaper === p.id;
+                        const dark = p.bg === "#171717" || p.bg === "#692F3B";
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => updatePageExtra(activeIndex, "pcoutPaper", p.id)}
+                            className={`flex flex-col gap-1 rounded-xl border p-2 text-left transition cursor-pointer ${
+                              isAct
+                                ? "border-[#C6A875] ring-2 ring-[#C6A875]/40"
+                                : "border-black/15 hover:border-[#171717]"
+                            }`}
+                            style={{ backgroundColor: p.bg }}
+                          >
+                            <span
+                              className="h-3.5 w-3.5 rounded-full border border-[#C6A875]"
+                              style={{ backgroundColor: dark ? "#C6A875" : "#692F3B" }}
+                            />
+                            <div
+                              className={`text-[10px] font-semibold leading-tight ${
+                                dark ? "text-[#F4F0E8]" : "text-[#171717]"
+                              }`}
+                            >
+                              {p.name}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl border border-[#D8D0C3] bg-[#F4F0E8] px-3 py-2">
+                    <div>
+                      <div className="text-[11px] font-semibold text-[#171717]">
+                        Đường kẻ &amp; khung mảnh (Frames)
+                      </div>
+                      <div className="text-[10px] text-[#6E5D4F]">
+                        Bật hoặc tắt viền khung tạp chí và đường kẻ phân tách
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updatePageExtra(
+                          activeIndex,
+                          "pcoutShowRules",
+                          activePetCoutureRules ? "false" : "true"
+                        )
+                      }
+                      className={`rounded-full px-3 py-1 font-mono-meta text-[10px] font-bold transition cursor-pointer ${
+                        activePetCoutureRules
+                          ? "bg-[#171717] text-[#C6A875]"
+                          : "border border-[#D8D0C3] bg-white text-[#6E5D4F]"
+                      }`}
+                    >
+                      {activePetCoutureRules ? "ĐANG BẬT" : "ĐÃ TẮT"}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {activeTemplate === "pet-wild" && (
+                <div className="space-y-3">
+                  <div>
+                    <div className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C]">
+                      Giấy mỹ thuật · Wild &amp; Wonder
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                      {PET_WILD_PAPERS.map((p) => {
+                        const isAct = activePetWildPaper === p.id;
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => updatePageExtra(activeIndex, "wwPaper", p.id)}
+                            className={`flex flex-col gap-1 rounded-xl border p-2 text-left transition cursor-pointer ${
+                              isAct
+                                ? "border-[#344C3B] ring-2 ring-[#78866B]/35"
+                                : "border-[#B8BCA2] hover:border-[#344C3B]"
+                            }`}
+                            style={{ backgroundColor: p.bg }}
+                          >
+                            <span
+                              className="h-3.5 w-3.5 rounded-full border border-[#344C3B]/40"
+                              style={{
+                                backgroundColor:
+                                  p.id === "moss"
+                                    ? "#78866B"
+                                    : p.id === "rose"
+                                    ? "#D9B9A5"
+                                    : "#344C3B",
+                              }}
+                            />
+                            <div className="text-[10px] font-semibold leading-tight text-[#353A32]">
+                              {p.name}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl border border-[#B8BCA2] bg-[#F3EFE3]/70 px-3 py-2">
+                    <div>
+                      <div className="text-[11px] font-semibold text-[#344C3B]">
+                        Nét vẽ thực vật (Botanical Sketches)
+                      </div>
+                      <div className="text-[10px] text-[#56423D]">
+                        Bật hoặc tắt cành lá, gân cánh, đường đồng mức &amp; ký họa dấu chân
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updatePageExtra(
+                          activeIndex,
+                          "wwShowBotanicals",
+                          activePetWildBotanicals ? "false" : "true"
+                        )
+                      }
+                      className={`rounded-full px-3 py-1 font-mono-meta text-[10px] font-bold transition cursor-pointer ${
+                        activePetWildBotanicals
+                          ? "bg-[#344C3B] text-[#F3EFE3]"
+                          : "border border-[#B8BCA2] bg-white text-[#56423D]"
+                      }`}
+                    >
+                      {activePetWildBotanicals ? "ĐANG BẬT" : "ĐÃ TẮT"}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {activeTemplate === "pet-club" && (
+                <div>
+                  <div className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C]">
+                    Tông nền Pop Art · Pet Club
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                    {PET_CLUB_PAPERS.map((p) => {
+                      const isAct = activePetClubPaper === p.id;
+                      const dark = p.bg === "#3155D9";
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => updatePageExtra(activeIndex, "pcPaper", p.id)}
+                          className={`flex flex-col gap-1 rounded-xl border-2 p-2 text-left transition cursor-pointer ${
+                            isAct
+                              ? "border-[#252525] ring-2 ring-[#3155D9]/35"
+                              : "border-black/15 hover:border-[#252525]"
+                          }`}
+                          style={{ backgroundColor: p.bg }}
+                        >
+                          <span
+                            className="h-3.5 w-3.5 rounded-full border border-[#252525]"
+                            style={{ backgroundColor: dark ? "#F6D85B" : "#3155D9" }}
+                          />
+                          <div
+                            className={`text-[10px] font-bold leading-tight ${
+                              dark ? "text-[#FFF6E8]" : "text-[#252525]"
+                            }`}
+                          >
+                            {p.name}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              {activeTemplate === "pet-postcards" && (
+                <div>
+                  <div className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C]">
+                    Tông giấy Paws &amp; Postcards
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                    {PET_POSTCARDS_PAPERS.map((p) => {
+                      const isAct = activePetPostcardsPaper === p.id;
+                      const dark = p.bg === "#263B52";
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => updatePageExtra(activeIndex, "ppPaper", p.id)}
+                          className={`flex flex-col gap-1 rounded-xl border p-2 text-left transition cursor-pointer ${
+                            isAct
+                              ? "border-[#B95D49] ring-1 ring-[#B95D49]/30"
+                              : "border-black/10 hover:border-black/25"
+                          }`}
+                          style={{ backgroundColor: p.bg }}
+                        >
+                          <span
+                            className="h-3.5 w-3.5 rounded-full border border-black/15"
+                            style={{ backgroundColor: dark ? "#DFC9A6" : "#B95D49" }}
+                          />
+                          <div
+                            className={`text-[10px] font-semibold leading-tight ${
+                              dark ? "text-[#FAF4E8]" : "text-[#263B52]"
+                            }`}
+                          >
+                            {p.name}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              {activeTemplate === "pet-editorial" && (
+                <div>
+                  <div className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C]">
+                    Tông giấy Pet Life Editorial
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                    {PET_EDITORIAL_PAPERS.map((p) => {
+                      const isAct = activePetPaper === p.id;
+                      const dark = p.bg === "#292929";
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => updatePageExtra(activeIndex, "petPaper", p.id)}
+                          className={`flex flex-col gap-1 rounded-xl border p-2 text-left transition cursor-pointer ${
+                            isAct
+                              ? "border-[#A77C5B] ring-1 ring-[#A77C5B]/30"
+                              : "border-black/10 hover:border-black/25"
+                          }`}
+                          style={{ backgroundColor: p.bg }}
+                        >
+                          <span
+                            className="h-3.5 w-3.5 rounded-full border border-black/15"
+                            style={{ backgroundColor: dark ? "#A77C5B" : "#292929" }}
+                          />
+                          <div
+                            className={`text-[10px] font-semibold leading-tight ${
+                              dark ? "text-[#F7F5EF]" : "text-[#292929]"
+                            }`}
+                          >
+                            {p.name}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
               <div className="rounded-xl border border-black/8 bg-[#FAF8F5] p-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div>
@@ -3225,6 +5049,381 @@ export function WrapbookStudioView({
                   </div>
                 </div>
               </div>
+            ) : activeTemplate.startsWith("pet-") || activeTemplate.startsWith("love-") || activeTemplate.startsWith("family-") ? (
+              <div className="space-y-3.5">
+                <div>
+                  <div className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C]">
+                    Hiệu ứng &amp; Chi tiết trang ({activeTemplateMeta.shortName})
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {activeTemplate === "family-hours" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updatePageExtra(
+                            activeIndex,
+                            "fkShowRibbon",
+                            activeFamilyHoursRibbon ? "false" : "true"
+                          )
+                        }
+                        className={`flex flex-col gap-0.5 rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                          activeFamilyHoursRibbon
+                            ? "border-[#623C49] bg-[#623C49] text-[#FEF9F1]"
+                            : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold">Ruy-băng &amp; Dấu sáp</span>
+                          <span className="font-mono-meta text-[9px] uppercase">
+                            {activeFamilyHoursRibbon ? "BẬT" : "TẮT"}
+                          </span>
+                        </div>
+                        <span
+                          className={`text-[9.5px] ${
+                            activeFamilyHoursRibbon ? "text-[#DFC296]" : "text-[#6D635B]"
+                          }`}
+                        >
+                          Ruy-băng gáy, dấu sáp &amp; góc ảnh
+                        </span>
+                      </button>
+                    )}
+
+                    {activeTemplate === "family-heirloom" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updatePageExtra(
+                            activeIndex,
+                            "fhShowBotanicals",
+                            activeFamilyHeirloomBotanicals ? "false" : "true"
+                          )
+                        }
+                        className={`flex flex-col gap-0.5 rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                          activeFamilyHeirloomBotanicals
+                            ? "border-[#34453D] bg-[#34453D] text-[#F7F4ED]"
+                            : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold">Mực vẽ &amp; Góc ảnh</span>
+                          <span className="font-mono-meta text-[9px] uppercase">
+                            {activeFamilyHeirloomBotanicals ? "BẬT" : "TẮT"}
+                          </span>
+                        </div>
+                        <span
+                          className={`text-[9.5px] ${
+                            activeFamilyHeirloomBotanicals ? "text-[#D9BD8C]" : "text-[#6D635B]"
+                          }`}
+                        >
+                          Khung dập chìm, góc ảnh &amp; thực vật
+                        </span>
+                      </button>
+                    )}
+
+                    {activeTemplate === "family-grandma" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updatePageExtra(
+                            activeIndex,
+                            "fgShowStickers",
+                            activeFamilyGrandmaStickers ? "false" : "true"
+                          )
+                        }
+                        className={`flex flex-col gap-0.5 rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                          activeFamilyGrandmaStickers
+                            ? "border-[#49342B] bg-[#E95B48] text-[#FFF9ED]"
+                            : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold">Sticker &amp; Băng keo</span>
+                          <span className="font-mono-meta text-[9px] uppercase">
+                            {activeFamilyGrandmaStickers ? "BẬT" : "TẮT"}
+                          </span>
+                        </div>
+                        <span
+                          className={`text-[9.5px] ${
+                            activeFamilyGrandmaStickers ? "text-[#FFE69A]" : "text-[#6D635B]"
+                          }`}
+                        >
+                          Băng keo caro, giấy rách &amp; hình vẽ tay
+                        </span>
+                      </button>
+                    )}
+
+                    {activeTemplate === "family-besties" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updatePageExtra(
+                            activeIndex,
+                            "fbShowStickers",
+                            activeFamilyBestiesStickers ? "false" : "true"
+                          )
+                        }
+                        className={`flex flex-col gap-0.5 rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                          activeFamilyBestiesStickers
+                            ? "border-[#191919] bg-[#2855D9] text-[#FFE44D]"
+                            : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold">Sticker & Băng keo</span>
+                          <span className="font-mono-meta text-[9px] uppercase">
+                            {activeFamilyBestiesStickers ? "BẬT" : "TẮT"}
+                          </span>
+                        </div>
+                        <span
+                          className={`text-[9.5px] ${
+                            activeFamilyBestiesStickers ? "text-white/85" : "text-[#6D635B]"
+                          }`}
+                        >
+                          Hình khối Pop-Art & washi
+                        </span>
+                      </button>
+                    )}
+
+                    {activeTemplate === "family-world" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updatePageExtra(
+                            activeIndex,
+                            "fwShowStickers",
+                            activeFamilyWorldStickers ? "false" : "true"
+                          )
+                        }
+                        className={`flex flex-col gap-0.5 rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                          activeFamilyWorldStickers
+                            ? "border-[#343A40] bg-[#343A40] text-[#FFE58A]"
+                            : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold">Sticker & Băng keo</span>
+                          <span className="font-mono-meta text-[9px] uppercase">
+                            {activeFamilyWorldStickers ? "BẬT" : "TẮT"}
+                          </span>
+                        </div>
+                        <span
+                          className={`text-[9.5px] ${
+                            activeFamilyWorldStickers ? "text-[#FFF9EC]/80" : "text-[#6D635B]"
+                          }`}
+                        >
+                          Doodle, washi & giấy cắt pastel
+                        </span>
+                      </button>
+                    )}
+
+                    {activeTemplate === "love-cosmos" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updatePageExtra(
+                            activeIndex,
+                            "lcShowStars",
+                            activeLoveCosmosStars ? "false" : "true"
+                          )
+                        }
+                        className={`flex flex-col gap-0.5 rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                          activeLoveCosmosStars
+                            ? "border-[#111A3A] bg-[#111A3A] text-[#F7E77D]"
+                            : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold">Chòm sao & Tem bạc</span>
+                          <span className="font-mono-meta text-[9px] uppercase">
+                            {activeLoveCosmosStars ? "BẬT" : "TẮT"}
+                          </span>
+                        </div>
+                        <span
+                          className={`text-[9.5px] ${
+                            activeLoveCosmosStars ? "text-[#DDE6F5]/80" : "text-[#6D635B]"
+                          }`}
+                        >
+                          Đường sao & băng keo ánh sao
+                        </span>
+                      </button>
+                    )}
+
+                    {activeTemplate === "love-green" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updatePageExtra(
+                            activeIndex,
+                            "lgShowWashi",
+                            activeLoveGreenWashi ? "false" : "true"
+                          )
+                        }
+                        className={`flex flex-col gap-0.5 rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                          activeLoveGreenWashi
+                            ? "border-[#21664B] bg-[#21664B] text-[#FFFDF3]"
+                            : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A]"
+                        }`}
+                      >
+                        <div className="text-[11px] font-semibold leading-tight">Washi &amp; Sticker Lá</div>
+                        <div className="text-[9.5px] opacity-75">Băng keo sương, tim lá &amp; la bàn</div>
+                      </button>
+                    )}
+                    {activeTemplate === "love-night" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updatePageExtra(
+                            activeIndex,
+                            "lnShowChrome",
+                            activeLoveNightChrome ? "false" : "true"
+                          )
+                        }
+                        className={`flex flex-col gap-0.5 rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                          activeLoveNightChrome
+                            ? "border-[#FF416C] bg-[#17152F] text-[#F7F5FF]"
+                            : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A]"
+                        }`}
+                      >
+                        <div className="text-[11px] font-semibold leading-tight">Tem Chrome &amp; Băng Keo</div>
+                        <div className="text-[9.5px] opacity-75">Sao chrome, tim 8-bit &amp; washi</div>
+                      </button>
+                    )}
+                    {activeTemplate === "love-sunday" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updatePageExtra(
+                            activeIndex,
+                            "losShowStripes",
+                            activeLoveSundayStripes ? "false" : "true"
+                          )
+                        }
+                        className={`flex flex-col gap-0.5 rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                          activeLoveSundayStripes
+                            ? "border-[#507D78] bg-[#507D78] text-[#F5F0DF]"
+                            : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A]"
+                        }`}
+                      >
+                        <div className="text-[11px] font-semibold leading-tight">Sọc Xanh &amp; Tem Chanh</div>
+                        <div className="text-[9.5px] opacity-75">Họa tiết Địa Trung Hải</div>
+                      </button>
+                    )}
+                    {activeTemplate === "love-story" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updatePageExtra(
+                            activeIndex,
+                            "lsShowDecor",
+                            activeLoveStoryDecor ? "false" : "true"
+                          )
+                        }
+                        className={`flex flex-col gap-0.5 rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                          activeLoveStoryDecor
+                            ? "border-[#803D50] bg-[#803D50] text-[#FFF8F0]"
+                            : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A]"
+                        }`}
+                      >
+                        <div className="text-[11px] font-semibold leading-tight">Hoa ép &amp; Washi Tape</div>
+                        <div className="text-[9.5px] opacity-75">Hoa góc giấy &amp; dải băng keo</div>
+                      </button>
+                    )}
+                    {activeTemplate === "pet-couture" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updatePageExtra(
+                            activeIndex,
+                            "pcoutShowRules",
+                            activePetCoutureRules ? "false" : "true"
+                          )
+                        }
+                        className={`flex flex-col gap-0.5 rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                          activePetCoutureRules
+                            ? "border-[#C6A875] bg-[#171717] text-[#F4F0E8]"
+                            : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A]"
+                        }`}
+                      >
+                        <div className="text-[11px] font-semibold leading-tight">Đường viền Couture</div>
+                        <div className="text-[9.5px] opacity-75">Khung chỉ vàng ánh kim</div>
+                      </button>
+                    )}
+                    {activeTemplate === "pet-wild" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updatePageExtra(
+                            activeIndex,
+                            "wwShowBotanicals",
+                            activePetWildBotanicals ? "false" : "true"
+                          )
+                        }
+                        className={`flex flex-col gap-0.5 rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                          activePetWildBotanicals
+                            ? "border-[#344C3B] bg-[#344C3B] text-[#F3EFE3]"
+                            : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A]"
+                        }`}
+                      >
+                        <div className="text-[11px] font-semibold leading-tight">Lá ép &amp; Thực vật</div>
+                        <div className="text-[9.5px] opacity-75">Họa tiết góc thảo mộc</div>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updatePageExtra(
+                          activeIndex,
+                          "sunlight",
+                          getSunlightEnabled(activePage) ? "false" : "true"
+                        )
+                      }
+                      className={`flex flex-col gap-0.5 rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                        getSunlightEnabled(activePage)
+                          ? "border-[#1B1C1A] bg-[#1B1C1A] text-white"
+                          : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A]"
+                      }`}
+                    >
+                      <div className="text-[11px] font-semibold leading-tight">Ánh nắng qua cửa sổ</div>
+                      <div className="text-[9.5px] opacity-75">Vệt sáng nghiêng nhẹ trên giấy</div>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="border-t border-black/8 pt-3">
+                  <div className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C]">
+                    Dấu ấn kỷ niệm (Bấm thẳng lên chân trang để sửa)
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(
+                      [
+                        { key: "showGps", label: "Tọa độ GPS", desc: "Kinh độ & địa điểm", Icon: Crosshair },
+                        { key: "showWeather", label: "Thời tiết & giờ", desc: "Nhiệt độ lúc chụp", Icon: CloudSun },
+                        { key: "showMusic", label: "Nhạc đang nghe", desc: "1 dòng chân trang", Icon: Disc3 },
+                      ] as const
+                    ).map(({ key, label, desc, Icon }) => {
+                      const isAct = activePage.extras?.[key] === "true";
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() =>
+                            updatePageExtra(activeIndex, key, isAct ? "false" : "true")
+                          }
+                          className={`flex flex-col gap-1 rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                            isAct
+                              ? "border-[#1B1C1A] bg-[#1B1C1A] text-white"
+                              : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A]"
+                          }`}
+                        >
+                          <Icon className="h-3.5 w-3.5" />
+                          <div className="text-[11px] font-semibold leading-tight">{label}</div>
+                          <div className="text-[9.5px] opacity-70">{desc}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
             ) : (
               <div className="space-y-3.5">
                 <div>
@@ -3446,6 +5645,8 @@ export function WrapbookStudioView({
                         src={ph.imageUrl}
                         alt={ph.caption || "Ảnh chuyến đi"}
                         className="aspect-square w-full object-cover transition group-hover:scale-105"
+                        loading="lazy"
+                        decoding="async"
                       />
                     </button>
                   );
@@ -3499,7 +5700,7 @@ export function WrapbookStudioView({
         {/* COMPACT FLOATING DOCK */}
         <nav
           aria-label="Công cụ biên tập Wrapbook"
-          className="inline-flex items-center gap-1 rounded-full border border-black/10 bg-white/96 p-1.5 shadow-xl backdrop-blur-md"
+          className="inline-flex max-w-[96vw] flex-nowrap items-center gap-0.5 overflow-x-auto rounded-full border border-black/10 bg-white/96 p-1.5 shadow-xl backdrop-blur-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {canEdit && (
             <>
@@ -3510,7 +5711,7 @@ export function WrapbookStudioView({
                   setOpenPopover(openPopover === "photo" ? null : "photo");
                 }}
                 style={{ backgroundColor: bookAccentHex }}
-                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[12px] font-medium text-white transition hover:opacity-90 cursor-pointer"
+                className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-3 py-1.5 text-[11.5px] font-medium text-white transition hover:opacity-90 cursor-pointer"
               >
                 <ImagePlus className="h-3.5 w-3.5" />
                 <span>Ảnh</span>
@@ -3520,7 +5721,7 @@ export function WrapbookStudioView({
                 onClick={() =>
                   setOpenPopover(openPopover === "templates" ? null : "templates")
                 }
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[12px] font-medium transition cursor-pointer ${
+                className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-medium transition cursor-pointer ${
                   openPopover === "templates"
                     ? "bg-[#F3EFE9] text-[#1B1C1A]"
                     : "text-[#1B1C1A] hover:bg-[#F3EFE9]"
@@ -3535,7 +5736,7 @@ export function WrapbookStudioView({
                   setReadingMode("cover");
                   setOpenPopover(openPopover === "cover" ? null : "cover");
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[12px] font-medium transition cursor-pointer ${
+                className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-medium transition cursor-pointer ${
                   openPopover === "cover" || readingMode === "cover"
                     ? "bg-[#F3EFE9] text-[#1B1C1A]"
                     : "text-[#1B1C1A] hover:bg-[#F3EFE9]"
@@ -3549,7 +5750,7 @@ export function WrapbookStudioView({
                 onClick={() =>
                   setOpenPopover(openPopover === "layout" ? null : "layout")
                 }
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[12px] font-medium transition cursor-pointer ${
+                className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-medium transition cursor-pointer ${
                   openPopover === "layout"
                     ? "bg-[#F3EFE9] text-[#1B1C1A]"
                     : "text-[#1B1C1A] hover:bg-[#F3EFE9]"
@@ -3563,7 +5764,7 @@ export function WrapbookStudioView({
                 onClick={() =>
                   setOpenPopover(openPopover === "paper" ? null : "paper")
                 }
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[12px] font-medium transition cursor-pointer ${
+                className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-medium transition cursor-pointer ${
                   openPopover === "paper"
                     ? "bg-[#F3EFE9] text-[#1B1C1A]"
                     : "text-[#1B1C1A] hover:bg-[#F3EFE9]"
@@ -3575,9 +5776,23 @@ export function WrapbookStudioView({
               <button
                 type="button"
                 onClick={() =>
+                  setOpenPopover(openPopover === "typography" ? null : "typography")
+                }
+                className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-medium transition cursor-pointer ${
+                  openPopover === "typography"
+                    ? "bg-[#F3EFE9] text-[#1B1C1A]"
+                    : "text-[#1B1C1A] hover:bg-[#F3EFE9]"
+                }`}
+              >
+                <Type className="h-3.5 w-3.5" style={{ color: bookAccentHex }} />
+                <span>Chữ & Kiểu</span>
+              </button>
+              <button
+                type="button"
+                onClick={() =>
                   setOpenPopover(openPopover === "editorial" ? null : "editorial")
                 }
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[12px] font-medium transition cursor-pointer ${
+                className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-medium transition cursor-pointer ${
                   openPopover === "editorial"
                     ? "bg-[#F3EFE9] text-[#1B1C1A]"
                     : "text-[#1B1C1A] hover:bg-[#F3EFE9]"
@@ -3590,11 +5805,11 @@ export function WrapbookStudioView({
                 type="button"
                 onClick={handleDeleteActivePage}
                 title="Xóa trang đang chọn"
-                className="inline-flex items-center justify-center rounded-full p-2 text-[#56423D] transition hover:bg-[#FFDAD6]/45 hover:text-[#BA1A1A] cursor-pointer"
+                className="inline-flex shrink-0 items-center justify-center rounded-full p-1.5 text-[#56423D] transition hover:bg-[#FFDAD6]/45 hover:text-[#BA1A1A] cursor-pointer"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
-              <span className="mx-0.5 h-4 w-[1px] bg-black/10" />
+              <span className="mx-0.5 h-4 w-[1px] shrink-0 bg-black/10" />
             </>
           )}
 
@@ -3602,7 +5817,7 @@ export function WrapbookStudioView({
             <button
               type="button"
               onClick={onSaveNow}
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[12px] font-medium text-[#1B1C1A] transition hover:bg-[#F3EFE9] cursor-pointer"
+              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-medium text-[#1B1C1A] transition hover:bg-[#F3EFE9] cursor-pointer"
             >
               {savingState === "saving" ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-[#9D3D26]" />
@@ -3626,7 +5841,7 @@ export function WrapbookStudioView({
             onClick={handleExportPng}
             disabled={exportingPng}
             title="Tải trang đang xem thành ảnh PNG nét cao"
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[12px] font-medium text-[#1B1C1A] transition hover:bg-[#F3EFE9] disabled:opacity-50 cursor-pointer"
+            className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-medium text-[#1B1C1A] transition hover:bg-[#F3EFE9] disabled:opacity-50 cursor-pointer"
           >
             {exportingPng ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin text-[#9D3D26]" />
@@ -3639,7 +5854,7 @@ export function WrapbookStudioView({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[12px] font-medium text-[#1B1C1A] transition hover:bg-[#F3EFE9] cursor-pointer"
+            className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-medium text-[#1B1C1A] transition hover:bg-[#F3EFE9] cursor-pointer"
           >
             <Printer className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">In PDF</span>

@@ -29,6 +29,7 @@ export function renderCafeReceiptPageInner(
     updatePageAt,
     updatePageExtra,
   } = ctx;
+  const customTitle = pg.title && !/^(trang|page|khoảnh khắc trang)\s*\d+$/i.test(pg.title.trim()) ? pg.title : "";
 
   const layout = getCafeReceiptLayout(pg, pageIndex);
   const palId = pg.extras?.cafePalette || "coffee";
@@ -128,11 +129,13 @@ export function renderCafeReceiptPageInner(
             alt={photo.caption || `Ảnh quán ${slotIdx + 1}`}
             crossOrigin="anonymous"
             className={`h-full w-full object-cover ${getPhotoFocalClass(pg, photo.photoId)} transition duration-300 group-hover:scale-[1.03]`}
+            loading="lazy"
+            decoding="async"
           />
         ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-0.5 text-[#7A7065]">
+          <div className="flex flex-1 h-full w-full flex-col items-center justify-center gap-0.5 text-[#7A7065]">
             <ImagePlus className="h-3.5 w-3.5 opacity-75" />
-            <span className="font-mono-meta text-[8px] uppercase">Chọn ảnh</span>
+            <span className="font-mono-meta text-[8px] uppercase">{canEdit ? "Chọn ảnh" : "Chưa có ảnh"}</span>
           </div>
         )}
       </div>
@@ -200,7 +203,7 @@ export function renderCafeReceiptPageInner(
 
   return (
     <div
-      className={`relative flex h-full w-full flex-col justify-between gap-3.5 ${padCls}`}
+      className={`relative flex flex-1 h-full w-full flex-col justify-between gap-3.5 ${padCls}`}
       style={{ backgroundColor: surfaceBg, color: surfaceInk }}
     >
       {layout === "receipt-hero" && (
@@ -212,7 +215,7 @@ export function renderCafeReceiptPageInner(
                 CAFÉ &amp; FOOD JOURNAL · TRANG {numStr}
               </span>
               <InlineText
-                value={pg.title || "Một buổi sáng thơm mùi cà phê"}
+                value={customTitle || "Một buổi sáng thơm mùi cà phê"}
                 canEdit={canEdit}
                 onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}
                 className="mt-0.5 block font-editorial text-lg font-semibold italic"
@@ -267,7 +270,7 @@ export function renderCafeReceiptPageInner(
         <div className="space-y-3.5">
           <div className="flex items-center justify-between border-b border-dashed border-[#CBBCA9] pb-2">
             <InlineText
-              value={pg.title || "Sunday Coffee & Buổi sáng chậm"}
+              value={customTitle || "Sunday Coffee & Buổi sáng chậm"}
               canEdit={canEdit}
               onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}
               className="font-editorial text-lg font-semibold italic"
@@ -324,7 +327,7 @@ export function renderCafeReceiptPageInner(
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <span className="font-mono-meta text-[9px] uppercase tracking-widest text-[#4C6544]">ITALIAN ESPRESSO BAR</span>
-                  <InlineText value={pg.title || "Góc Espresso bên hồ sương"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="mt-0.5 block font-editorial text-lg font-semibold italic" />
+                  <InlineText value={customTitle || "Góc Espresso bên hồ sương"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="mt-0.5 block font-editorial text-lg font-semibold italic" />
                 </div>
                 <span className="rounded bg-[#9D3D26] px-2 py-1 font-mono-meta text-[10px] font-bold text-white">BÀN 07</span>
               </div>
@@ -364,7 +367,7 @@ export function renderCafeReceiptPageInner(
           <div className="flex items-end justify-between border-b border-[#3D352E] pb-2">
             <div>
               <span className="font-mono-meta text-[9px] uppercase tracking-widest text-[#E08A68]">JAPANESE KISSATEN · V60</span>
-              <InlineText value={pg.title || "Tĩnh lặng bên phễu V60"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-lg font-semibold italic text-[#FAF5EC]" />
+              <InlineText value={customTitle || "Tĩnh lặng bên phễu V60"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-lg font-semibold italic text-[#FAF5EC]" />
             </div>
             <span className="rounded-full border border-[#4A4139] bg-[#2E2924] px-2.5 py-0.5 font-mono-meta text-[9px] text-[#E08A68]">1.650M</span>
           </div>
@@ -474,7 +477,7 @@ export function renderCafeReceiptPageInner(
           <div className="space-y-3 sm:col-span-4">
             <div className="rounded-md border border-[#E4D4A7] bg-[#FFF6D6] p-3 text-[#27221E]">
               <span className="font-mono-meta text-[9px] font-bold text-[#9D3D26]">PHỐ CỔ HỘI AN</span>
-              <InlineText value={pg.title || "Bộ sưu tập thẻ quán"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="mt-0.5 block font-editorial text-base font-semibold italic" />
+              <InlineText value={customTitle || "Bộ sưu tập thẻ quán"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="mt-0.5 block font-editorial text-base font-semibold italic" />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div className="rounded-full bg-white p-1.5 shadow-xs">{renderCafePhoto(0, "mx-auto h-16 w-16", true)}</div>
@@ -518,7 +521,7 @@ export function renderCafeReceiptPageInner(
       {layout === "napkin-rainy" && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-12 items-start">
           <div className="space-y-2.5 sm:col-span-7">
-            <InlineText value={pg.title || "Chiều mưa & Khăn giấy ghi chú"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-lg font-semibold italic" />
+            <InlineText value={customTitle || "Chiều mưa & Khăn giấy ghi chú"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-lg font-semibold italic" />
             <div className="grid grid-cols-2 gap-2.5">
               {[0, 1, 2, 3].map((i) => (
                 <div key={i} className="rounded-xs bg-white p-1.5 text-[#27221E] shadow-xs" style={{ transform: `rotate(${i % 2 === 0 ? -1.2 : 1.2}deg)` }}>
@@ -546,7 +549,7 @@ export function renderCafeReceiptPageInner(
       {layout === "roastery-label" && (
         <div className="space-y-3">
           <div className="flex items-center justify-between rounded-lg border border-[#C8D9E8] bg-[#EDF4FA] px-3.5 py-2.5 text-[#1E2B3A]">
-            <InlineText value={pg.title || "Xưởng rang & Nhãn gói hạt 250g"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="font-editorial text-base font-semibold italic" />
+            <InlineText value={customTitle || "Xưởng rang & Nhãn gói hạt 250g"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="font-editorial text-base font-semibold italic" />
             <span className="font-mono-meta text-[9px] text-[#32589C]">COLD BREW 18H</span>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 items-start">
@@ -575,7 +578,7 @@ export function renderCafeReceiptPageInner(
         <div className="space-y-3">
           <div className="rounded-lg border border-[#E5D7C6] bg-white p-3 text-center text-[#27221E]">
             <span className="font-mono-meta text-[9px] uppercase tracking-widest text-[#9D3D26]">TỔNG KẾT HÀNH TRÌNH CÀ PHÊ</span>
-            <InlineText value={pg.title || "10 Hóa đơn · 10 Hương vị đáng nhớ"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-lg font-semibold italic" />
+            <InlineText value={customTitle || "10 Hóa đơn · 10 Hương vị đáng nhớ"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-lg font-semibold italic" />
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 items-start">
             <div className="grid grid-cols-2 gap-2 sm:col-span-4">

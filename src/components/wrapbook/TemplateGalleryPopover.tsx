@@ -74,6 +74,394 @@ function TemplateMiniThumb({ item }: { item: WrapbookTemplateEntry }) {
       ) : (
         /* Preserved 10 bespoke handcrafted Travel template thumbnails */
         <>
+          {engine === "family-hours" && (
+            <div className="absolute inset-0 flex overflow-hidden bg-[#FEF9F1] text-[#231924]">
+              <div className="flex w-[26%] flex-col justify-between bg-[#623C49] p-1.5 text-[#DFC296]">
+                <span className="text-[4px] font-semibold uppercase tracking-widest">05</span>
+                <span className="border border-[#DFC296]/50 px-0.5 text-[3.5px] uppercase">MMXXIV</span>
+              </div>
+              <div className="flex flex-1 flex-col justify-between p-1.5">
+                <div className="border-b border-[#DFC296] pb-0.5">
+                  <span className="block font-serif text-[6.5px] font-semibold uppercase leading-none text-[#231924]">
+                    The Hours We Keep
+                  </span>
+                </div>
+                <div className="my-1 flex-1 border border-[#DFC296] bg-[#F2EDE5] relative">
+                  <span className="absolute -bottom-1 -left-1 flex h-3 w-3 items-center justify-center rounded-full bg-[#623C49] text-[4px] text-[#DFC296]">
+                    HK
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-[4px] font-semibold uppercase text-[#7C5360]">
+                  <span>10 FOLIOS</span>
+                  <span>KEEPSAKE</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {engine === "family-heirloom" && (
+            <div className="absolute inset-0 flex flex-col justify-between bg-[#F7F4ED] p-2 text-[#34453D]">
+              <div className="flex items-center justify-between border-b border-[#D9BD8C] pb-0.5">
+                <span className="text-[4.5px] font-semibold uppercase tracking-[0.16em] text-[#34453D]">
+                  HEIRLOOM · 04
+                </span>
+                <span className="text-[4.5px] font-semibold uppercase tracking-widest text-[#9B4C4D]">
+                  VOL. 01
+                </span>
+              </div>
+              <div className="my-1 flex flex-1 flex-col justify-between border border-[#D9BD8C] bg-[#FEFCF9] p-1">
+                <span className="font-serif text-[6.5px] font-semibold uppercase leading-none text-[#34453D]">
+                  The Art of Being Together
+                </span>
+                <div className="mt-1 grid flex-1 grid-cols-12 gap-1">
+                  <div className="col-span-8 border border-[#B6C4D0] bg-[#E5F3FF]" />
+                  <div className="col-span-4 flex flex-col gap-0.5">
+                    <div className="flex-1 bg-[#E8F5DE]" />
+                    <div className="flex-1 bg-[#FFEDEC]" />
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center justify-between text-[4.5px] font-semibold uppercase tracking-wider">
+                <span className="text-[#57441D]">20 CHAPTERS</span>
+                <span className="rounded-full bg-[#9B4C4D] px-1 text-white">
+                  ARCHIVAL
+                </span>
+              </div>
+            </div>
+          )}
+
+          {engine === "family-grandma" && (
+            <div className="absolute inset-0 flex flex-col justify-between bg-[#FFE69A] p-2 text-[#49342B]">
+              <div className="flex items-center justify-between">
+                <span className="rounded-full border border-[#49342B] bg-[#FFF9ED] px-1.5 py-0.5 text-[5px] font-black uppercase">
+                  SUNDAY · 03
+                </span>
+                <span className="rounded-full border border-[#49342B] bg-[#E95B48] px-1 text-[5px] font-black text-[#FFF9ED]">
+                  HOME
+                </span>
+              </div>
+              <div className="my-1 flex flex-1 flex-col items-center justify-between rounded-md border-2 border-[#49342B] bg-[#FFFDF7] p-1 shadow-[2px_2px_0px_#49342B]">
+                <span className="font-serif text-[7px] font-black leading-none text-[#49342B]">
+                  Sunday at Grandma&apos;s
+                </span>
+                <div className="mt-1 grid w-full flex-1 grid-cols-3 gap-1">
+                  <div className="col-span-2 rounded-t-full border border-[#49342B] bg-[#B8D8B5]" />
+                  <div className="flex flex-col gap-0.5">
+                    <div className="flex-1 rounded-sm border border-[#49342B] bg-[#F4A0A7]" />
+                    <div className="flex-1 rounded-sm border border-[#49342B] bg-[#A9D4E8]" />
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center justify-between text-[5px] font-bold">
+                <span className="text-[#B53322]">20 LAYOUTS</span>
+                <span className="rounded-full border border-[#49342B] bg-[#B8D8B5] px-1 text-[#49342B]">
+                  ✿ WARM
+                </span>
+              </div>
+            </div>
+          )}
+
+          {engine === "family-besties" && (
+            <div className="absolute inset-0 flex flex-col justify-between bg-[#2855D9] p-2 text-white">
+              <div className="flex items-center justify-between">
+                <span className="border border-[#191919] bg-[#FFE44D] px-1 text-[5px] font-black uppercase text-[#191919]">
+                  BESTIES · 02
+                </span>
+                <span className="border border-[#191919] bg-[#F04452] px-1 text-[5px] font-black text-[#191919]">
+                  Y2K POP
+                </span>
+              </div>
+              <div className="my-1 flex flex-1 flex-col justify-between border-2 border-[#191919] bg-white p-1 shadow-[2px_2px_0px_#FFE44D]">
+                <div className="flex items-center justify-between">
+                  <span className="text-[7px] font-black uppercase text-[#191919]">
+                    BESTIES CLUB
+                  </span>
+                  <span className="h-2 w-2 rounded-full border border-[#191919] bg-[#B8E65C]" />
+                </div>
+                <div className="grid flex-1 grid-cols-3 gap-0.5 pt-0.5">
+                  <div className="col-span-2 border border-[#191919] bg-[#FFF1B6]" />
+                  <div className="flex flex-col gap-0.5">
+                    <div className="flex-1 border border-[#191919] bg-[#FFEDEC]" />
+                    <div className="flex-1 border border-[#191919] bg-[#D6FF87]" />
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center justify-between text-[5px] font-bold">
+                <span className="text-[#FFE44D]">10 LAYOUTS</span>
+                <span className="border border-[#191919] bg-[#B8E65C] px-1 text-[#191919]">
+                  ★ ZINE
+                </span>
+              </div>
+            </div>
+          )}
+
+          {engine === "family-world" && (
+            <div className="absolute inset-0 flex flex-col justify-between bg-[#FFF9EC] p-2 text-[#343A40]">
+              <div className="flex items-center justify-between border-b border-[#CBC6BA]/60 pb-0.5">
+                <span className="rounded-full bg-[#FFE58A] px-1.5 py-0.5 text-[5px] font-extrabold uppercase tracking-wider text-[#221B00]">
+                  OUR LITTLE WORLD · 01
+                </span>
+                <span className="h-2.5 w-2.5 rounded-full bg-[#FF9E9E]" />
+              </div>
+              <div className="my-1 grid flex-1 grid-cols-2 gap-1">
+                <div className="-rotate-2 rounded-xs border border-[#CBC6BA] bg-white p-0.5 shadow-xs">
+                  <div className="h-full w-full rounded-xs bg-[#DFF4FF]" />
+                </div>
+                <div className="rotate-2 rounded-xs border border-[#CBC6BA] bg-white p-0.5 shadow-xs">
+                  <div className="h-full w-full rounded-xs bg-[#FFEDEC]" />
+                </div>
+                <div className="rotate-1 rounded-xs border border-[#CBC6BA] bg-white p-0.5 shadow-xs">
+                  <div className="h-full w-full rounded-xs bg-[#D3FBCF]" />
+                </div>
+                <div className="-rotate-1 rounded-xs border border-[#CBC6BA] bg-white p-0.5 shadow-xs">
+                  <div className="h-full w-full rounded-xs bg-[#FFF0C4]" />
+                </div>
+              </div>
+              <div className="flex items-center justify-between text-[5px] font-bold text-[#595F65]">
+                <span>10 LAYOUTS</span>
+                <span className="text-[#343A40]">FAMILY &amp; FRIENDS</span>
+              </div>
+            </div>
+          )}
+
+          {engine === "love-cosmos" && (
+            <div className="absolute inset-0 flex flex-col justify-between bg-[#111A3A] p-2 text-[#FFF9E9]">
+              <div className="flex items-center justify-between border-b border-[#DDE6F5]/20 pb-0.5">
+                <span className="font-mono-meta text-[5.5px] uppercase tracking-widest text-[#D9CFF6]">
+                  COSMOS · 05
+                </span>
+                <span className="rounded-full bg-[#F7E77D] px-1 text-[5px] font-bold text-[#111A3A]">
+                  ✦ 40.78°N
+                </span>
+              </div>
+              <div className="my-1 grid flex-1 grid-cols-12 gap-1">
+                <div className="col-span-7 flex flex-col justify-between rounded-md border border-[#9276DC]/50 bg-[#1B2654] p-1">
+                  <div className="h-1 w-6 rounded-full bg-[#F3A5C4]/80" />
+                  <div className="text-[7px] font-bold leading-tight text-[#FFF9E9]">
+                    Universe Picked Us
+                  </div>
+                </div>
+                <div className="col-span-5 flex flex-col gap-1">
+                  <div className="flex-1 rounded-full border border-[#DDE6F5]/50 bg-[#425AE8]/40" />
+                  <div className="h-3 rounded bg-[#FFF9E9]/90" />
+                </div>
+              </div>
+              <div className="flex items-center justify-between text-[5px] text-[#DDE6F5]/80">
+                <span>10 LAYOUTS</span>
+                <span className="text-[#F7E77D]">★ CELESTIAL</span>
+              </div>
+            </div>
+          )}
+
+          {engine === "love-green" && (
+            <div className="absolute inset-0 flex flex-col justify-between bg-[#FFFDF3] p-2 text-[#21664B]">
+              <div className="flex items-center justify-between border-b border-[#21664B]/20 pb-0.5">
+                <span className="font-mono-meta text-[5.5px] uppercase tracking-widest text-[#16866B]">
+                  INTO THE GREEN · 04
+                </span>
+                <span className="rounded-full bg-[#D7EB79] px-1 text-[5px] font-bold text-[#21664B]">
+                  WILD
+                </span>
+              </div>
+              <div className="grid grid-cols-12 items-center gap-1.5">
+                <div className="col-span-5 space-y-1">
+                  <div className="h-2 w-full rounded-[1px] bg-[#21664B]" />
+                  <div className="h-1.5 w-4/5 rounded-[1px] bg-[#8FBF83]" />
+                  <div className="h-1 w-3/5 rounded-[1px] bg-[#FF996E]" />
+                </div>
+                <div className="col-span-7 rounded-[4px] border border-[#21664B]/25 bg-[#CBE9E5]/60 p-1">
+                  <div className="h-8 w-full rounded-[2px] bg-gradient-to-br from-[#21664B] via-[#16866B] to-[#D7EB79]" />
+                </div>
+              </div>
+            </div>
+          )}
+          {engine === "love-night" && (
+            <div className="absolute inset-0 flex flex-col justify-between bg-[#17152F] p-2 text-[#F7F5FF]">
+              <div className="flex items-center justify-between border-b border-[#A9E5FF]/35 pb-0.5">
+                <span className="font-mono-meta text-[5.5px] uppercase tracking-widest text-[#A9E5FF]">
+                  AFTER HOURS · 03
+                </span>
+                <span className="rounded bg-[#FF416C] px-1 text-[5px] font-bold text-[#F7F5FF]">
+                  REC
+                </span>
+              </div>
+              <div className="grid grid-cols-12 items-center gap-1.5">
+                <div className="col-span-5 space-y-1">
+                  <div className="h-2 w-full rounded-[1px] bg-[#F7F5FF]" />
+                  <div className="h-1.5 w-4/5 rounded-[1px] bg-[#FF416C]" />
+                  <div className="h-1 w-3/5 rounded-[1px] bg-[#8557F6]" />
+                </div>
+                <div className="col-span-7 rounded-[4px] border border-[#A9E5FF]/40 bg-[#1F1C3D] p-1">
+                  <div className="h-8 w-full rounded-[2px] bg-gradient-to-br from-[#8557F6] via-[#17152F] to-[#FF416C]" />
+                </div>
+              </div>
+            </div>
+          )}
+          {engine === "love-sunday" && (
+            <div
+              className="absolute inset-0 flex flex-col justify-between bg-[#F5F0DF] p-2 text-[#1D3532]"
+              style={{
+                backgroundImage:
+                  "repeating-linear-gradient(90deg, rgba(142,201,216,0.34) 0px, rgba(142,201,216,0.34) 8px, transparent 8px, transparent 16px)",
+              }}
+            >
+              <div className="flex items-center justify-between border-b border-[#1D3532]/20 pb-0.5">
+                <span className="font-mono-meta text-[5.5px] uppercase tracking-widest text-[#507D78]">
+                  LOVE ON SUNDAY · 02
+                </span>
+                <span className="h-2 w-2 rounded-full bg-[#F5D65E] ring-1 ring-[#1D3532]/40" />
+              </div>
+              <div className="grid grid-cols-12 items-center gap-1.5">
+                <div className="col-span-5 space-y-1 rounded-[2px] bg-[#F5F0DF]/95 p-1">
+                  <div className="h-2 w-full rounded-[1px] bg-[#507D78]" />
+                  <div className="h-1 w-4/5 rounded-[1px] bg-[#E98D70]" />
+                  <div className="h-1 w-3/5 rounded-[1px] bg-[#F5D65E]" />
+                </div>
+                <div className="col-span-7 rounded-[2px] border border-[#1D3532]/25 bg-white p-1 shadow-xs">
+                  <div className="h-8 w-full bg-gradient-to-br from-[#8EC9D8] via-[#F5D65E]/85 to-[#E98D70]" />
+                </div>
+              </div>
+            </div>
+          )}
+          {engine === "love-story" && (
+            <div
+              className="absolute inset-0 flex flex-col justify-between bg-[#FFF8F0] p-2 text-[#3D272E]"
+              style={{
+                backgroundImage:
+                  "radial-gradient(circle at 12% 14%, rgba(244,200,210,0.5) 0%, transparent 48%), radial-gradient(circle at 88% 86%, rgba(217,154,168,0.4) 0%, transparent 50%)",
+              }}
+            >
+              <div className="flex items-center justify-between border-b border-[#D99AA8]/45 pb-0.5">
+                <span className="font-mono-meta text-[5.5px] uppercase tracking-widest text-[#803D50]">
+                  LOVE STORY · 01
+                </span>
+                <span className="text-[7px] leading-none text-[#803D50]">♥</span>
+              </div>
+              <div className="grid grid-cols-12 items-center gap-1.5">
+                <div className="col-span-6 space-y-1">
+                  <div className="h-2 w-full rounded-[2px] bg-[#803D50]" />
+                  <div className="h-1 w-4/5 rounded-[1px] bg-[#D99AA8]" />
+                  <div className="h-1 w-3/5 rounded-[1px] bg-[#5E453C]/40" />
+                </div>
+                <div className="col-span-6 -rotate-2 rounded-[2px] border border-[#D99AA8]/60 bg-white p-1 pb-2 shadow-xs">
+                  <div className="h-7 w-full bg-gradient-to-br from-[#F4C8D2] via-[#D99AA8] to-[#803D50]/80" />
+                </div>
+              </div>
+            </div>
+          )}
+          {engine === "pet-couture" && (
+            <div className="absolute inset-0 flex flex-col justify-between border border-[#C6A875]/70 bg-[#171717] p-2 text-[#F4F0E8]">
+              <div className="flex items-center justify-between border-b border-[#A18D7A]/40 pb-0.5">
+                <span className="font-mono-meta text-[5.5px] uppercase tracking-widest text-[#C6A875]">
+                  PAW COUTURE · 05
+                </span>
+                <span className="h-1.5 w-1.5 bg-[#C6A875]" />
+              </div>
+              <div className="grid grid-cols-12 items-center gap-1.5">
+                <div className="col-span-5 space-y-1 border-l border-[#C6A875] pl-1">
+                  <div className="h-1.5 w-full bg-[#F4F0E8]" />
+                  <div className="h-1 w-4/5 bg-[#C6A875]/80" />
+                  <div className="h-1 w-3/5 bg-[#A18D7A]/60" />
+                </div>
+                <div className="col-span-7 h-11 border border-[#C6A875]/60 bg-gradient-to-br from-[#692F3B]/70 via-[#171717] to-[#C6A875]/45" />
+              </div>
+            </div>
+          )}
+          {engine === "pet-wild" && (
+            <div
+              className="absolute inset-0 flex flex-col justify-between bg-[#F3EFE3] p-2 text-[#344C3B]"
+              style={{
+                backgroundImage:
+                  "radial-gradient(circle at 15% 20%, rgba(184,188,162,0.4) 0%, transparent 52%), radial-gradient(circle at 85% 85%, rgba(217,185,165,0.4) 0%, transparent 52%)",
+              }}
+            >
+              <div className="flex items-center justify-between border-b border-[#B8BCA2] pb-0.5">
+                <span className="font-mono-meta text-[5.5px] uppercase tracking-wider text-[#344C3B]">
+                  WILD &amp; WONDER · 04
+                </span>
+                <span className="h-2 w-2 rounded-full bg-[#78866B]" />
+              </div>
+              <div className="grid grid-cols-12 items-center gap-1.5">
+                <div className="col-span-6 space-y-1">
+                  <div className="h-2 w-full rounded-[2px] bg-[#344C3B]" />
+                  <div className="h-1.5 w-4/5 rounded-[2px] bg-[#C47B60]/80" />
+                  <div className="h-1 w-3/5 rounded-[2px] bg-[#78866B]/60" />
+                </div>
+                <div className="col-span-6 h-11 rounded-t-full rounded-b-md border border-[#B8BCA2] bg-gradient-to-b from-[#78866B]/60 via-[#B8BCA2]/60 to-[#344C3B]/80" />
+              </div>
+            </div>
+          )}
+          {engine === "pet-club" && (
+            <div
+              className="absolute inset-0 flex flex-col justify-between bg-[#3155D9] p-2 text-[#252525]"
+              style={{
+                backgroundImage: "radial-gradient(rgba(255,246,232,0.28) 1px, transparent 1px)",
+                backgroundSize: "8px 8px",
+              }}
+            >
+              <div className="flex items-center justify-between">
+                <span className="rounded-full border border-[#252525] bg-[#F6D85B] px-1.5 py-0.5 font-mono-meta text-[5.5px] font-bold">
+                  PET CLUB · 03
+                </span>
+                <span className="h-2.5 w-2.5 rounded-full border border-[#252525] bg-[#EF654F]" />
+              </div>
+              <div className="grid grid-cols-12 items-center gap-1.5">
+                <div className="col-span-6 space-y-1">
+                  <div className="h-2.5 w-full rounded-[3px] border border-[#252525] bg-[#F6D85B]" />
+                  <div className="h-1.5 w-4/5 rounded-[2px] border border-[#252525] bg-[#FFF6E8]" />
+                  <div className="h-1.5 w-3/5 rounded-[2px] border border-[#252525] bg-[#A8D8BD]" />
+                </div>
+                <div className="col-span-6 h-11 rounded-t-full rounded-b-lg border-[1.5px] border-[#252525] bg-gradient-to-br from-[#F6D85B] via-[#EF654F]/60 to-[#B7A0E8]" />
+              </div>
+            </div>
+          )}
+          {engine === "pet-postcards" && (
+            <div
+              className="absolute inset-0 p-1.5"
+              style={{
+                background:
+                  "repeating-linear-gradient(-45deg, #B95D49 0 6px, #FAF4E8 6px 11px, #263B52 11px 17px, #FAF4E8 17px 22px)",
+              }}
+            >
+              <div className="flex h-full w-full flex-col justify-between bg-[#FAF4E8] p-2 text-[#263B52]">
+                <div className="flex items-center justify-between font-mono-meta text-[6.5px] uppercase text-[#B95D49]">
+                  <span>PAR AVION · 02</span>
+                  <span className="rounded-full border border-dashed border-[#B95D49] px-1 text-[5.5px]">
+                    STAMP
+                  </span>
+                </div>
+                <div className="grid grid-cols-12 items-center gap-1.5">
+                  <div className="col-span-7 h-10 border border-[#CBB89D] bg-gradient-to-br from-[#DFC9A6] via-[#B95D49]/40 to-[#263B52]/70" />
+                  <div className="col-span-5 space-y-1">
+                    <div className="h-1 w-full bg-[#263B52]/60" />
+                    <div className="h-1 w-4/5 bg-[#B95D49]/50" />
+                    <div className="h-1 w-3/5 bg-[#263B52]/30" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+          {engine === "pet-editorial" && (
+            <div className="absolute inset-0 flex flex-col justify-between bg-[#F7F5EF] p-2.5 text-[#292929]">
+              <div className="flex items-center justify-between border-b border-[#D9CFC0] pb-1 font-mono-meta text-[6.5px] uppercase tracking-widest text-[#92947B]">
+                <span>ISSUE 01</span>
+                <span>PET LIFE</span>
+              </div>
+              <div className="grid grid-cols-12 items-end gap-1.5 py-0.5">
+                <div className="col-span-3 space-y-1">
+                  <div className="h-0.5 w-full bg-[#A77C5B]/60" />
+                  <div className="h-1 w-4/5 bg-[#292929]/40" />
+                </div>
+                <div className="col-span-6 mx-auto h-12 w-full bg-[#E9E2D7] p-0.5 shadow-xs">
+                  <div className="h-full w-full bg-gradient-to-br from-[#C8B7A6] via-[#A77C5B]/60 to-[#565846]/70" />
+                </div>
+                <div className="col-span-3 space-y-1">
+                  <div className="h-0.5 w-full bg-[#92947B]/60" />
+                  <div className="h-1 w-3/4 bg-[#292929]/30" />
+                </div>
+              </div>
+            </div>
+          )}
           {engine === "editorial" && (
             <>
               <div className="flex items-center justify-between font-mono-meta text-[7px] text-[#8A726C]">

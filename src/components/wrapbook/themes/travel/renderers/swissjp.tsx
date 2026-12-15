@@ -27,6 +27,7 @@ export function renderSwissJpPageInner(
     updatePageAt,
     updatePageExtra,
   } = ctx;
+  const customTitle = pg.title && !/^(trang|page|khoảnh khắc trang)\s*\d+$/i.test(pg.title.trim()) ? pg.title : "";
 
   const layout = getSwissJpLayout(pg, pageIndex);
   const paperId = pg.extras?.swissJpPaper || "washi";
@@ -114,11 +115,13 @@ export function renderSwissJpPageInner(
             alt={photo.caption || `Plate ${slotIdx + 1}`}
             crossOrigin="anonymous"
             className={`h-full w-full object-cover ${getPhotoFocalClass(pg, photo.photoId)} transition duration-500 group-hover:scale-[1.025]`}
+            loading="lazy"
+            decoding="async"
           />
         ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-0.5 text-[#7A7772]">
+          <div className="flex flex-1 h-full w-full flex-col items-center justify-center gap-0.5 text-[#7A7772]">
             <ImagePlus className="h-3.5 w-3.5 opacity-75" />
-            <span className="font-mono-meta text-[8px] uppercase">Chọn ảnh</span>
+            <span className="font-mono-meta text-[8px] uppercase">{canEdit ? "Chọn ảnh" : "Chưa có ảnh"}</span>
           </div>
         )}
       </div>
@@ -159,11 +162,11 @@ export function renderSwissJpPageInner(
 
   if (layout === "fullbleed-hero") {
     return (
-      <div className="relative flex h-full w-full flex-col justify-between bg-[#1C1B1A] text-[#FAF8F4]">
+      <div className="relative flex flex-1 h-full w-full flex-col justify-between bg-[#1C1B1A] text-[#FAF8F4]">
         {gridOverlay}
         {renderSwissPhoto(0, "absolute inset-0 h-full w-full")}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/72 via-black/15 to-black/38" />
-        <div className={`relative z-10 flex h-full flex-col justify-between ${padCls}`}>
+        <div className={`relative z-10 flex flex-1 h-full flex-col justify-between ${padCls}`}>
           <div className="flex items-center justify-between font-mono-meta text-[9.5px] uppercase tracking-[0.18em] opacity-85">
             <InlineText value={chapterTxt} canEdit={canEdit} onCommit={(v) => updatePageExtra(pageIndex, "swissChapter", v)} />
             <span>{numStr}</span>
@@ -174,7 +177,7 @@ export function renderSwissJpPageInner(
                 {pg.location ? pg.location.toUpperCase() : "ĐÀ LẠT · 06:15 AM"}
               </span>
               <InlineText
-                value={pg.title || "Khoảng lặng trên mặt hồ lúc 06:15"}
+                value={customTitle || "Khoảng lặng trên mặt hồ lúc 06:15"}
                 canEdit={canEdit}
                 onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}
                 className="block font-editorial text-xl font-medium italic leading-snug"
@@ -195,7 +198,7 @@ export function renderSwissJpPageInner(
 
   return (
     <div
-      className={`relative flex h-full w-full flex-col justify-between gap-4 ${padCls}`}
+      className={`relative flex flex-1 h-full w-full flex-col justify-between gap-4 ${padCls}`}
       style={{ backgroundColor: bgHex, color: inkHex }}
     >
       {gridOverlay}
@@ -210,7 +213,7 @@ export function renderSwissJpPageInner(
             </div>
             <div className="col-span-8">
               <InlineText
-                value={pg.title || "Nhịp Điệu Của Không Gian Trống"}
+                value={customTitle || "Nhịp Điệu Của Không Gian Trống"}
                 canEdit={canEdit}
                 onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}
                 className="block font-editorial text-xl font-medium leading-tight"
@@ -258,7 +261,7 @@ export function renderSwissJpPageInner(
           </div>
           <div className={`grid grid-cols-12 items-end gap-3 border-t pt-3 ${ruleCls}`}>
             <div className="col-span-5">
-              <InlineText value={pg.title || "Biển mây dưới chân đồi"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-base italic" />
+              <InlineText value={customTitle || "Biển mây dưới chân đồi"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-base italic" />
             </div>
             <div className="col-span-7">
               <InlineText value={pg.story || "Sương sớm phủ kín những luống chè xanh thẫm trước bình minh."} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, story: v }))} className="block text-[11px] leading-relaxed" />
@@ -272,7 +275,7 @@ export function renderSwissJpPageInner(
           <div className="my-auto grid grid-cols-12 items-center gap-4 py-4">
             <div className="col-span-5 space-y-3">
               <div className="font-mono-meta text-3xl font-light" style={{ color: vermilion }}>{numStr}</div>
-              <InlineText value={pg.title || "Ánh Sáng Qua Ô Cửa Kính"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-xl leading-tight" />
+              <InlineText value={customTitle || "Ánh Sáng Qua Ô Cửa Kính"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-xl leading-tight" />
               <InlineText value={pg.story || "Khoảng trống xung quanh giúp ánh mắt tập trung vào đường cắt của nắng mai."} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, story: v }))} className="block text-[11px] leading-relaxed" />
             </div>
             <div className="col-span-7 space-y-1.5">
@@ -291,7 +294,7 @@ export function renderSwissJpPageInner(
         <>
           <div className="grid grid-cols-12 gap-4">
             <div className="col-span-5">
-              <InlineText value={pg.title || "Nhịp Điệu Hình Khối"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-xl leading-snug" />
+              <InlineText value={customTitle || "Nhịp Điệu Hình Khối"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-xl leading-snug" />
             </div>
             <div className="col-span-7 space-y-1.5">
               <InlineText value={pg.story || "Cấu trúc hình học sắc nét giữa ánh nắng xiên buổi sớm trên cao nguyên."} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, story: v }))} className="block text-[11px] leading-relaxed" />
@@ -330,7 +333,7 @@ export function renderSwissJpPageInner(
             </div>
           </div>
           <div className={`flex items-center justify-between border-t pt-3 ${ruleCls}`}>
-            <InlineText value={pg.title || "Khoảng thở giữa trưa và chiều muộn"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="font-editorial text-base italic" />
+            <InlineText value={customTitle || "Khoảng thở giữa trưa và chiều muộn"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="font-editorial text-base italic" />
             {hankoBox(false)}
           </div>
         </>
@@ -347,7 +350,7 @@ export function renderSwissJpPageInner(
           </div>
           <div className={`flex items-end justify-between gap-3 border-t pt-3 ${ruleCls}`}>
             <div>
-              <InlineText value={pg.title || "Sự tĩnh lặng của buổi sớm"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-lg italic" />
+              <InlineText value={customTitle || "Sự tĩnh lặng của buổi sớm"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-lg italic" />
               <InlineText value={pg.story || "Trang mực than sâu tạo nhịp nghỉ thị giác đối lập."} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, story: v }))} className="mt-0.5 block text-[11px] opacity-75" />
             </div>
             {hankoBox(false)}
@@ -392,7 +395,7 @@ export function renderSwissJpPageInner(
               <text x="50" y="56" textAnchor="middle" fontSize="20" fontFamily="serif" fill="currentColor">{hankoChar}</text>
             </svg>
             <div className="space-y-1">
-              <InlineText value={pg.title || "Vòng Tròn Của Sự Vừa Đủ"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-lg italic" />
+              <InlineText value={customTitle || "Vòng Tròn Của Sự Vừa Đủ"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-lg italic" />
               <InlineText value={pg.story || "Vòng tròn Enso tối giản tượng trưng cho vẻ đẹp tự nhiên trọn vẹn."} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, story: v }))} className="block text-[11px] leading-relaxed" />
             </div>
           </div>
@@ -421,7 +424,7 @@ export function renderSwissJpPageInner(
           </div>
           <div className={`space-y-3 border-t pt-4 ${ruleCls}`}>
             <div className="flex items-center justify-between">
-              <InlineText value={pg.title || "WanderLog Monograph 2026"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="font-editorial text-xl italic" />
+              <InlineText value={customTitle || "WanderLog Monograph 2026"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="font-editorial text-xl italic" />
               {hankoBox(false)}
             </div>
             <div className={`space-y-1 border-y py-2 font-mono-meta text-[9px] ${ruleCls}`} style={{ color: mutedHex }}>

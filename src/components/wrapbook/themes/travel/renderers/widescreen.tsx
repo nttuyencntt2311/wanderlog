@@ -27,6 +27,7 @@ export function renderWidescreenPageInner(
     updatePageAt,
     updatePageExtra,
   } = ctx;
+  const customTitle = pg.title && !/^(trang|page|khoảnh khắc trang)\s*\d+$/i.test(pg.title.trim()) ? pg.title : "";
 
   const layout = getWidescreenLayout(pg, pageIndex);
   const gradeId = pg.extras?.wideGrade || "deep";
@@ -65,7 +66,7 @@ export function renderWidescreenPageInner(
 
   return (
     <div
-      className="relative flex h-full w-full flex-col justify-between overflow-hidden text-[#F4F2EC]"
+      className="relative flex flex-1 h-full w-full flex-col justify-between overflow-hidden text-[#F4F2EC]"
       style={{ backgroundColor: grade.bg }}
     >
       {/* Full-bleed background photo */}
@@ -79,11 +80,13 @@ export function renderWidescreenPageInner(
             alt={bgPhoto.caption || "Cinematic Panorama"}
             crossOrigin="anonymous"
             className={`h-full w-full object-cover ${getPhotoFocalClass(pg, bgPhoto.photoId)}`}
+            loading="lazy"
+            decoding="async"
           />
         ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-white/50">
+          <div className="flex flex-1 h-full w-full flex-col items-center justify-center gap-1 text-white/50">
             <ImagePlus className="h-5 w-5" />
-            <span className="font-mono-meta text-[9px] uppercase">Chọn ảnh toàn cảnh Panorama</span>
+            <span className="font-mono-meta text-[9px] uppercase">{canEdit ? "Chọn ảnh" : "Chưa có ảnh"}</span>
           </div>
         )}
       </div>
@@ -180,7 +183,7 @@ export function renderWidescreenPageInner(
       )}
 
       {/* Foreground Content */}
-      <div className={`relative z-10 flex h-full flex-col justify-between gap-5 ${padCls}`}>
+      <div className={`relative z-10 flex flex-1 h-full flex-col justify-between gap-5 ${padCls}`}>
         {/* Top HUD Row */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 font-mono-meta text-[8.5px]" style={glassStyle}>
@@ -209,7 +212,7 @@ export function renderWidescreenPageInner(
           <div className="my-auto space-y-4 rounded-xl p-5" style={glassStyle}>
             <div className="space-y-1">
               <InlineText value={tagTxt} canEdit={canEdit} onCommit={(v) => updatePageExtra(pageIndex, "wideTag", v)} className="block font-mono-meta text-[8.5px] uppercase tracking-[0.16em]" style={{ color: grade.accent }} />
-              <InlineText value={pg.title || "Hành Trình Qua Ống Kính Điện Ảnh"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-xl font-semibold italic text-white" />
+              <InlineText value={customTitle || "Hành Trình Qua Ống Kính Điện Ảnh"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-xl font-semibold italic text-white" />
               <InlineText value={pg.story || "Toàn bộ khung hình toàn cảnh và thông số GPS đã được lưu trữ trọn vẹn."} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, story: v }))} className="block text-[11px] text-white/80" />
             </div>
             <div className="grid grid-cols-3 gap-2 text-center font-mono-meta">
@@ -232,7 +235,7 @@ export function renderWidescreenPageInner(
                 const photo = pid ? photoMap.get(pid) : undefined;
                 return (
                   <div key={si} onClick={(e) => openSlot(si, e)} className={`overflow-hidden rounded border border-white/20 bg-black/40 ${canEdit ? "cursor-pointer" : ""}`}>
-                    {photo ? <img src={photo.imageUrl} alt={`Scene ${si + 1}`} crossOrigin="anonymous" className={`h-14 w-full object-cover ${getPhotoFocalClass(pg, photo.photoId)}`} /> : <div className="h-14 w-full bg-white/5" />}
+                    {photo ? <img src={photo.imageUrl} alt={`Scene ${si + 1}`} crossOrigin="anonymous" className={`h-14 w-full object-cover ${getPhotoFocalClass(pg, photo.photoId)}`} loading="lazy" decoding="async" /> : <div className="h-14 w-full bg-white/5" />}
                     <div className="px-1.5 py-0.5 font-mono-meta text-[7.5px] text-white/75">SCENE 0{si + 1}</div>
                   </div>
                 );
@@ -244,7 +247,7 @@ export function renderWidescreenPageInner(
             <div className="grid grid-cols-12 items-end gap-3.5">
               <div className="col-span-7 space-y-1">
                 <InlineText value={tagTxt} canEdit={canEdit} onCommit={(v) => updatePageExtra(pageIndex, "wideTag", v)} className="block font-mono-meta text-[8px] uppercase tracking-[0.16em]" style={{ color: grade.accent }} />
-                <InlineText value={pg.title || "Đường Chân Trời Cao Nguyên"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-xl font-semibold italic leading-tight text-white drop-shadow-sm" />
+                <InlineText value={customTitle || "Đường Chân Trời Cao Nguyên"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-xl font-semibold italic leading-tight text-white drop-shadow-sm" />
                 <InlineText value={pg.story || "Khung hình rộng kết hợp lớp kính mờ hiển thị độ cao, tọa độ GPS và ánh sáng thực tế."} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, story: v }))} className="block text-[11px] leading-relaxed text-white/80" />
               </div>
               <div className="col-span-5 rounded-xl p-3 font-mono-meta text-[8.5px] space-y-1.5" style={glassStyle}>
@@ -267,7 +270,7 @@ export function renderWidescreenPageInner(
                   const photo = pid ? photoMap.get(pid) : undefined;
                   return (
                     <div key={si} onClick={(e) => openSlot(si, e)} className={`overflow-hidden rounded-lg ${canEdit ? "cursor-pointer" : ""}`} style={glassStyle}>
-                      {photo ? <img src={photo.imageUrl} alt={`Scene ${si}`} crossOrigin="anonymous" className={`h-14 w-full object-cover ${getPhotoFocalClass(pg, photo.photoId)}`} /> : <div className="flex h-14 items-center justify-center font-mono-meta text-[8px] text-white/50">SCENE 0{si}</div>}
+                      {photo ? <img src={photo.imageUrl} alt={`Scene ${si}`} crossOrigin="anonymous" className={`h-14 w-full object-cover ${getPhotoFocalClass(pg, photo.photoId)}`} loading="lazy" decoding="async" /> : <div className="flex h-14 items-center justify-center font-mono-meta text-[8px] text-white/50">SCENE 0{si}</div>}
                       <div className="flex justify-between px-2 py-0.5 font-mono-meta text-[7.5px] text-white/80">
                         <span>SCENE 0{si}</span>
                         <span style={{ color: grade.accent }}>0{si + 5}:15</span>

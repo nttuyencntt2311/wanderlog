@@ -27,6 +27,7 @@ export function renderGpsMapPageInner(
     updatePageAt,
     updatePageExtra,
   } = ctx;
+  const customTitle = pg.title && !/^(trang|page|khoảnh khắc trang)\s*\d+$/i.test(pg.title.trim()) ? pg.title : "";
 
   const layout = getGpsMapLayout(pg, pageIndex);
   const rc = pg.extras?.gpsRouteHex || getPageAccent(pg) || "#B44B32";
@@ -64,11 +65,13 @@ export function renderGpsMapPageInner(
             alt={photo.caption || `Điểm dừng ${slotIdx + 1}`}
             crossOrigin="anonymous"
             className={`h-full w-full object-cover ${getPhotoFocalClass(pg, photo.photoId)} transition duration-300 group-hover:scale-[1.03]`}
+            loading="lazy"
+            decoding="async"
           />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center gap-0.5 text-[#7A7268]">
             <ImagePlus className="h-3.5 w-3.5 opacity-75" />
-            <span className="font-mono-meta text-[8px] uppercase">Chọn ảnh</span>
+            <span className="font-mono-meta text-[8px] uppercase">{canEdit ? "Chọn ảnh" : "Chưa có ảnh"}</span>
           </div>
         )}
       </div>
@@ -97,7 +100,7 @@ export function renderGpsMapPageInner(
         <div className="flex items-end justify-between border-b border-[#4C6544]/25 pb-2">
           <div>
             <InlineText value={routeNo} canEdit={canEdit} onCommit={(v) => updatePageExtra(pageIndex, "routeNo", v)} className="block font-mono-meta text-[8.5px] uppercase tracking-[0.12em] text-[#4C6544]" />
-            <InlineText value={pg.title || "Đường đồng mức & Độ cao"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-[20px] italic font-bold" />
+            <InlineText value={customTitle || "Đường đồng mức & Độ cao"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-[20px] italic font-bold" />
           </div>
           <span className="rounded border border-[#4C6544] px-2 py-0.5 font-mono-meta text-[8.5px] font-bold text-[#4C6544]">MAX {altTxt}</span>
         </div>
@@ -146,7 +149,7 @@ export function renderGpsMapPageInner(
         <div className="flex items-end justify-between border-b border-[#355B9F]/25 pb-2">
           <div>
             <span className="block font-mono-meta text-[8.5px] uppercase tracking-[0.12em] text-[#355B9F]">FOLDED PAPER MAP · LOOP</span>
-            <InlineText value={pg.title || "Bản đồ gấp 3 nếp quanh hồ"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-[20px] italic font-bold" />
+            <InlineText value={customTitle || "Bản đồ gấp 3 nếp quanh hồ"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-[20px] italic font-bold" />
           </div>
           <span className="rounded border border-[#355B9F] px-2 py-0.5 font-mono-meta text-[8px] font-bold text-[#355B9F]">{distTxt}</span>
         </div>
@@ -196,7 +199,7 @@ export function renderGpsMapPageInner(
         <div className="flex items-end justify-between border-b border-[#9D3D26]/20 pb-2">
           <div>
             <span className="block font-mono-meta text-[8.5px] uppercase tracking-[0.12em]" style={{ color: rc }}>CITY STREET BLOCKS · CAFE ROUTE</span>
-            <InlineText value={pg.title || "Ô phố dốc & Lộ trình Quán cà phê"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-[20px] italic font-bold" />
+            <InlineText value={customTitle || "Ô phố dốc & Lộ trình Quán cà phê"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-[20px] italic font-bold" />
           </div>
           <span className="rounded border px-2 py-0.5 font-mono-meta text-[8px] font-bold" style={{ borderColor: rc, color: rc }}>{distTxt}</span>
         </div>
@@ -241,7 +244,7 @@ export function renderGpsMapPageInner(
         <div className="flex items-end justify-between border-b border-[#9D3D26]/25 pb-2">
           <div>
             <span className="block font-mono-meta text-[8.5px] uppercase tracking-[0.12em]" style={{ color: rc }}>HISTORIC COG RAILWAY · 7.0 KM</span>
-            <InlineText value={pg.title || "Tuyến đường sắt Ga Đà Lạt → Trại Mát"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-[19px] italic font-bold" />
+            <InlineText value={customTitle || "Tuyến đường sắt Ga Đà Lạt → Trại Mát"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-[19px] italic font-bold" />
           </div>
           <span className="rounded border border-[#355B9F] px-2 py-0.5 font-mono-meta text-[8px] font-bold text-[#355B9F]">18 KM/H</span>
         </div>
@@ -282,7 +285,7 @@ export function renderGpsMapPageInner(
         <div className="flex items-end justify-between border-b border-black/15 pb-2">
           <div>
             <span className="block font-mono-meta text-[8.5px] uppercase tracking-[0.12em] text-[#8F5C1E]">MOUNTAIN SWITCHBACKS · S-CURVE</span>
-            <InlineText value={pg.title || "Cung đèo 12 khúc cua nắng chiều"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-[20px] italic font-bold" />
+            <InlineText value={customTitle || "Cung đèo 12 khúc cua nắng chiều"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-[20px] italic font-bold" />
           </div>
           <span className="rounded border border-[#4C6544] px-2 py-0.5 font-mono-meta text-[8px] font-bold text-[#4C6544]">{altTxt}</span>
         </div>
@@ -324,7 +327,7 @@ export function renderGpsMapPageInner(
         <div className="flex items-end justify-between border-b border-[#9D3D26]/20 pb-2">
           <div>
             <span className="block font-mono-meta text-[8.5px] uppercase tracking-[0.12em]" style={{ color: rc }}>RIVERFRONT HERITAGE MAP</span>
-            <InlineText value={pg.title || "Bản đồ Phố cổ bên dòng sông êm"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-[20px] italic font-bold" />
+            <InlineText value={customTitle || "Bản đồ Phố cổ bên dòng sông êm"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-[20px] italic font-bold" />
           </div>
           <span className="rounded border px-2 py-0.5 font-mono-meta text-[8px] font-bold" style={{ borderColor: rc, color: rc }}>{coordsTxt}</span>
         </div>
@@ -364,7 +367,7 @@ export function renderGpsMapPageInner(
         <div className="flex items-end justify-between border-b border-[#2A4D87]/25 pb-2">
           <div>
             <span className="block font-mono-meta text-[8.5px] uppercase tracking-[0.12em] text-[#2A4D87]">COASTAL NAUTICAL CHART</span>
-            <InlineText value={pg.title || "Hải đồ Bờ biển & Mũi đá cực Đông"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-[20px] italic font-bold" />
+            <InlineText value={customTitle || "Hải đồ Bờ biển & Mũi đá cực Đông"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-[20px] italic font-bold" />
           </div>
           <span className="rounded border border-[#2A4D87] px-2 py-0.5 font-mono-meta text-[8px] font-bold text-[#2A4D87]">1:50.000</span>
         </div>
@@ -400,7 +403,7 @@ export function renderGpsMapPageInner(
         <div className="flex items-end justify-between border-b-[1.5px] border-[#1E221F] pb-2">
           <div>
             <span className="block font-mono-meta text-[8.5px] uppercase tracking-[0.12em] text-[#4C6544]">GPS TRACK LOG · 06 CHECKPOINTS</span>
-            <InlineText value={pg.title || "Sổ Nhật ký Tọa độ 6 Chặng"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-[20px] italic font-bold" />
+            <InlineText value={customTitle || "Sổ Nhật ký Tọa độ 6 Chặng"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-[20px] italic font-bold" />
           </div>
           <span className="rounded border px-2 py-0.5 font-mono-meta text-[8px] font-bold" style={{ borderColor: rc, color: rc }}>VERIFIED</span>
         </div>
@@ -451,7 +454,7 @@ export function renderGpsMapPageInner(
         <div className="flex items-end justify-between border-b border-white/15 pb-2">
           <div>
             <span className="block font-mono-meta text-[8.5px] uppercase tracking-[0.14em] text-[#E39B4B]">THE TRAVEL ATLAS · MASTER ROUTE</span>
-            <InlineText value={pg.title || "Hành trình Tổng hợp"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-[21px] italic font-bold" />
+            <InlineText value={customTitle || "Hành trình Tổng hợp"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-[21px] italic font-bold" />
           </div>
           <span className="rounded border border-[#E39B4B] px-2 py-0.5 font-mono-meta text-[8px] font-bold text-[#E39B4B]">100% DONE</span>
         </div>
@@ -496,7 +499,7 @@ export function renderGpsMapPageInner(
         <div className="flex items-end justify-between border-b border-black/15 pb-2">
           <div>
             <InlineText value={routeNo} canEdit={canEdit} onCommit={(v) => updatePageExtra(pageIndex, "routeNo", v)} className="block font-mono-meta text-[8.5px] uppercase tracking-[0.12em] text-[#4C6544]" />
-            <InlineText value={pg.title || "Bản đồ hành trình & Tọa độ ảnh"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-[21px] italic font-bold" />
+            <InlineText value={customTitle || "Bản đồ hành trình & Tọa độ ảnh"} canEdit={canEdit} onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))} className="block font-editorial text-[21px] italic font-bold" />
           </div>
           <div className="flex items-center gap-1.5 font-mono-meta text-[8px]">
             <span className="rounded-full border border-black/15 bg-white px-2 py-0.5">{distTxt}</span>

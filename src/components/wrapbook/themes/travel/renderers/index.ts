@@ -1,4 +1,4 @@
-import type { BookTemplateId } from "../../../wrapbook-catalog";
+import type { TravelTemplateId } from "../../../wrapbook-catalog";
 import type { WrapbookPageRendererFn } from "../../../shared/renderer-context";
 import { renderEditorialPageInner } from "./editorial";
 import { renderPolaroidPageInner } from "./polaroid";
@@ -11,7 +11,7 @@ import { renderPantonePageInner } from "./pantone";
 import { renderHobonichiPageInner } from "./hobonichi";
 import { renderWidescreenPageInner } from "./widescreen";
 
-export const TRAVEL_PAGE_RENDERERS: Record<BookTemplateId, WrapbookPageRendererFn> = {
+export const TRAVEL_PAGE_RENDERERS: Record<TravelTemplateId, WrapbookPageRendererFn> = {
   editorial: renderEditorialPageInner,
   polaroid: renderPolaroidPageInner,
   airmail: renderAirmailPageInner,

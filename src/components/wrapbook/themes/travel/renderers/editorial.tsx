@@ -33,6 +33,7 @@ export function renderEditorialPageInner(
     updatePageAt,
     updatePageExtra,
   } = ctx;
+  const customTitle = pg.title && !/^(trang|page|khoảnh khắc trang)\s*\d+$/i.test(pg.title.trim()) ? pg.title : "";
 
   const layout = getEditorialLayout(pg, pageIndex);
   const total = pages.length;
@@ -59,6 +60,8 @@ export function renderEditorialPageInner(
               setOpenPopover("photo");
             }}
             className={`absolute inset-0 h-full w-full object-cover ${getPhotoFocalClass(pg, photo.photoId)} cursor-pointer`}
+            loading="lazy"
+            decoding="async"
           />
         ) : (
           <button
@@ -74,7 +77,7 @@ export function renderEditorialPageInner(
           >
             <ImagePlus className="h-6 w-6" />
             <span className="font-mono-meta text-[10px] uppercase tracking-widest">
-              Chọn ảnh tràn lề
+              {canEdit ? "Chọn ảnh" : "Chưa có ảnh"}
             </span>
           </button>
         )}
@@ -102,7 +105,7 @@ export function renderEditorialPageInner(
           />
           <InlineText
             as="h2"
-            value={pg.title}
+            value={customTitle}
             placeholder="Tiêu đề trang ảnh tràn lề"
             canEdit={canEdit}
             onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}
@@ -192,7 +195,7 @@ export function renderEditorialPageInner(
           />
           <InlineText
             as="h1"
-            value={pg.title}
+            value={customTitle}
             placeholder={tripTitle}
             canEdit={canEdit}
             onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}
@@ -263,7 +266,7 @@ export function renderEditorialPageInner(
           />
           <InlineText
             as="h2"
-            value={pg.title}
+            value={customTitle}
             placeholder={`Trang ${numStr}`}
             canEdit={canEdit}
             onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}
@@ -301,7 +304,7 @@ export function renderEditorialPageInner(
           <div className={`${isSpreadHalf ? "" : "sm:col-span-5"} space-y-1.5`}>
             <InlineText
               as="h2"
-              value={pg.title}
+              value={customTitle}
               placeholder={`Trang ${numStr}`}
               canEdit={canEdit}
               onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}
@@ -356,7 +359,7 @@ export function renderEditorialPageInner(
         <div className="space-y-1">
           <InlineText
             as="h2"
-            value={pg.title}
+            value={customTitle}
             placeholder={`Trang ${numStr}`}
             canEdit={canEdit}
             onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}
@@ -394,7 +397,7 @@ export function renderEditorialPageInner(
           />
           <InlineText
             as="h2"
-            value={pg.title}
+            value={customTitle}
             placeholder={`Trang ${numStr}`}
             canEdit={canEdit}
             onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}

@@ -29,6 +29,7 @@ export function renderFilm35mmPageInner(
     updatePageAt,
     updatePageExtra,
   } = ctx;
+  const customTitle = pg.title && !/^(trang|page|khoảnh khắc trang)\s*\d+$/i.test(pg.title.trim()) ? pg.title : "";
 
   const layout = getFilm35mmLayout(pg, pageIndex);
   const stockId = getFilmStock(pg, pageIndex);
@@ -103,12 +104,14 @@ export function renderFilm35mmPageInner(
             crossOrigin="anonymous"
             className={`h-full w-full object-cover ${getPhotoFocalClass(pg, photo.photoId)} transition duration-300 group-hover:scale-[1.02]`}
             style={{ filter: imgFilter }}
+            loading="lazy"
+            decoding="async"
           />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-[#9E9388]">
             <ImagePlus className="h-4 w-4 opacity-75" />
             <span className="font-mono-meta text-[8.5px] uppercase tracking-wider">
-              Chọn ảnh 35mm
+              {canEdit ? "Chọn ảnh" : "Chưa có ảnh"}
             </span>
           </div>
         )}
@@ -158,7 +161,7 @@ export function renderFilm35mmPageInner(
             className="block font-mono-meta text-[8.5px] uppercase tracking-[0.14em] text-[#B6ABA0]"
           />
           <InlineText
-            value={pg.title || "THE ANALOG ARCHIVE"}
+            value={customTitle || "THE ANALOG ARCHIVE"}
             canEdit={canEdit}
             onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}
             className="mt-1.5 block font-editorial text-[28px] font-bold leading-tight text-[#FAF2E4]"
@@ -216,7 +219,7 @@ export function renderFilm35mmPageInner(
               <InlineText value={rollNo} canEdit={canEdit} onCommit={(v) => updatePageExtra(pageIndex, "rollNo", v)} /> · {stockMeta.code} · 36 EXP
             </div>
             <InlineText
-              value={pg.title || "CONTACT SHEET #04"}
+              value={customTitle || "CONTACT SHEET #04"}
               canEdit={canEdit}
               onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}
               className="mt-0.5 block font-editorial text-[21px] font-semibold"
@@ -303,7 +306,7 @@ export function renderFilm35mmPageInner(
               SHOT ON FILM · {stockMeta.name}
             </span>
             <InlineText
-              value={pg.title || "Nắng sớm tiệm cà phê gỗ"}
+              value={customTitle || "Nắng sớm tiệm cà phê gỗ"}
               canEdit={canEdit}
               onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}
               className="mt-0.5 block font-editorial text-[21px] font-bold text-[#211C17]"
@@ -395,7 +398,7 @@ export function renderFilm35mmPageInner(
             <div>
               <div className="font-mono-meta text-[8px] uppercase tracking-[0.14em] text-[#E37464]">SAFELIGHT ROOM · {stockMeta.code}</div>
               <InlineText
-                value={pg.title || "DEVELOPED IN THE DARKROOM"}
+                value={customTitle || "DEVELOPED IN THE DARKROOM"}
                 canEdit={canEdit}
                 onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}
                 className="block font-editorial text-[19px] font-semibold text-[#FAF0EC]"
@@ -464,7 +467,7 @@ export function renderFilm35mmPageInner(
           <div>
             <div className="font-mono-meta text-[8.5px] uppercase tracking-[0.12em] text-[#8C6C44]">LIGHTBOX TABLE · {rollNo}</div>
             <InlineText
-              value={pg.title || "LIGHT, TIME & MEMORY"}
+              value={customTitle || "LIGHT, TIME & MEMORY"}
               canEdit={canEdit}
               onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}
               className="block font-editorial text-[21px] font-semibold text-[#1C1916]"
@@ -546,7 +549,7 @@ export function renderFilm35mmPageInner(
           <div>
             <div className="font-mono-meta text-[8px] font-bold uppercase tracking-[0.12em] text-[#9E3E26]">PHOTO LAB PROCESSING TICKET · C-41</div>
             <InlineText
-              value={pg.title || "Hồ sơ tráng C-41 & Bản in 4×6"}
+              value={customTitle || "Hồ sơ tráng C-41 & Bản in 4×6"}
               canEdit={canEdit}
               onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}
               className="mt-0.5 block font-editorial text-[19px] font-bold text-[#211B16]"
@@ -604,7 +607,7 @@ export function renderFilm35mmPageInner(
           <div>
             <div className="font-mono-meta text-[8px] uppercase tracking-[0.12em] text-[#A3B89E]">WET DARKROOM BENCH · {rollNo}</div>
             <InlineText
-              value={pg.title || "Khay thuốc hiện & Lõi thép"}
+              value={customTitle || "Khay thuốc hiện & Lõi thép"}
               canEdit={canEdit}
               onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}
               className="block font-editorial text-[20px] font-semibold text-[#F2F4EE]"
@@ -661,7 +664,7 @@ export function renderFilm35mmPageInner(
           <div>
             <div className="font-mono-meta text-[8px] uppercase tracking-[0.12em] text-[#9E4722]">PORTRA 400 · GOLD 200 · FUJI 400</div>
             <InlineText
-              value={pg.title || "Đối chiếu 3 dòng Film Stock"}
+              value={customTitle || "Đối chiếu 3 dòng Film Stock"}
               canEdit={canEdit}
               onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}
               className="block font-editorial text-[21px] font-bold"
@@ -722,7 +725,7 @@ export function renderFilm35mmPageInner(
           <div>
             <div className="font-mono-meta text-[8px] uppercase tracking-[0.14em]" style={{ color: accent }}>35MM TRANSPARENCY MOUNTS · {rollNo}</div>
             <InlineText
-              value={pg.title || "Khung Slide Dương bản 35mm"}
+              value={customTitle || "Khung Slide Dương bản 35mm"}
               canEdit={canEdit}
               onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}
               className="block font-editorial text-[21px] font-semibold"
@@ -782,7 +785,7 @@ export function renderFilm35mmPageInner(
           <div>
             <div className="font-mono-meta text-[8px] uppercase tracking-[0.12em] text-[#8A5628]">FIELD EXPOSURE LOG · {rollNo}</div>
             <InlineText
-              value={pg.title || "Nhật ký Phơi sáng Thực địa"}
+              value={customTitle || "Nhật ký Phơi sáng Thực địa"}
               canEdit={canEdit}
               onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}
               className="block font-editorial text-[20px] font-bold"
@@ -851,7 +854,7 @@ export function renderFilm35mmPageInner(
           <div>
             <div className="font-mono-meta text-[8px] uppercase tracking-[0.12em] text-[#6D6256]">ARCHIVAL NEGATIVE SLEEVE · {rollNo}</div>
             <InlineText
-              value={pg.title || "Túi lưu trữ Âm bản 35mm"}
+              value={customTitle || "Túi lưu trữ Âm bản 35mm"}
               canEdit={canEdit}
               onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}
               className="block font-editorial text-[19px] font-bold"
@@ -898,7 +901,7 @@ export function renderFilm35mmPageInner(
           <div>
             <div className="font-mono-meta text-[8px] uppercase tracking-[0.14em]" style={{ color: accent }}>ARCHIVE / 35MM PANORAMIC · {rollNo}</div>
             <InlineText
-              value={pg.title || "FRAME BY FRAME"}
+              value={customTitle || "FRAME BY FRAME"}
               canEdit={canEdit}
               onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}
               className="block font-editorial text-[23px] font-semibold"

@@ -33,6 +33,7 @@ export function renderAirmailPageInner(
     updatePageAt,
     updatePageExtra,
   } = ctx;
+  const customTitle = pg.title && !/^(trang|page|khoảnh khắc trang)\s*\d+$/i.test(pg.title.trim()) ? pg.title : "";
 
   const layout = getAirmailLayout(pg, pageIndex);
   const borderId = getAirmailBorder(pg);
@@ -84,15 +85,17 @@ export function renderAirmailPageInner(
             }`}
           >
             {photo ? (
-              <img
+              <img crossOrigin="anonymous"
                 src={photo.imageUrl}
                 alt={photo.caption || `Tem ${slotIndex + 1}`}
                 className={`h-full w-full object-cover ${getPhotoFocalClass(pg, photo.photoId)}`}
+                loading="lazy"
+                decoding="async"
               />
             ) : (
               <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-[#8A726C]">
                 <ImagePlus className="h-4 w-4 opacity-70" />
-                <span className="font-mono-meta text-[9px] uppercase">Chọn ảnh tem</span>
+                <span className="font-mono-meta text-[9px] uppercase">{canEdit ? "Chọn ảnh" : "Chưa có ảnh"}</span>
               </div>
             )}
           </div>
@@ -137,15 +140,17 @@ export function renderAirmailPageInner(
           }`}
         >
           {photo ? (
-            <img
+            <img crossOrigin="anonymous"
               src={photo.imageUrl}
               alt={photo.caption || `Ảnh ${slotIndex + 1}`}
               className={`h-full w-full object-cover ${getPhotoFocalClass(pg, photo.photoId)}`}
+              loading="lazy"
+              decoding="async"
             />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-[#8A726C]">
               <ImagePlus className="h-4 w-4 opacity-70" />
-              <span className="font-mono-meta text-[9px] uppercase">Thêm ảnh</span>
+              <span className="font-mono-meta text-[9px] uppercase">{canEdit ? "Chọn ảnh" : "Chưa có ảnh"}</span>
             </div>
           )}
         </div>
@@ -261,7 +266,7 @@ export function renderAirmailPageInner(
               </div>
               <InlineText
                 as="h2"
-                value={pg.title}
+                value={customTitle}
                 canEdit={canEdit}
                 onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}
                 className="font-editorial text-lg sm:text-xl italic font-semibold leading-snug"
@@ -313,7 +318,7 @@ export function renderAirmailPageInner(
                   style={{ borderColor: accent, transform: "rotate(3deg)" }}
                 >
                   {stampPhoto ? (
-                    <img src={stampPhoto.imageUrl} alt="Tem thư" className={`h-12 w-full object-cover ${getPhotoFocalClass(pg, stampPhoto.photoId)}`} />
+                    <img crossOrigin="anonymous" src={stampPhoto.imageUrl} alt="Tem thư" className={`h-12 w-full object-cover ${getPhotoFocalClass(pg, stampPhoto.photoId)}`} loading="lazy" decoding="async" />
                   ) : (
                     <div className="flex h-12 w-full items-center justify-center bg-white/70 text-[#8A726C]">
                       <Mail className="h-4 w-4" />
@@ -431,7 +436,7 @@ export function renderAirmailPageInner(
               </span>
               <InlineText
                 as="h2"
-                value={pg.title}
+                value={customTitle}
                 canEdit={canEdit}
                 onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}
                 className="font-editorial text-base sm:text-lg italic font-semibold leading-snug"
@@ -467,7 +472,7 @@ export function renderAirmailPageInner(
             </span>
             <InlineText
               as="h2"
-              value={pg.title}
+              value={customTitle}
               canEdit={canEdit}
               onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}
               className="font-editorial text-lg italic font-semibold leading-snug"
@@ -544,7 +549,7 @@ export function renderAirmailPageInner(
               TELEGRAM
             </span>
             <InlineText
-              value={pg.title}
+              value={customTitle}
               canEdit={canEdit}
               onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}
               className="truncate font-editorial text-sm italic font-semibold"

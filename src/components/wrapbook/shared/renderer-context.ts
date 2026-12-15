@@ -10,6 +10,7 @@ export type WrapbookPopoverId =
   | "templates"
   | "layout"
   | "paper"
+  | "typography"
   | "editorial"
   | "photo"
   | "more"

@@ -27,6 +27,7 @@ export function renderHobonichiPageInner(
     updatePageAt,
     updatePageExtra,
   } = ctx;
+  const customTitle = pg.title && !/^(trang|page|khoảnh khắc trang)\s*\d+$/i.test(pg.title.trim()) ? pg.title : "";
 
   const layout = getHobonichiLayout(pg, pageIndex);
   const paperId = pg.extras?.hoboPaper || "cream";
@@ -101,11 +102,13 @@ export function renderHobonichiPageInner(
                 pg,
                 photo.photoId
               )} transition duration-300 group-hover:scale-[1.03]`}
+              loading="lazy"
+              decoding="async"
             />
           ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-[#8A726C]">
+            <div className="flex flex-1 h-full w-full flex-col items-center justify-center gap-1 text-[#8A726C]">
               <ImagePlus className="h-4 w-4 opacity-70" />
-              <span className="font-mono-meta text-[9px] uppercase tracking-wider">Chọn ảnh</span>
+              <span className="font-mono-meta text-[9px] uppercase tracking-wider">{canEdit ? "Chọn ảnh" : "Chưa có ảnh"}</span>
             </div>
           )}
         </div>
@@ -305,7 +308,7 @@ export function renderHobonichiPageInner(
             style={{ color: hc.accent }}
           />
           <InlineText
-            value={pg.title || hc.title}
+            value={customTitle || hc.title}
             canEdit={canEdit}
             onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}
             className="block font-headline text-[20px] sm:text-[23px] font-semibold italic leading-snug text-[#1B1C1A]"
@@ -330,7 +333,7 @@ export function renderHobonichiPageInner(
 
   return (
     <div
-      className={`relative flex h-full w-full flex-col justify-between gap-5 text-[#1B1C1A] ${padCls}`}
+      className={`relative flex flex-1 h-full w-full flex-col justify-between gap-5 text-[#1B1C1A] ${padCls}`}
       style={gridStyle}
     >
       {/* TRANG 01: MORNING TIMELINE */}
@@ -649,9 +652,11 @@ export function renderHobonichiPageInner(
                             pg,
                             photo.photoId
                           )}`}
+                          loading="lazy"
+                          decoding="async"
                         />
                       ) : (
-                        <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-[#8A726C]">
+                        <div className="flex flex-1 h-full w-full flex-col items-center justify-center gap-1 text-[#8A726C]">
                           <ImagePlus className="h-4 w-4 opacity-70" />
                           <span className="font-mono-meta text-[9px] uppercase">Ảnh {si + 1}</span>
                         </div>
@@ -1016,7 +1021,7 @@ export function renderHobonichiPageInner(
               className="block font-mono-meta text-[10px] uppercase tracking-widest text-[#9D3D26]"
             />
             <InlineText
-              value={pg.title || "10 Ngày Ghi Chép Trọn Vẹn"}
+              value={customTitle || "10 Ngày Ghi Chép Trọn Vẹn"}
               canEdit={canEdit}
               onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}
               className="block font-headline text-[24px] sm:text-[28px] font-semibold italic text-[#1B1C1A]"
@@ -1076,6 +1081,8 @@ export function renderHobonichiPageInner(
                           pg,
                           photo.photoId
                         )}`}
+                        loading="lazy"
+                        decoding="async"
                       />
                     ) : (
                       <div className="flex h-full items-center justify-center text-[#8A726C]">

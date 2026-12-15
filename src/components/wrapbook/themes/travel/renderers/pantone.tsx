@@ -28,6 +28,7 @@ export function renderPantonePageInner(
     updatePageAt,
     updatePageExtra,
   } = ctx;
+  const customTitle = pg.title && !/^(trang|page|khoảnh khắc trang)\s*\d+$/i.test(pg.title.trim()) ? pg.title : "";
 
   const layout = getPantoneLayout(pg, pageIndex);
   const themeId = pg.extras?.pantoneTheme || "dalat";
@@ -75,11 +76,13 @@ export function renderPantonePageInner(
             alt={photo.caption || `Color plate ${slotIdx + 1}`}
             crossOrigin="anonymous"
             className={`h-full w-full object-cover ${getPhotoFocalClass(pg, photo.photoId)} transition duration-500 group-hover:scale-[1.03]`}
+            loading="lazy"
+            decoding="async"
           />
         ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-0.5 text-[#7A756E]">
+          <div className="flex flex-1 h-full w-full flex-col items-center justify-center gap-0.5 text-[#7A756E]">
             <ImagePlus className="h-3.5 w-3.5 opacity-75" />
-            <span className="font-mono-meta text-[8px] uppercase">Chọn ảnh</span>
+            <span className="font-mono-meta text-[8px] uppercase">{canEdit ? "Chọn ảnh" : "Chưa có ảnh"}</span>
           </div>
         )}
       </div>
@@ -113,7 +116,7 @@ export function renderPantonePageInner(
           {sub}
         </div>
         <InlineText
-          value={pg.title || "Bảng Màu Cảm Hứng Chuyến Đi"}
+          value={customTitle || "Bảng Màu Cảm Hứng Chuyến Đi"}
           canEdit={canEdit}
           onCommit={(v) => updatePageAt(pageIndex, (p) => ({ ...p, title: v }))}
           className="mt-0.5 block font-editorial text-lg font-medium italic leading-tight"
@@ -134,7 +137,7 @@ export function renderPantonePageInner(
 
   return (
     <div
-      className={`relative flex h-full w-full flex-col justify-between gap-3.5 ${padCls}`}
+      className={`relative flex flex-1 h-full w-full flex-col justify-between gap-3.5 ${padCls}`}
       style={{ backgroundColor: bgHex, color: inkHex }}
     >
       {cropMarks}
