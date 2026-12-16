@@ -71,6 +71,24 @@ export const RENDERER_LOADERS: Record<BookTemplateId, RendererLoader> = {
     import("./themes/family-friends/renderers/family-hours").then(
       (m) => m.renderFamilyHoursPageInner
     ),
+
+  // Everyday Life (4)
+  "everyday-little": () =>
+    import("./themes/everyday/renderers/everyday-little").then(
+      (m) => m.renderEverydayLittlePageInner
+    ),
+  "everyday-dear": () =>
+    import("./themes/everyday/renderers/everyday-dear").then(
+      (m) => m.renderEverydayDearPageInner
+    ),
+  "everyday-morning": () =>
+    import("./themes/everyday/renderers/everyday-morning").then(
+      (m) => m.renderEverydayMorningPageInner
+    ),
+  "everyday-olddays": () =>
+    import("./themes/everyday/renderers/everyday-olddays").then(
+      (m) => m.renderEverydayOlddaysPageInner
+    ),
 };
 
 const rendererCache = new Map<BookTemplateId, WrapbookPageRendererFn>();

@@ -2,21 +2,62 @@ import type { WrapbookTemplateEntry } from "../types";
 
 /**
  * Thư viện mẫu Wrapbook cho chủ đề: Cuộc sống thường ngày
- *
- * Cách thêm mẫu mới (chỉ ~12 dòng/mẫu, tự hiện trong Studio & tự có thumbnail):
- * {
- *   id: "everyday-sample-01",
- *   mode: "blueprint",
- *   theme: "everyday",
- *   baseEngine: "polaroid", // Chọn 1 trong 10 engine: editorial | polaroid | airmail | film35mm | gpsmap | cafereceipt | swissjp | pantone | hobonichi | widescreen
- *   num: "01",
- *   shortName: "Cuộc sống thường ngày · 01",
- *   name: "Tên mẫu mới",
- *   vibe: "Mô tả ngắn phong cách mẫu",
- *   badge: "4 bố cục",
- *   accent: "#A9472F",
- *   paper: "#FAF8F5",
- *   grain: "dots",
- * }
  */
-export const EVERYDAY_TEMPLATES: WrapbookTemplateEntry[] = [];
+export const EVERYDAY_TEMPLATES: WrapbookTemplateEntry[] = [
+  {
+    id: "everyday-little",
+    mode: "custom",
+    theme: "everyday",
+    baseEngine: "everyday-little",
+    num: "01",
+    shortName: "The Little Life",
+    name: "The Little Life",
+    vibe: "Tạp chí đời thường phong cách Swiss Editorial sắc kem nắng–xanh Cobalt–vàng bơ–đỏ cà chua với 12 bố cục sáng chậm, đi làm, góc bàn, món ngon, đêm muộn & Chaos",
+    badge: "12 BỐ CỤC",
+    accent: "#2855D9",
+    paper: "#FFF9EE",
+    grain: "none",
+  },
+  {
+    id: "everyday-dear",
+    mode: "custom",
+    theme: "everyday",
+    baseEngine: "everyday-dear",
+    num: "02",
+    shortName: "Dear Everyday",
+    name: "Dear Everyday",
+    vibe: "Sổ dán Junk Journal & Scrapbook thủ công sắc giấy be–ngà–xanh xô thơm–đất nung–xanh lam với 31 bố cục giấy xé, thực vật, báo tường, băng keo, kẹp giấy, vé xe, hóa đơn & ghi chú tay",
+    badge: "31 BỐ CỤC",
+    accent: "#C77D67",
+    paper: "#E9DDC8",
+    grain: "kraft",
+  },
+  {
+    id: "everyday-morning",
+    mode: "custom",
+    theme: "everyday",
+    baseEngine: "everyday-morning",
+    num: "03",
+    shortName: "The Morning We Almost Forgot",
+    name: "The Morning We Almost Forgot",
+    vibe: "Sách ảnh tài liệu & nhật ký điền dã phim 35mm sắc giấy trắng dịu–xanh hồ sâu–đỏ gạch–vàng nắng sớm với 18 bố cục bình minh, quán cà phê, contact sheet, bản đồ đi bộ, mẫu vật & mục lục cuộn phim",
+    badge: "18 BỐ CỤC",
+    accent: "#1D3549",
+    paper: "#F7F5F0",
+    grain: "cotton",
+  },
+  {
+    id: "everyday-olddays",
+    mode: "custom",
+    theme: "everyday",
+    baseEngine: "everyday-olddays",
+    num: "04",
+    shortName: "Somewhere in the Old Days",
+    name: "Somewhere in the Old Days",
+    vibe: "Sách ảnh hoài niệm con hẻm Việt Nam 1998–2002 sắc kem cũ–xanh rêu trầm–đất nung–vàng mù tạt với 18 bố cục bản đồ hẻm, vé giữ xe, tiệm tạp hóa Cô Ba, contact sheet, bưu thiếp mưa & nhật báo khu phố",
+    badge: "18 BỐ CỤC",
+    accent: "#2F483E",
+    paper: "#F4EFE6",
+    grain: "kraft",
+  },
+];

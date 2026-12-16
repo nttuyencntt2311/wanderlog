@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, Search, Sparkles, X } from "lucide-react";
+import { Check, Layers, Repeat2, Search, Sparkles, X } from "lucide-react";
 import {
   ALL_WRAPBOOK_TEMPLATES,
   TEMPLATES_BY_THEME,
@@ -9,6 +9,15 @@ import {
   type WrapbookTemplateEntry,
   type WrapbookThemeId,
 } from "./registry";
+import {
+  WRAPBOOK_STYLES,
+  WRAPBOOK_TOPIC_PACKS,
+  RECOMMENDED_TEMPLATES_BY_THEME,
+  getTemplateStyleId,
+  getStyleMeta,
+  type WrapbookStyleId,
+  type WrapbookTopicPackId,
+} from "./style-and-topic";
 
 interface TemplateGalleryPopoverProps {
   activeTemplateId: string;
@@ -16,6 +25,8 @@ interface TemplateGalleryPopoverProps {
   templateScope: "book" | "page";
   onChangeScope: (scope: "book" | "page") => void;
   onSelectTemplate: (entry: WrapbookTemplateEntry, scope: "book" | "page") => void;
+  activeTopicPack?: WrapbookTopicPackId;
+  onSelectTopicPack?: (topicId: WrapbookTopicPackId, scope: "book" | "page") => void;
   onClose: () => void;
 }
 
@@ -74,6 +85,120 @@ function TemplateMiniThumb({ item }: { item: WrapbookTemplateEntry }) {
       ) : (
         /* Preserved 10 bespoke handcrafted Travel template thumbnails */
         <>
+          {engine === "everyday-olddays" && (
+            <div className="absolute inset-0 flex flex-col justify-between bg-[#F4EFE6] p-2 text-[#242422]">
+              <div className="flex items-center justify-between border-b border-[#2F483E]/25 pb-0.5">
+                <span className="font-mono text-[3.8px] uppercase tracking-[0.14em] text-[#C26D53]">
+                  1998–2002 · HẺM
+                </span>
+                <span className="border border-dotted border-[#2F483E]/60 bg-[#DFCEB4]/60 px-1 text-[3.4px] font-bold text-[#2F483E]">
+                  400đ
+                </span>
+              </div>
+              <div className="my-1 flex flex-1 flex-col justify-between bg-[#2F483E] p-1.5 text-[#F4EFE6]">
+                <span className="font-serif text-[5.2px] font-semibold uppercase leading-tight">
+                  Somewhere in the Old Days
+                </span>
+                <div className="flex items-end justify-between">
+                  <span className="h-2.5 w-6 bg-[#D9B25F]/80" />
+                  <span className="font-mono text-[4px] font-bold tracking-widest text-[#F26A3E]">
+                    99 05 14
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center justify-between font-mono text-[3.5px] uppercase tracking-wider text-[#2F483E]/75">
+                <span>18 PLATES</span>
+                <span className="text-[#C26D53]">OLD DAYS</span>
+              </div>
+            </div>
+          )}
+          {engine === "everyday-morning" && (
+            <div className="absolute inset-0 flex flex-col justify-between bg-[#F7F5F0] p-2 text-[#1E2022]">
+              <div className="flex items-center justify-between border-b border-[#D8D4CC] pb-0.5">
+                <span className="font-mono text-[3.8px] uppercase tracking-[0.14em] text-[#A64B3A]">
+                  ROLL 01 · 35MM
+                </span>
+                <span className="font-mono text-[3.8px] uppercase text-[#1D3549]">
+                  P. 01–18
+                </span>
+              </div>
+              <div className="my-1 grid flex-1 grid-cols-12 gap-1">
+                <div className="col-span-5 flex flex-col justify-between">
+                  <span className="font-serif text-[5.2px] italic leading-tight text-[#1D3549]">
+                    The Morning We Almost Forgot
+                  </span>
+                  <div className="space-y-0.5 border-y border-[#D8D4CC] py-0.5 font-mono text-[3.2px] text-[#6E8898]">
+                    <div>06:42 AM · 19°C</div>
+                    <div>2.4 KM LOOP</div>
+                  </div>
+                </div>
+                <div className="col-span-7 border border-[#D8D4CC] bg-[#1D3549]/85 p-0.5 flex flex-col justify-end">
+                  <div className="h-[22%] w-full bg-[#EAD28B]/45" />
+                </div>
+              </div>
+              <div className="flex items-center justify-between border-t border-[#D8D4CC] pt-0.5 font-mono text-[3.5px] uppercase tracking-wider text-[#6E8898]">
+                <span>18 PLATES</span>
+                <span className="text-[#A64B3A]">FIELD ARCHIVE</span>
+              </div>
+            </div>
+          )}
+          {engine === "everyday-dear" && (
+            <div className="absolute inset-0 flex flex-col justify-between bg-[#E9DDC8] p-2 text-[#49443D]">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[4px] uppercase tracking-[0.12em] text-[#49443D]/70">
+                  VOL. 01 · SCRAPBOOK
+                </span>
+                <span className="border border-dashed border-[#C77D67] bg-[#F4EBDD] px-1 py-0.5 text-[3.5px] font-bold uppercase text-[#C77D67]">
+                  KEEP
+                </span>
+              </div>
+              <div className="relative my-1 flex flex-1 items-center justify-center">
+                <div className="relative h-[86%] w-[84%] -rotate-2 bg-[#F4EBDD] p-1.5 shadow-sm">
+                  <div className="absolute -top-1 left-1/2 h-1.5 w-6 -translate-x-1/2 rotate-2 bg-[#B7C3A5]/80" />
+                  <div className="h-[62%] w-full bg-[#7892A5]/35" />
+                  <div className="mt-1 flex items-center justify-between">
+                    <span className="font-serif text-[5.5px] italic text-[#49443D]">Dear Everyday</span>
+                    <span className="h-2 w-2 rounded-full bg-[#D5B85C]" />
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center justify-between text-[3.8px] uppercase tracking-widest text-[#49443D]/65">
+                <span>10 LAYOUTS</span>
+                <span>ANALOG JOURNAL</span>
+              </div>
+            </div>
+          )}
+          {engine === "everyday-little" && (
+            <div className="absolute inset-0 flex flex-col justify-between bg-[#FFF9EE] p-2 text-[#252525]">
+              <div className="flex items-center justify-between border-b border-[#252525] pb-0.5">
+                <span className="text-[4.5px] font-extrabold uppercase tracking-[0.14em]">
+                  ISSUE 01 · EVERYDAY
+                </span>
+                <span className="flex h-3 w-3 items-center justify-center rounded-full bg-[#EF5948] text-[3.5px] font-extrabold text-[#252525]">
+                  01
+                </span>
+              </div>
+              <div className="my-1 flex flex-1 items-stretch gap-1.5">
+                <div className="flex w-[44%] flex-col justify-between">
+                  <span className="font-sans text-[6.5px] font-extrabold uppercase leading-none tracking-tight text-[#252525]">
+                    THE LITTLE LIFE
+                  </span>
+                  <span className="w-fit bg-[#F6D96B] px-1 py-0.5 text-[4px] font-extrabold uppercase text-[#252525]">
+                    12 LAYOUTS
+                  </span>
+                </div>
+                <div className="relative flex-1">
+                  <div className="absolute right-0 top-0 h-[82%] w-[82%] bg-[#2855D9]" />
+                  <div className="relative z-10 mt-1 mr-1 h-[82%] w-[84%] border border-[#252525] bg-[#FAF4E9]" />
+                </div>
+              </div>
+              <div className="flex items-center justify-between border-t border-[#252525]/30 pt-0.5 text-[4.2px] font-extrabold uppercase tracking-wider">
+                <span className="text-[#2855D9]">SWISS ZINE</span>
+                <span className="text-[#EF5948]">● DAILY</span>
+              </div>
+            </div>
+          )}
+
           {engine === "family-hours" && (
             <div className="absolute inset-0 flex overflow-hidden bg-[#FEF9F1] text-[#231924]">
               <div className="flex w-[26%] flex-col justify-between bg-[#623C49] p-1.5 text-[#DFC296]">
@@ -658,33 +783,83 @@ export function TemplateGalleryPopover({
   templateScope,
   onChangeScope,
   onSelectTemplate,
+  activeTopicPack = "auto",
+  onSelectTopicPack,
   onClose,
 }: TemplateGalleryPopoverProps) {
+  const [browseMode, setBrowseMode] = useState<"style" | "theme">("style");
+  const [selectedStyle, setSelectedStyle] = useState<WrapbookStyleId | "all">("all");
   const [selectedTheme, setSelectedTheme] = useState<WrapbookThemeId | "all">("all");
   const [query, setQuery] = useState("");
 
-  const visibleTemplates = useMemo(() => {
-    const base =
-      selectedTheme === "all"
-        ? ALL_WRAPBOOK_TEMPLATES
-        : TEMPLATES_BY_THEME[selectedTheme] || [];
+  const realTemplates = useMemo(
+    () => ALL_WRAPBOOK_TEMPLATES.filter((t) => !t.id.endsWith("-sample-01")),
+    []
+  );
+
+  const countByStyle = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const t of realTemplates) {
+      const sid = getTemplateStyleId(t.id);
+      map[sid] = (map[sid] || 0) + 1;
+    }
+    return map;
+  }, [realTemplates]);
+
+  const { visibleTemplates, isCrossThemeSuggested } = useMemo(() => {
+    let base: WrapbookTemplateEntry[] = realTemplates;
+    let suggested = false;
+
+    if (browseMode === "style") {
+      if (selectedStyle !== "all") {
+        base = realTemplates.filter((t) => getTemplateStyleId(t.id) === selectedStyle);
+      }
+    } else if (selectedTheme !== "all") {
+      const nativeList = (TEMPLATES_BY_THEME[selectedTheme] || []).filter(
+        (t) => !t.id.endsWith("-sample-01")
+      );
+      if (nativeList.length > 0) {
+        // Show native templates first, followed by curated cross-theme picks
+        const nativeIds = new Set(nativeList.map((t) => t.id));
+        const recIds = RECOMMENDED_TEMPLATES_BY_THEME[selectedTheme] || [];
+        const extras = recIds
+          .filter((id) => !nativeIds.has(id))
+          .map((id) => realTemplates.find((t) => t.id === id))
+          .filter((t): t is WrapbookTemplateEntry => Boolean(t));
+        base = [...nativeList, ...extras];
+      } else {
+        // Cross-theme unlock: surface best-matching templates from the 29 real templates
+        const recIds = RECOMMENDED_TEMPLATES_BY_THEME[selectedTheme] || [];
+        base = recIds
+          .map((id) => realTemplates.find((t) => t.id === id))
+          .filter((t): t is WrapbookTemplateEntry => Boolean(t));
+        if (base.length === 0) base = realTemplates;
+        suggested = true;
+      }
+    }
+
     const q = query.trim().toLowerCase();
-    if (!q) return base;
-    return base.filter(
-      (t) =>
+    if (!q) return { visibleTemplates: base, isCrossThemeSuggested: suggested };
+    const filtered = base.filter((t) => {
+      const styleMeta = getStyleMeta(getTemplateStyleId(t.id));
+      return (
         t.name.toLowerCase().includes(q) ||
         t.shortName.toLowerCase().includes(q) ||
-        t.vibe.toLowerCase().includes(q)
-    );
-  }, [selectedTheme, query]);
+        t.vibe.toLowerCase().includes(q) ||
+        styleMeta.name.toLowerCase().includes(q) ||
+        styleMeta.shortName.toLowerCase().includes(q)
+      );
+    });
+    return { visibleTemplates: filtered, isCrossThemeSuggested: suggested };
+  }, [browseMode, selectedStyle, selectedTheme, query, realTemplates]);
 
   const activeThemeMeta =
-    selectedTheme === "all"
-      ? null
-      : WRAPBOOK_THEMES.find((t) => t.id === selectedTheme) || null;
+    browseMode === "theme" && selectedTheme !== "all"
+      ? WRAPBOOK_THEMES.find((t) => t.id === selectedTheme) || null
+      : null;
 
   return (
-    <div className="mx-auto mb-2.5 w-[min(760px,95vw)] rounded-2xl border border-[#EAE2D9] bg-white/98 p-4 shadow-2xl backdrop-blur-md">
+    <div className="mx-auto mb-2.5 w-[min(780px,95vw)] rounded-2xl border border-[#EAE2D9] bg-white/98 p-4 shadow-2xl backdrop-blur-md">
       {/* Header */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -692,10 +867,10 @@ export function TemplateGalleryPopover({
             className="block font-mono-meta text-[10px] font-semibold uppercase tracking-[0.18em]"
             style={{ color: bookAccentHex }}
           >
-            Thư viện mẫu Wrapbook ({ALL_WRAPBOOK_TEMPLATES.length} mẫu · 12 chủ đề)
+            Thư viện mẫu Wrapbook ({realTemplates.length} mẫu · 7 phong cách · Dùng chéo mọi chủ đề)
           </span>
           <span className="text-[11px] text-[#6D5D53]">
-            Lọc theo chủ đề — giữ nguyên ảnh &amp; chữ của bạn khi đổi mẫu
+            Chọn phong cách bất kỳ rồi tráo chủ đề nội dung — giữ nguyên ảnh &amp; chữ đã sửa
           </span>
         </div>
 
@@ -735,93 +910,222 @@ export function TemplateGalleryPopover({
         </div>
       </div>
 
-      {/* Search + 12-Theme Filter Strip */}
+      {/* Topic Swap (Tráo Chủ Đề) Bar */}
+      {onSelectTopicPack && (
+        <div className="mb-3 rounded-xl border border-[#EAE2D9] bg-[#FAF8F5] px-2.5 py-2">
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1 font-mono-meta text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#65463B]">
+              <Repeat2 className="h-3 w-3 text-[#A9472F]" />
+              Tráo chủ đề nội dung (áp lên mọi phong cách)
+            </span>
+            <span className="text-[10px] text-[#8A726C]">
+              Đổi giọng điệu, nhãn gợi ý &amp; màu nhấn
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+            {WRAPBOOK_TOPIC_PACKS.map((tp) => {
+              const isAct = activeTopicPack === tp.id;
+              return (
+                <button
+                  key={tp.id}
+                  type="button"
+                  onClick={() => onSelectTopicPack(tp.id, templateScope)}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[10.5px] font-medium transition cursor-pointer ${
+                    isAct
+                      ? "text-white shadow-xs"
+                      : "border border-[#EAE2D9] bg-white text-[#56423D] hover:border-black/30"
+                  }`}
+                  style={isAct ? { backgroundColor: tp.color } : undefined}
+                >
+                  <span
+                    className="h-2 w-2 rounded-full shrink-0"
+                    style={{ backgroundColor: isAct ? "#FFFFFF" : tp.color }}
+                  />
+                  <span>{tp.shortName}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Search + Browse Mode Toggle (7 Phong cách vs 12 Chủ đề) */}
       <div className="mb-3 space-y-2">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#94877F]" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Tìm mẫu theo tên hoặc phong cách (VD: Polaroid, Tạp chí, Film 35mm...)"
-            className="w-full rounded-xl border border-[#EAE2D9] bg-[#FAF8F5] py-1.5 pl-8 pr-3 text-[12px] text-[#1B1C1A] placeholder:text-[#94877F] focus:border-[#A9472F] focus:bg-white focus:outline-none"
-          />
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative flex-1 min-w-[200px]">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#94877F]" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Tìm theo phong cách hoặc tên mẫu (VD: Phim 35mm, Scrapbook, Tạp chí...)"
+              className="w-full rounded-xl border border-[#EAE2D9] bg-[#FAF8F5] py-1.5 pl-8 pr-3 text-[12px] text-[#1B1C1A] placeholder:text-[#94877F] focus:border-[#A9472F] focus:bg-white focus:outline-none"
+            />
+          </div>
+          <div className="inline-flex rounded-xl border border-[#EAE2D9] bg-[#FAF8F5] p-0.5 text-[10.5px] font-medium">
+            <button
+              type="button"
+              onClick={() => setBrowseMode("style")}
+              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 transition cursor-pointer ${
+                browseMode === "style"
+                  ? "bg-white text-[#1B1C1A] shadow-xs"
+                  : "text-[#6D5D53] hover:text-[#1B1C1A]"
+              }`}
+            >
+              <Layers className="h-3 w-3" />
+              7 Phong cách
+            </button>
+            <button
+              type="button"
+              onClick={() => setBrowseMode("theme")}
+              className={`rounded-lg px-2.5 py-1 transition cursor-pointer ${
+                browseMode === "theme"
+                  ? "bg-white text-[#1B1C1A] shadow-xs"
+                  : "text-[#6D5D53] hover:text-[#1B1C1A]"
+              }`}
+            >
+              12 Chủ đề
+            </button>
+          </div>
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-          <button
-            type="button"
-            onClick={() => setSelectedTheme("all")}
-            className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-medium transition cursor-pointer ${
-              selectedTheme === "all"
-                ? "bg-[#1B1C1A] text-white"
-                : "border border-[#EAE2D9] bg-[#FAF8F5] text-[#65463B] hover:border-[#A9472F]/50"
-            }`}
-          >
-            Tất cả ({ALL_WRAPBOOK_TEMPLATES.length})
-          </button>
-          {WRAPBOOK_THEMES.map((theme) => {
-            const count = (TEMPLATES_BY_THEME[theme.id] || []).length;
-            const active = selectedTheme === theme.id;
-            return (
-              <button
-                key={theme.id}
-                type="button"
-                onClick={() => setSelectedTheme(theme.id)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium transition cursor-pointer ${
-                  active
-                    ? "bg-[#A9472F] text-white"
-                    : "border border-[#EAE2D9] bg-white text-[#65463B] hover:border-[#A9472F]/50 hover:text-[#1B1C1A]"
-                }`}
-              >
-                <span
-                  className="h-2 w-2 rounded-full shrink-0"
-                  style={{ backgroundColor: active ? "#FFFFFF" : theme.color }}
-                />
-                <span>{theme.shortName}</span>
-                <span className="font-mono-meta text-[10px] opacity-75">({count})</span>
-              </button>
-            );
-          })}
-        </div>
+        {/* Filter Strip */}
+        {browseMode === "style" ? (
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+            <button
+              type="button"
+              onClick={() => setSelectedStyle("all")}
+              className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-medium transition cursor-pointer ${
+                selectedStyle === "all"
+                  ? "bg-[#1B1C1A] text-white"
+                  : "border border-[#EAE2D9] bg-[#FAF8F5] text-[#65463B] hover:border-[#A9472F]/50"
+              }`}
+            >
+              Tất cả ({realTemplates.length})
+            </button>
+            {WRAPBOOK_STYLES.map((st) => {
+              const count = countByStyle[st.id] || 0;
+              const active = selectedStyle === st.id;
+              return (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => setSelectedStyle(st.id)}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium transition cursor-pointer ${
+                    active
+                      ? "text-white"
+                      : "border border-[#EAE2D9] bg-white text-[#65463B] hover:border-[#A9472F]/50 hover:text-[#1B1C1A]"
+                  }`}
+                  style={active ? { backgroundColor: st.color } : undefined}
+                >
+                  <span
+                    className="h-2 w-2 rounded-full shrink-0"
+                    style={{ backgroundColor: active ? "#FFFFFF" : st.color }}
+                  />
+                  <span>{st.shortName}</span>
+                  <span className="font-mono-meta text-[10px] opacity-75">({count})</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+            <button
+              type="button"
+              onClick={() => setSelectedTheme("all")}
+              className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-medium transition cursor-pointer ${
+                selectedTheme === "all"
+                  ? "bg-[#1B1C1A] text-white"
+                  : "border border-[#EAE2D9] bg-[#FAF8F5] text-[#65463B] hover:border-[#A9472F]/50"
+              }`}
+            >
+              Tất cả ({realTemplates.length})
+            </button>
+            {WRAPBOOK_THEMES.map((theme) => {
+              const nativeCount = (TEMPLATES_BY_THEME[theme.id] || []).filter(
+                (t) => !t.id.endsWith("-sample-01")
+              ).length;
+              const recCount = (RECOMMENDED_TEMPLATES_BY_THEME[theme.id] || []).length;
+              const displayCount = nativeCount > 0 ? nativeCount : recCount;
+              const active = selectedTheme === theme.id;
+              return (
+                <button
+                  key={theme.id}
+                  type="button"
+                  onClick={() => setSelectedTheme(theme.id)}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium transition cursor-pointer ${
+                    active
+                      ? "bg-[#A9472F] text-white"
+                      : "border border-[#EAE2D9] bg-white text-[#65463B] hover:border-[#A9472F]/50 hover:text-[#1B1C1A]"
+                  }`}
+                >
+                  <span
+                    className="h-2 w-2 rounded-full shrink-0"
+                    style={{ backgroundColor: active ? "#FFFFFF" : theme.color }}
+                  />
+                  <span>{theme.shortName}</span>
+                  <span className="font-mono-meta text-[10px] opacity-75">
+                    ({displayCount}{nativeCount === 0 ? " gợi ý" : ""})
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
+
+      {/* Cross-theme unlock notice */}
+      {isCrossThemeSuggested && activeThemeMeta && (
+        <div className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-[#A9472F]/20 bg-[#FAF0EB]/70 px-3 py-1.5 text-[11px] text-[#56423D]">
+          <span>
+            Đang mở khóa các phong cách hợp nhất cho chủ đề{" "}
+            <strong className="text-[#1B1C1A]">{activeThemeMeta.name}</strong> — bấm chọn mẫu sẽ tự tráo chủ đề tương ứng.
+          </span>
+        </div>
+      )}
 
       {/* Template Grid */}
       {visibleTemplates.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#EAE2D9] bg-[#FAF8F5]/70 px-6 py-8 text-center">
           <Sparkles className="h-5 w-5 text-[#A9472F]/70" />
           <p className="mt-2 text-[13px] font-semibold text-[#1B1C1A]">
-            {activeThemeMeta
-              ? `Chủ đề "${activeThemeMeta.name}" đang sẵn sàng thêm mẫu mới`
-              : "Không tìm thấy mẫu phù hợp"}
+            Không tìm thấy mẫu phù hợp
           </p>
           <p className="mt-1 max-w-md text-[11.5px] text-[#65463B]">
-            {activeThemeMeta
-              ? `Thêm cấu hình mẫu vào themes/${activeThemeMeta.id}.ts để tự hiển thị tại đây, hoặc xem các mẫu đang có ở mục Tất cả.`
-              : "Thử đổi từ khóa tìm kiếm hoặc chọn mục Tất cả."}
+            Thử đổi từ khóa tìm kiếm hoặc chuyển sang mục Tất cả.
           </p>
-          {selectedTheme !== "all" && (
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedTheme("all");
-                setQuery("");
-              }}
-              className="mt-3 rounded-full border border-[#EAE2D9] bg-white px-3.5 py-1 text-[11.5px] font-medium text-[#A9472F] hover:border-[#A9472F] cursor-pointer"
-            >
-              Xem tất cả mẫu hiện có
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedStyle("all");
+              setSelectedTheme("all");
+              setQuery("");
+            }}
+            className="mt-3 rounded-full border border-[#EAE2D9] bg-white px-3.5 py-1 text-[11.5px] font-medium text-[#A9472F] hover:border-[#A9472F] cursor-pointer"
+          >
+            Xem tất cả {realTemplates.length} mẫu
+          </button>
         </div>
       ) : (
-        <div className="grid max-h-[340px] grid-cols-2 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-4">
+        <div className="grid max-h-[320px] grid-cols-2 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-4">
           {visibleTemplates.map((item) => {
             const isAct = activeTemplateId === item.id;
+            const styleMeta = getStyleMeta(getTemplateStyleId(item.id));
             return (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => onSelectTemplate(item, templateScope)}
+                onClick={() => {
+                  onSelectTemplate(item, templateScope);
+                  if (
+                    browseMode === "theme" &&
+                    selectedTheme !== "all" &&
+                    selectedTheme !== item.theme &&
+                    onSelectTopicPack
+                  ) {
+                    onSelectTopicPack(selectedTheme, templateScope);
+                  }
+                }}
                 className={`group flex flex-col overflow-hidden rounded-xl border text-left transition cursor-pointer ${
                   isAct
                     ? "border-[#1B1C1A] bg-[#FAF8F5] ring-2 ring-[#1B1C1A]/15"
@@ -840,9 +1144,20 @@ export function TemplateGalleryPopover({
                   <p className="line-clamp-2 text-[10px] leading-snug text-[#6D5D53]">
                     {item.vibe}
                   </p>
-                  <span className="mt-1 inline-block font-mono-meta text-[9px] text-[#8A726C]">
-                    {item.badge}
-                  </span>
+                  <div className="mt-1 flex items-center justify-between gap-1">
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[8.5px] font-semibold"
+                      style={{
+                        backgroundColor: `${styleMeta.color}15`,
+                        color: styleMeta.color,
+                      }}
+                    >
+                      {styleMeta.shortName}
+                    </span>
+                    <span className="font-mono-meta text-[8.5px] text-[#8A726C]">
+                      {item.badge}
+                    </span>
+                  </div>
                 </div>
               </button>
             );

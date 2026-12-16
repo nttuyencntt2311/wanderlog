@@ -6,21 +6,29 @@ export function InlineText({
   value,
   placeholder,
   canEdit,
+  editable,
   onCommit,
+  onChange,
+  multiline = false,
   className = "",
   as = "span",
   style,
 }: {
   value: string;
   placeholder?: string;
-  canEdit: boolean;
-  onCommit: (next: string) => void;
+  canEdit?: boolean;
+  editable?: boolean;
+  onCommit?: (next: string) => void;
+  onChange?: (next: string) => void;
+  multiline?: boolean;
   className?: string;
   as?: "span" | "p" | "h1" | "h2" | "div" | "blockquote" | "figcaption";
   style?: React.CSSProperties;
 }) {
   const ref = useRef<HTMLElement | null>(null);
   const focusedRef = useRef(false);
+  const isEditable = Boolean(canEdit ?? editable);
+  const handleCommit = onCommit ?? onChange;
 
   useEffect(() => {
     if (ref.current && !focusedRef.current) {
@@ -39,7 +47,7 @@ export function InlineText({
       ref={(node: HTMLElement | null) => {
         ref.current = node;
       }}
-      contentEditable={canEdit}
+      contentEditable={isEditable}
       suppressContentEditableWarning
       onFocus={() => {
         focusedRef.current = true;
@@ -47,11 +55,13 @@ export function InlineText({
       onBlur={(e: React.FocusEvent<HTMLElement>) => {
         focusedRef.current = false;
         const text = (e.currentTarget.textContent || "").trim();
-        if (text !== value) {
-          onCommit(text);
+        if (text !== value && handleCommit) {
+          handleCommit(text);
         }
       }}
-      className={`${canEdit ? "wb-editable cursor-text" : ""} ${className}`}
+      className={`${isEditable ? "wb-editable cursor-text" : ""} ${
+        multiline ? "whitespace-pre-line" : ""
+      } ${className}`}
     >
       {value || placeholder || ""}
     </Tag>

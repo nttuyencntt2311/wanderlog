@@ -73,3 +73,9 @@ src/
 
 ### Tối ưu hiệu năng
 - **Tối ưu hiệu năng & tải trang**: Tách tải động (dynamic code-splitting) riêng lẻ cho toàn bộ 25 renderer mẫu sách (chỉ tải chunk của mẫu đang mở, có bộ nhớ đệm tránh tải lại) và gắn `loading="lazy" decoding="async"` cho toàn bộ ảnh trong studio và 25 bộ mẫu.
+
+### Cuộc sống thường ngày (4 mẫu)
+- **Mẫu 01 · The Little Life** (`everyday-little`): Tạp chí đời thường phong cách Swiss Editorial sắc kem nắng–xanh Cobalt–vàng bơ–đỏ cà chua với 12 bố cục (`ll-cover` đến `ll-not-morning`), 9 nền giấy tự chỉnh độ tương phản, bật/tắt Chi tiết & Tem trên 12/12 bố cục.
+- **Mẫu 02 · Dear Everyday** (`everyday-dear`): Sổ tay Scrapbook & Junk Journal thủ công trên nền vải lanh, giấy xé, băng keo, kẹp đồng, hóa đơn nhiệt & vé rạp phim với 31 bố cục (`de-cover` đến `de-rainy-day`, gồm 10 bố cục gốc và 21 bố cục độc lập phong cách thực vật & báo tường), 10 nền giấy và bật/tắt Băng keo & Phụ kiện trên 31/31 bố cục.
+- **Mẫu 03 · The Morning We Almost Forgot** (`everyday-morning`): Sách ảnh tài liệu & nhật ký điền dã phim 35mm sắc giấy trắng dịu–xanh hồ sâu–đỏ gạch–vàng nắng sớm với 18 bố cục (`em-horizon` đến `em-colophon`, gồm bình minh tràn trang, bảng thời tiết, diptych quán cà phê, contact sheet 12 khung Kodak Portra 400, dải phim, lát cắt mặt hồ, báo khổ rộng, bản đồ vector 2.4 km, lưới 6 mẫu vật, 5 bản in xếp chồng & mục lục cuộn phim), 8 nền giấy và bật/tắt Chi tiết điền dã & Tem phim trên 18/18 bố cục.
+- **Mẫu 04 · Somewhere in the Old Days** (`everyday-olddays`): Sách ảnh hoài niệm con hẻm Việt Nam 1998–2002 sắc kem cũ–xanh rêu trầm–đất nung–vàng mù tạt với 18 bố cục (`od-cover` đến `od-epilogue`, gồm bìa tem ngày phim, tem bưu chính 400đ, bản đồ hẻm vẽ tay, vé giữ xe 500đ, tiệm tạp hóa Cô Ba, kệ gỗ Thụy Sĩ, contact sheet 9 khung Kodak ColorPlus 200, bưu thiếp sau mưa, lưới 6 kỷ vật, nhật báo khu phố 1999 & thư tay kết tập), 8 nền giấy và bật/tắt Kỷ vật giấy & Tem ngày phim trên 18/18 bố cục.

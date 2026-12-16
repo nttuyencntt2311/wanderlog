@@ -202,6 +202,14 @@ import {
   FAMILY_HEIRLOOM_PAPERS,
   FAMILY_HOURS_LAYOUTS,
   FAMILY_HOURS_PAPERS,
+  EVERYDAY_LITTLE_LAYOUTS,
+  EVERYDAY_LITTLE_PAPERS,
+  EVERYDAY_DEAR_LAYOUTS,
+  EVERYDAY_DEAR_PAPERS,
+  EVERYDAY_MORNING_LAYOUTS,
+  EVERYDAY_MORNING_PAPERS,
+  EVERYDAY_OLDDAYS_LAYOUTS,
+  EVERYDAY_OLDDAYS_PAPERS,
   WRAPBOOK_FONT_PRESETS,
   WRAPBOOK_TITLE_STYLES,
   WRAPBOOK_SPACING_PRESETS,
@@ -245,6 +253,10 @@ import {
   getFamilyGrandmaLayout,
   getFamilyHeirloomLayout,
   getFamilyHoursLayout,
+  getEverydayLittleLayout,
+  getEverydayDearLayout,
+  getEverydayMorningLayout,
+  getEverydayOlddaysLayout,
   getPageFontPreset,
   getPageTitleStyle,
   getPageSpacingPreset,
@@ -267,6 +279,7 @@ import {
   getPhotoFocalClass,
 } from "./wrapbook/wrapbook-catalog";
 import { TemplateGalleryPopover } from "./wrapbook/TemplateGalleryPopover";
+import { getTopicPackMeta, type WrapbookTopicPackId } from "./wrapbook/style-and-topic";
 import type { WrapbookTemplateEntry } from "./wrapbook/registry";
 import { exportElementToPng } from "@/lib/wrapbook-export";
 import { InlineText } from "./wrapbook/shared/InlineText";
@@ -620,9 +633,13 @@ export function WrapbookStudioView({
     const isFamilyGrandma = tpl === "family-grandma";
     const isFamilyHeirloom = tpl === "family-heirloom";
     const isFamilyHours = tpl === "family-hours";
-    const defaultPaper = override?.paper || (isFamilyHours ? "#FEF9F1" : isFamilyHeirloom ? "#F7F4ED" : isFamilyGrandma ? "#FFE69A" : isFamilyBesties ? "#2855D9" : isFamilyWorld ? "#FFF9EC" : isLoveCosmos ? "#111A3A" : isLoveGreen ? "#FFFDF3" : isLoveNight ? "#17152F" : isLoveSunday ? "#F5F0DF" : isLoveStory ? "#FFF8F0" : isPetCouture ? "#171717" : isPetWild ? "#F3EFE3" : isPetClub ? "#FFF6E8" : isPetPost ? "#F1E7D3" : isPet ? "#F7F5EF" : isWide ? "#101C27" : isHobo ? "#FFFDF5" : isPantone ? "#FAF8F5" : isSwiss ? "#FAF8F4" : isCafe ? "#FAF6EE" : isGps ? "#F7F4EC" : isFilm ? "#171614" : isAir ? "#FFF6D6" : isPol ? "#FFF9FA" : "#FFFFFF");
-    const defaultAccent = override?.accent || (isFamilyHours ? "#623C49" : isFamilyHeirloom ? "#34453D" : isFamilyGrandma ? "#E95B48" : isFamilyBesties ? "#2855D9" : isFamilyWorld ? "#FF9E9E" : isLoveCosmos ? "#425AE8" : isLoveGreen ? "#21664B" : isLoveNight ? "#FF416C" : isLoveSunday ? "#507D78" : isLoveStory ? "#803D50" : isPetCouture ? "#C6A875" : isPetWild ? "#344C3B" : isPetClub ? "#3155D9" : isPetPost ? "#B95D49" : isPet ? "#A77C5B" : isWide ? "#E5B98A" : isHobo ? "#C77B72" : isPantone ? "#9D3D26" : isSwiss ? "#B53B27" : isCafe ? "#9D3D26" : isGps ? "#B44B32" : isFilm ? "#D79647" : isAir ? "#9D3D26" : isPol ? "#B34D34" : "#9D3D26");
-    const defaultGrain: PaperGrainId = override?.grain || (isFamilyHours ? "cotton" : isFamilyHeirloom ? "cotton" : isFamilyGrandma ? "none" : isFamilyBesties ? "none" : isFamilyWorld ? "dots" : isLoveCosmos ? "none" : isLoveGreen ? "cotton" : isLoveNight ? "none" : isLoveSunday ? "cotton" : isLoveStory ? "cotton" : isPetCouture ? "none" : isPetWild ? "cotton" : isPetClub ? "dots" : isPetPost ? "kraft" : isPet ? "cotton" : isWide ? "film" : isHobo ? "grid" : isPantone ? "cotton" : isSwiss ? "cotton" : isCafe ? "cotton" : isGps ? "grid" : isFilm ? "film" : isPol ? "dots" : "cotton");
+    const isEverydayLittle = tpl === "everyday-little";
+    const isEverydayDear = tpl === "everyday-dear";
+    const isEverydayMorning = tpl === "everyday-morning";
+    const isEverydayOlddays = tpl === "everyday-olddays";
+    const defaultPaper = override?.paper || (isEverydayOlddays ? "#F4EFE6" : isEverydayMorning ? "#F7F5F0" : isEverydayDear ? "#E9DDC8" : isEverydayLittle ? "#FFF9EE" : isFamilyHours ? "#FEF9F1" : isFamilyHeirloom ? "#F7F4ED" : isFamilyGrandma ? "#FFE69A" : isFamilyBesties ? "#2855D9" : isFamilyWorld ? "#FFF9EC" : isLoveCosmos ? "#111A3A" : isLoveGreen ? "#FFFDF3" : isLoveNight ? "#17152F" : isLoveSunday ? "#F5F0DF" : isLoveStory ? "#FFF8F0" : isPetCouture ? "#171717" : isPetWild ? "#F3EFE3" : isPetClub ? "#FFF6E8" : isPetPost ? "#F1E7D3" : isPet ? "#F7F5EF" : isWide ? "#101C27" : isHobo ? "#FFFDF5" : isPantone ? "#FAF8F5" : isSwiss ? "#FAF8F4" : isCafe ? "#FAF6EE" : isGps ? "#F7F4EC" : isFilm ? "#171614" : isAir ? "#FFF6D6" : isPol ? "#FFF9FA" : "#FFFFFF");
+    const defaultAccent = override?.accent || (isEverydayOlddays ? "#2F483E" : isEverydayMorning ? "#1D3549" : isEverydayDear ? "#C77D67" : isEverydayLittle ? "#2855D9" : isFamilyHours ? "#623C49" : isFamilyHeirloom ? "#34453D" : isFamilyGrandma ? "#E95B48" : isFamilyBesties ? "#2855D9" : isFamilyWorld ? "#FF9E9E" : isLoveCosmos ? "#425AE8" : isLoveGreen ? "#21664B" : isLoveNight ? "#FF416C" : isLoveSunday ? "#507D78" : isLoveStory ? "#803D50" : isPetCouture ? "#C6A875" : isPetWild ? "#344C3B" : isPetClub ? "#3155D9" : isPetPost ? "#B95D49" : isPet ? "#A77C5B" : isWide ? "#E5B98A" : isHobo ? "#C77B72" : isPantone ? "#9D3D26" : isSwiss ? "#B53B27" : isCafe ? "#9D3D26" : isGps ? "#B44B32" : isFilm ? "#D79647" : isAir ? "#9D3D26" : isPol ? "#B34D34" : "#9D3D26");
+    const defaultGrain: PaperGrainId = override?.grain || (isEverydayOlddays ? "kraft" : isEverydayMorning ? "cotton" : isEverydayDear ? "kraft" : isEverydayLittle ? "none" : isFamilyHours ? "cotton" : isFamilyHeirloom ? "cotton" : isFamilyGrandma ? "none" : isFamilyBesties ? "none" : isFamilyWorld ? "dots" : isLoveCosmos ? "none" : isLoveGreen ? "cotton" : isLoveNight ? "none" : isLoveSunday ? "cotton" : isLoveStory ? "cotton" : isPetCouture ? "none" : isPetWild ? "cotton" : isPetClub ? "dots" : isPetPost ? "kraft" : isPet ? "cotton" : isWide ? "film" : isHobo ? "grid" : isPantone ? "cotton" : isSwiss ? "cotton" : isCafe ? "cotton" : isGps ? "grid" : isFilm ? "film" : isPol ? "dots" : "cotton");
     const polLayouts: PolaroidLayoutId[] = [
       "collage-hero",
       "collage-duet",
@@ -732,6 +749,18 @@ export function WrapbookStudioView({
           fkLayout: pg.extras?.fkLayout || FAMILY_HOURS_LAYOUTS[idx % FAMILY_HOURS_LAYOUTS.length].id,
           fkPaper: pg.extras?.fkPaper || "auto",
           fkShowRibbon: pg.extras?.fkShowRibbon ?? "true",
+          llLayout: pg.extras?.llLayout || EVERYDAY_LITTLE_LAYOUTS[idx % EVERYDAY_LITTLE_LAYOUTS.length].id,
+          llPaper: pg.extras?.llPaper || "auto",
+          llShowDetails: pg.extras?.llShowDetails ?? "true",
+          deLayout: pg.extras?.deLayout || EVERYDAY_DEAR_LAYOUTS[idx % EVERYDAY_DEAR_LAYOUTS.length].id,
+          dePaper: pg.extras?.dePaper || "auto",
+          deShowEphemera: pg.extras?.deShowEphemera ?? "true",
+          emLayout: pg.extras?.emLayout || EVERYDAY_MORNING_LAYOUTS[idx % EVERYDAY_MORNING_LAYOUTS.length].id,
+          emPaper: pg.extras?.emPaper || "auto",
+          emShowDetails: pg.extras?.emShowDetails ?? "true",
+          odLayout: pg.extras?.odLayout || EVERYDAY_OLDDAYS_LAYOUTS[idx % EVERYDAY_OLDDAYS_LAYOUTS.length].id,
+          odPaper: pg.extras?.odPaper || "auto",
+          odShowDetails: pg.extras?.odShowDetails ?? "true",
           ppPaper: pg.extras?.ppPaper || "aged",
           wideGrade: pg.extras?.wideGrade || "deep",
           wideShowReticle: pg.extras?.wideShowReticle ?? "true",
@@ -874,6 +903,10 @@ export function WrapbookStudioView({
     const fgIds = FAMILY_GRANDMA_LAYOUTS.map((l) => l.id);
     const fhIds = FAMILY_HEIRLOOM_LAYOUTS.map((l) => l.id);
     const fkIds = FAMILY_HOURS_LAYOUTS.map((l) => l.id);
+    const llIds = EVERYDAY_LITTLE_LAYOUTS.map((l) => l.id);
+    const deIds = EVERYDAY_DEAR_LAYOUTS.map((l) => l.id);
+    const emIds = EVERYDAY_MORNING_LAYOUTS.map((l) => l.id);
+    const odIds = EVERYDAY_OLDDAYS_LAYOUTS.map((l) => l.id);
     const nextWide =
       wideIds[(Math.max(0, wideIds.indexOf(getWidescreenLayout(cur, activeIndex))) + 1) % wideIds.length];
     const nextPet =
@@ -906,6 +939,14 @@ export function WrapbookStudioView({
       fhIds[(Math.max(0, fhIds.indexOf(getFamilyHeirloomLayout(cur, activeIndex))) + 1) % fhIds.length];
     const nextFk =
       fkIds[(Math.max(0, fkIds.indexOf(getFamilyHoursLayout(cur, activeIndex))) + 1) % fkIds.length];
+    const nextEverydayLittle =
+      llIds[(Math.max(0, llIds.indexOf(getEverydayLittleLayout(cur, activeIndex))) + 1) % llIds.length];
+    const nextEverydayDear =
+      deIds[(Math.max(0, deIds.indexOf(getEverydayDearLayout(cur, activeIndex))) + 1) % deIds.length];
+    const nextEverydayMorning =
+      emIds[(Math.max(0, emIds.indexOf(getEverydayMorningLayout(cur, activeIndex))) + 1) % emIds.length];
+    const nextEverydayOlddays =
+      odIds[(Math.max(0, odIds.indexOf(getEverydayOlddaysLayout(cur, activeIndex))) + 1) % odIds.length];
 
     // Strict format lock: inherit current template, paper, accent, grain, sunlight, washi, frame, airmail & 35mm settings!
     newPg.paperBg = getPagePaper(cur);
@@ -979,6 +1020,19 @@ export function WrapbookStudioView({
       fkLayout: nextFk,
       fkPaper: cur.extras?.fkPaper || "auto",
       fkShowRibbon: cur.extras?.fkShowRibbon ?? "true",
+      llLayout: nextEverydayLittle,
+      llPaper: cur.extras?.llPaper || "auto",
+      llShowDetails: cur.extras?.llShowDetails ?? "true",
+      deLayout: nextEverydayDear,
+      dePaper: cur.extras?.dePaper || "auto",
+      deShowEphemera: cur.extras?.deShowEphemera ?? "true",
+      emLayout: nextEverydayMorning,
+      emPaper: cur.extras?.emPaper || "auto",
+      emShowDetails: cur.extras?.emShowDetails ?? "true",
+      odLayout: nextEverydayOlddays,
+      odPaper: cur.extras?.odPaper || "auto",
+      odShowDetails: cur.extras?.odShowDetails ?? "true",
+      topicPack: cur.extras?.topicPack || "auto",
       wbFont: cur.extras?.wbFont || "default",
       wbTitleStyle: cur.extras?.wbTitleStyle || "default",
       wbSpacing: cur.extras?.wbSpacing || "default",
@@ -1496,7 +1550,7 @@ export function WrapbookStudioView({
             </div>
           );
         })()}
-        {(tpl.startsWith("pet-") || tpl.startsWith("love-") || tpl.startsWith("family-")) &&
+        {(tpl.startsWith("pet-") || tpl.startsWith("love-") || tpl.startsWith("family-") || tpl.startsWith("everyday-")) &&
           (pg.extras?.showGps === "true" ||
             pg.extras?.showWeather === "true" ||
             pg.extras?.showMusic === "true") && (
@@ -1693,6 +1747,43 @@ export function WrapbookStudioView({
   const activeFamilyHoursLayout = activePage ? getFamilyHoursLayout(activePage, activeIndex) : "fk-cover";
   const activeFamilyHoursPaper = activePage?.extras?.fkPaper || "auto";
   const activeFamilyHoursRibbon = activePage?.extras?.fkShowRibbon !== "false";
+  const activeEverydayLittleLayout = activePage ? getEverydayLittleLayout(activePage, activeIndex) : "ll-cover";
+  const activeEverydayLittlePaper = activePage?.extras?.llPaper || "auto";
+  const activeEverydayLittleDetails = activePage?.extras?.llShowDetails !== "false";
+  const activeEverydayDearLayout = activePage ? getEverydayDearLayout(activePage, activeIndex) : "de-cover";
+  const activeEverydayDearPaper = activePage?.extras?.dePaper || "auto";
+  const activeEverydayDearEphemera = activePage?.extras?.deShowEphemera !== "false";
+  const activeEverydayMorningLayout = activePage ? getEverydayMorningLayout(activePage, activeIndex) : "em-horizon";
+  const activeEverydayMorningPaper = activePage?.extras?.emPaper || "auto";
+  const activeEverydayMorningDetails = activePage?.extras?.emShowDetails !== "false";
+  const activeEverydayOlddaysLayout = activePage ? getEverydayOlddaysLayout(activePage, activeIndex) : "od-cover";
+  const activeEverydayOlddaysPaper = activePage?.extras?.odPaper || "auto";
+  const activeEverydayOlddaysDetails = activePage?.extras?.odShowDetails !== "false";
+  const activeTopicPack = ((activePage?.extras?.topicPack as WrapbookTopicPackId) || "auto");
+  const activeTopicMeta = getTopicPackMeta(activeTopicPack);
+
+  const applyTopicPack = (
+    topicId: WrapbookTopicPackId,
+    scope: "book" | "page" = templateScope
+  ) => {
+    const pack = getTopicPackMeta(topicId);
+    onChangePages(
+      pages.map((pg, idx) => {
+        if (scope === "page" && idx !== activeIndex) return pg;
+        const tpl = getPageTemplate(pg);
+        const tplMeta = getTemplateMeta(tpl);
+        const nextAccent = topicId === "auto" ? tplMeta.accent : pack.accent || tplMeta.accent;
+        return {
+          ...pg,
+          extras: {
+            ...(pg.extras || {}),
+            topicPack: topicId,
+            accentHex: nextAccent,
+          },
+        };
+      })
+    );
+  };
   const activeFontPreset = getPageFontPreset(activePage);
   const activeTitleStyle = getPageTitleStyle(activePage);
   const activeSpacingPreset = getPageSpacingPreset(activePage);
@@ -1937,6 +2028,14 @@ export function WrapbookStudioView({
                   style={{ backgroundColor: activeTemplateMeta.accent }}
                 />
                 <span>{activeTemplateMeta.shortName}</span>
+                {activeTopicPack !== "auto" && (
+                  <span
+                    className="rounded-full px-1.5 py-0.5 text-[9px] font-semibold text-white"
+                    style={{ backgroundColor: activeTopicMeta.color }}
+                  >
+                    {activeTopicMeta.shortName}
+                  </span>
+                )}
                 <ChevronDown
                   className={`h-3.5 w-3.5 opacity-70 transition-transform ${
                     openPopover === "templates" ? "rotate-180" : ""
@@ -2374,6 +2473,8 @@ export function WrapbookStudioView({
             bookAccentHex={bookAccentHex}
             templateScope={templateScope}
             onChangeScope={setTemplateScope}
+            activeTopicPack={activeTopicPack}
+            onSelectTopicPack={applyTopicPack}
             onSelectTemplate={(entry: WrapbookTemplateEntry, scope) => {
               switchBookTemplate(
                 entry.baseEngine,
@@ -2407,7 +2508,111 @@ export function WrapbookStudioView({
               </button>
             </div>
 
-            {activeTemplate === "family-hours" ? (
+            {activeTemplate === "everyday-olddays" ? (
+              <div className="grid max-h-[52vh] grid-cols-2 gap-1.5 overflow-y-auto pr-1">
+                {EVERYDAY_OLDDAYS_LAYOUTS.map((l) => {
+                  const isAct = activeEverydayOlddaysLayout === l.id;
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => updatePageExtra(activeIndex, "odLayout", l.id)}
+                      className={`flex flex-col gap-0.5 rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                        isAct
+                          ? "border-[#2F483E] bg-[#2F483E] text-[#F4EFE6]"
+                          : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A] hover:border-black/25"
+                      }`}
+                    >
+                      <span className="text-[11px] font-bold">{l.name}</span>
+                      <span
+                        className={`text-[9.5px] leading-snug ${
+                          isAct ? "text-[#F4EFE6]/80" : "text-[#6D635B]"
+                        }`}
+                      >
+                        {l.desc}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : activeTemplate === "everyday-morning" ? (
+              <div className="grid max-h-[52vh] grid-cols-2 gap-1.5 overflow-y-auto pr-1">
+                {EVERYDAY_MORNING_LAYOUTS.map((l) => {
+                  const isAct = activeEverydayMorningLayout === l.id;
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => updatePageExtra(activeIndex, "emLayout", l.id)}
+                      className={`flex flex-col gap-0.5 rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                        isAct
+                          ? "border-[#1D3549] bg-[#1D3549] text-[#F7F5F0]"
+                          : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A] hover:border-black/25"
+                      }`}
+                    >
+                      <span className="text-[11px] font-bold">{l.name}</span>
+                      <span
+                        className={`text-[9.5px] leading-snug ${
+                          isAct ? "text-[#F7F5F0]/80" : "text-[#6D635B]"
+                        }`}
+                      >
+                        {l.desc}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : activeTemplate === "everyday-dear" ? (
+              <div className="grid max-h-[52vh] grid-cols-2 gap-1.5 overflow-y-auto pr-1">
+                {EVERYDAY_DEAR_LAYOUTS.map((l) => {
+                  const isAct = activeEverydayDearLayout === l.id;
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => updatePageExtra(activeIndex, "deLayout", l.id)}
+                      className={`flex flex-col gap-0.5 rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                        isAct
+                          ? "border-[#C77D67] bg-[#C77D67] text-[#F4EBDD]"
+                          : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A] hover:border-black/25"
+                      }`}
+                    >
+                      <span className="text-[11px] font-bold">{l.name}</span>
+                      <span
+                        className={`text-[9.5px] leading-snug ${
+                          isAct ? "text-[#F4EBDD]/85" : "text-[#6D635B]"
+                        }`}
+                      >
+                        {l.desc}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : activeTemplate === "everyday-little" ? (
+              <div className="grid max-h-[52vh] grid-cols-2 gap-1.5 overflow-y-auto pr-1">
+                {EVERYDAY_LITTLE_LAYOUTS.map((l) => {
+                  const isAct = activeEverydayLittleLayout === l.id;
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => updatePageExtra(activeIndex, "llLayout", l.id)}
+                      className={`flex flex-col gap-0.5 rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                        isAct
+                          ? "border-[#2855D9] bg-[#2855D9] text-[#FFF9EE]"
+                          : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A] hover:border-black/25"
+                      }`}
+                    >
+                      <div className="text-[11px] font-bold leading-tight">{l.name}</div>
+                      <div className={`text-[9.5px] leading-snug ${isAct ? "text-[#F6D96B]" : "text-[#6D635B]"}`}>
+                        {l.desc}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : activeTemplate === "family-hours" ? (
               <div className="grid max-h-[52vh] grid-cols-2 gap-1.5 overflow-y-auto pr-1">
                 {FAMILY_HOURS_LAYOUTS.map((l) => {
                   const isAct = activeFamilyHoursLayout === l.id;
@@ -3277,6 +3482,244 @@ export function WrapbookStudioView({
             </div>
 
             <div className="space-y-3.5">
+              {activeTemplate === "everyday-olddays" && (
+                <div className="space-y-3">
+                  <div>
+                    <div className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C]">
+                      Giấy Hoài Niệm · Somewhere in the Old Days
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                      {EVERYDAY_OLDDAYS_PAPERS.map((p) => {
+                        const isAct = activeEverydayOlddaysPaper === p.id;
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => updatePageExtra(activeIndex, "odPaper", p.id)}
+                            className={`flex items-center gap-1.5 rounded-xl border px-2 py-1.5 text-left transition cursor-pointer ${
+                              isAct
+                                ? "border-[#2F483E] bg-[#2F483E] text-[#F4EFE6]"
+                                : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A]"
+                            }`}
+                          >
+                            <span
+                              className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
+                              style={{ backgroundColor: p.bg }}
+                            />
+                            <span className="truncate text-[10px] font-semibold">{p.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl border border-black/10 bg-[#FAF8F5] px-3 py-2">
+                    <div>
+                      <div className="text-[11px] font-bold text-[#1B1C1A]">
+                        Kỷ vật giấy &amp; Tem ngày phim
+                      </div>
+                      <div className="text-[9.5px] text-[#6D635B]">
+                        Tem 400đ, vé giữ xe, hóa đơn tạp hóa, cassette &amp; dấu lưu trữ
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updatePageExtra(
+                          activeIndex,
+                          "odShowDetails",
+                          activeEverydayOlddaysDetails ? "false" : "true"
+                        )
+                      }
+                      className={`rounded-full px-2.5 py-1 font-mono-meta text-[9px] uppercase tracking-wider transition cursor-pointer ${
+                        activeEverydayOlddaysDetails
+                          ? "bg-[#2F483E] text-[#F4EFE6]"
+                          : "bg-black/10 text-[#49443D]"
+                      }`}
+                    >
+                      {activeEverydayOlddaysDetails ? "BẬT" : "TẮT"}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {activeTemplate === "everyday-morning" && (
+                <div className="space-y-3">
+                  <div>
+                    <div className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C]">
+                      Giấy Sách Ảnh · The Morning We Almost Forgot
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                      {EVERYDAY_MORNING_PAPERS.map((p) => {
+                        const isAct = activeEverydayMorningPaper === p.id;
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => updatePageExtra(activeIndex, "emPaper", p.id)}
+                            className={`flex items-center gap-1.5 rounded-xl border px-2 py-1.5 text-left transition cursor-pointer ${
+                              isAct
+                                ? "border-[#1D3549] bg-[#1D3549] text-[#F7F5F0]"
+                                : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A]"
+                            }`}
+                          >
+                            <span
+                              className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
+                              style={{ backgroundColor: p.bg }}
+                            />
+                            <span className="truncate text-[10px] font-semibold">{p.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl border border-black/10 bg-[#FAF8F5] px-3 py-2">
+                    <div>
+                      <div className="text-[11px] font-bold text-[#1B1C1A]">
+                        Chi tiết điền dã &amp; Tem phim
+                      </div>
+                      <div className="text-[9.5px] text-[#6D635B]">
+                        Tọa độ, thông số phim 35mm, hóa đơn, kẹp giấy &amp; con dấu
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updatePageExtra(
+                          activeIndex,
+                          "emShowDetails",
+                          activeEverydayMorningDetails ? "false" : "true"
+                        )
+                      }
+                      className={`rounded-full px-2.5 py-1 font-mono-meta text-[9px] uppercase tracking-wider transition cursor-pointer ${
+                        activeEverydayMorningDetails
+                          ? "bg-[#1D3549] text-[#F7F5F0]"
+                          : "bg-black/10 text-[#49443D]"
+                      }`}
+                    >
+                      {activeEverydayMorningDetails ? "BẬT" : "TẮT"}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {activeTemplate === "everyday-dear" && (
+                <div className="space-y-3">
+                  <div>
+                    <div className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C]">
+                      Giấy Scrapbook · Dear Everyday
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                      {EVERYDAY_DEAR_PAPERS.map((p) => {
+                        const isAct = activeEverydayDearPaper === p.id;
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => updatePageExtra(activeIndex, "dePaper", p.id)}
+                            className={`flex items-center gap-1.5 rounded-xl border px-2 py-1.5 text-left transition cursor-pointer ${
+                              isAct
+                                ? "border-[#C77D67] bg-[#C77D67] text-[#F4EBDD]"
+                                : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A]"
+                            }`}
+                          >
+                            <span
+                              className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
+                              style={{ backgroundColor: p.bg }}
+                            />
+                            <span className="truncate text-[10px] font-semibold">{p.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl border border-black/10 bg-[#FAF8F5] px-3 py-2">
+                    <div>
+                      <div className="text-[11px] font-bold text-[#1B1C1A]">
+                        Băng keo &amp; Phụ kiện
+                      </div>
+                      <div className="text-[9.5px] text-[#6D635B]">
+                        Kẹp giấy, băng keo dán, tem &amp; hóa đơn
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updatePageExtra(
+                          activeIndex,
+                          "deShowEphemera",
+                          activeEverydayDearEphemera ? "false" : "true"
+                        )
+                      }
+                      className={`rounded-full px-2.5 py-1 font-mono-meta text-[9px] uppercase tracking-wider transition cursor-pointer ${
+                        activeEverydayDearEphemera
+                          ? "bg-[#C77D67] text-[#F4EBDD]"
+                          : "bg-black/10 text-[#49443D]"
+                      }`}
+                    >
+                      {activeEverydayDearEphemera ? "BẬT" : "TẮT"}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {activeTemplate === "everyday-little" && (
+                <div className="space-y-3">
+                  <div>
+                    <div className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C]">
+                      Giấy tạp chí · The Little Life
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                      {EVERYDAY_LITTLE_PAPERS.map((p) => {
+                        const isAct = activeEverydayLittlePaper === p.id;
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => updatePageExtra(activeIndex, "llPaper", p.id)}
+                            className={`flex items-center gap-1.5 rounded-xl border px-2 py-1.5 text-left transition cursor-pointer ${
+                              isAct
+                                ? "border-[#2855D9] bg-[#2855D9] text-[#FFF9EE]"
+                                : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A]"
+                            }`}
+                          >
+                            <span
+                              className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
+                              style={{ backgroundColor: p.bg }}
+                            />
+                            <span className="truncate text-[10.5px] font-medium">{p.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl border border-black/10 bg-[#FAF8F5] px-3 py-2">
+                    <div>
+                      <div className="text-[11px] font-semibold text-[#1B1C1A]">Chi tiết &amp; Tem tạp chí</div>
+                      <div className="text-[9.5px] text-[#6D635B]">
+                        Bật/tắt tem đỏ, dải vàng bơ, tuyến đường, đánh số &amp; ghi chú
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updatePageExtra(
+                          activeIndex,
+                          "llShowDetails",
+                          activeEverydayLittleDetails ? "false" : "true"
+                        )
+                      }
+                      className={`rounded-full px-2.5 py-1 font-mono-meta text-[9px] uppercase tracking-wider transition cursor-pointer ${
+                        activeEverydayLittleDetails
+                          ? "bg-[#2855D9] text-[#F6D96B]"
+                          : "bg-black/10 text-[#2855D9]"
+                      }`}
+                    >
+                      {activeEverydayLittleDetails ? "BẬT" : "TẮT"}
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {activeTemplate === "family-hours" && (
                 <div className="space-y-3">
                   <div>
@@ -5056,6 +5499,134 @@ export function WrapbookStudioView({
                     Hiệu ứng &amp; Chi tiết trang ({activeTemplateMeta.shortName})
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
+                    {activeTemplate === "everyday-olddays" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updatePageExtra(
+                            activeIndex,
+                            "odShowDetails",
+                            activeEverydayOlddaysDetails ? "false" : "true"
+                          )
+                        }
+                        className={`flex flex-col gap-0.5 rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                          activeEverydayOlddaysDetails
+                            ? "border-[#2F483E] bg-[#2F483E] text-[#F4EFE6]"
+                            : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold">Kỷ vật &amp; Tem phim</span>
+                          <span className="font-mono-meta text-[9px] uppercase">
+                            {activeEverydayOlddaysDetails ? "BẬT" : "TẮT"}
+                          </span>
+                        </div>
+                        <span
+                          className={`text-[9.5px] ${
+                            activeEverydayOlddaysDetails ? "text-[#F4EFE6]/80" : "text-[#6D635B]"
+                          }`}
+                        >
+                          Tem 400đ, vé xe, hóa đơn, cassette &amp; dấu cũ
+                        </span>
+                      </button>
+                    )}
+
+                    {activeTemplate === "everyday-morning" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updatePageExtra(
+                            activeIndex,
+                            "emShowDetails",
+                            activeEverydayMorningDetails ? "false" : "true"
+                          )
+                        }
+                        className={`flex flex-col gap-0.5 rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                          activeEverydayMorningDetails
+                            ? "border-[#1D3549] bg-[#1D3549] text-[#F7F5F0]"
+                            : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold">Chi tiết &amp; Tem phim</span>
+                          <span className="font-mono-meta text-[9px] uppercase">
+                            {activeEverydayMorningDetails ? "BẬT" : "TẮT"}
+                          </span>
+                        </div>
+                        <span
+                          className={`text-[9.5px] ${
+                            activeEverydayMorningDetails ? "text-[#F7F5F0]/80" : "text-[#6D635B]"
+                          }`}
+                        >
+                          Tọa độ, thông số 35mm, hóa đơn &amp; con dấu
+                        </span>
+                      </button>
+                    )}
+
+                    {activeTemplate === "everyday-dear" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updatePageExtra(
+                            activeIndex,
+                            "deShowEphemera",
+                            activeEverydayDearEphemera ? "false" : "true"
+                          )
+                        }
+                        className={`flex flex-col gap-0.5 rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                          activeEverydayDearEphemera
+                            ? "border-[#C77D67] bg-[#C77D67] text-[#F4EBDD]"
+                            : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold">Băng keo &amp; Phụ kiện</span>
+                          <span className="font-mono-meta text-[9px] uppercase">
+                            {activeEverydayDearEphemera ? "BẬT" : "TẮT"}
+                          </span>
+                        </div>
+                        <span
+                          className={`text-[9.5px] ${
+                            activeEverydayDearEphemera ? "text-[#F4EBDD]/85" : "text-[#6D635B]"
+                          }`}
+                        >
+                          Kẹp giấy, băng keo dán, tem &amp; hóa đơn
+                        </span>
+                      </button>
+                    )}
+
+                    {activeTemplate === "everyday-little" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updatePageExtra(
+                            activeIndex,
+                            "llShowDetails",
+                            activeEverydayLittleDetails ? "false" : "true"
+                          )
+                        }
+                        className={`flex flex-col gap-0.5 rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                          activeEverydayLittleDetails
+                            ? "border-[#2855D9] bg-[#2855D9] text-[#FFF9EE]"
+                            : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold">Chi tiết &amp; Tem</span>
+                          <span className="font-mono-meta text-[9px] uppercase">
+                            {activeEverydayLittleDetails ? "BẬT" : "TẮT"}
+                          </span>
+                        </div>
+                        <span
+                          className={`text-[9.5px] ${
+                            activeEverydayLittleDetails ? "text-[#F6D96B]" : "text-[#6D635B]"
+                          }`}
+                        >
+                          Tem đỏ, dải vàng bơ, tuyến &amp; đánh số
+                        </span>
+                      </button>
+                    )}
+
                     {activeTemplate === "family-hours" && (
                       <button
                         type="button"

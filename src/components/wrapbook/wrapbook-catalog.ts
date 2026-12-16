@@ -25,7 +25,7 @@ export function getPhotoFocalClass(
 }
 
 export type TravelTemplateId = "editorial" | "polaroid" | "airmail" | "film35mm" | "gpsmap" | "cafereceipt" | "swissjp" | "pantone" | "hobonichi" | "widescreen";
-export type BookTemplateId = TravelTemplateId | "pet-editorial" | "pet-postcards" | "pet-club" | "pet-wild" | "pet-couture" | "love-story" | "love-sunday" | "love-night" | "love-green" | "love-cosmos" | "family-world" | "family-besties" | "family-grandma" | "family-heirloom" | "family-hours";
+export type BookTemplateId = TravelTemplateId | "pet-editorial" | "pet-postcards" | "pet-club" | "pet-wild" | "pet-couture" | "love-story" | "love-sunday" | "love-night" | "love-green" | "love-cosmos" | "family-world" | "family-besties" | "family-grandma" | "family-heirloom" | "family-hours" | "everyday-little" | "everyday-dear" | "everyday-morning" | "everyday-olddays";
 
 export type LoveStoryLayoutId =
   | "ls-cover"
@@ -414,6 +414,251 @@ export const FAMILY_HEIRLOOM_PAPERS: { id: string; name: string; bg: string }[] 
   { id: "cobalt", name: "Xanh Đêm", bg: "#182B49" },
   { id: "forest", name: "Rừng Sâu", bg: "#1E352F" },
   { id: "plum", name: "Đỏ Rượu", bg: "#4A2530" },
+];
+
+export type EverydayLittleLayoutId =
+  | "ll-cover"
+  | "ll-morning"
+  | "ll-commute"
+  | "ll-corner"
+  | "ll-people"
+  | "ll-delicious"
+  | "ll-hours"
+  | "ll-afterhours"
+  | "ll-memories"
+  | "ll-closing"
+  | "ll-chaos-cover"
+  | "ll-not-morning";
+
+export type EverydayDearLayoutId =
+  | "de-cover"
+  | "de-morning"
+  | "de-transit"
+  | "de-bakery"
+  | "de-desk"
+  | "de-golden"
+  | "de-dinner"
+  | "de-roxy"
+  | "de-fragments"
+  | "de-closing"
+  | "de-seed-packet"
+  | "de-greenhouse"
+  | "de-balcony"
+  | "de-two-seasons"
+  | "de-tuesday-crumbs"
+  | "de-botanical-breath"
+  | "de-confessional"
+  | "de-vine-curve"
+  | "de-neighborhood-loop"
+  | "de-daily-times"
+  | "de-pocket-inventory"
+  | "de-half-sunlight"
+  | "de-quiet-eye"
+  | "de-citrus-study"
+  | "de-eight-thoughts"
+  | "de-golden-weight"
+  | "de-timetable"
+  | "de-frosted-vellum"
+  | "de-sunday-table"
+  | "de-tiny-wonders"
+  | "de-rainy-day";
+
+export const EVERYDAY_LITTLE_LAYOUTS: {
+  id: EverydayLittleLayoutId;
+  name: string;
+  desc: string;
+}[] = [
+  { id: "ll-cover", name: "01 · The Little Life", desc: "Bìa tạp chí full-bleed, tem tròn đỏ & mã vạch" },
+  { id: "ll-morning", name: "02 · Slow Morning", desc: "Sáng chậm rãi, khung vàng bơ & nhật ký giờ" },
+  { id: "ll-commute", name: "03 · On My Way", desc: "Đường đi làm, tuyến xanh Cobalt & 3 trạm ảnh" },
+  { id: "ll-corner", name: "04 · My Little Corner", desc: "Góc bàn làm việc, 4 đánh số & chỉ mục đồ vật" },
+  { id: "ll-people", name: "05 · People & Places", desc: "Người & quán quen, khối xanh Cobalt & trích dẫn" },
+  { id: "ll-delicious", name: "06 · Something Delicious", desc: "Món ngon mỗi ngày & thẻ Tasting Notes vàng bơ" },
+  { id: "ll-hours", name: "07 · Between The Hours", desc: "Khoảng lặng chiều nắng, khoảng thở & 3 ảnh" },
+  { id: "ll-afterhours", name: "08 · After Hours", desc: "Đêm muộn nền than chì, khối xanh & đèn ấm" },
+  { id: "ll-memories", name: "09 · Random Memories", desc: "Lưới lưu trữ 6 ô ARC-01 đến ARC-06 kiểu Thụy Sĩ" },
+  { id: "ll-closing", name: "10 · Life Goes On", desc: "Trang kết tĩnh lặng, ảnh khung lớn & colophon" },
+  { id: "ll-chaos-cover", name: "11 · Kind of Chaos", desc: "Bìa phong cách Oops!, tiêu đề lệch & mũi tên vẽ tay" },
+  { id: "ll-not-morning", name: "12 · Not A Morning Person", desc: "Khung chữ L, tiêu đề nghiêng & dải báo thức" },
+];
+
+export const EVERYDAY_LITTLE_PAPERS: { id: string; name: string; bg: string }[] = [
+  { id: "auto", name: "Mặc định bố cục", bg: "#FFF9EE" },
+  { id: "cream", name: "Kem nắng sớm", bg: "#FFF9EE" },
+  { id: "oat", name: "Giấy yến mạch", bg: "#FAF4E9" },
+  { id: "butter", name: "Vàng bơ ấm", bg: "#F6D96B" },
+  { id: "cobalt", name: "Xanh Cobalt", bg: "#2855D9" },
+  { id: "charcoal", name: "Than chì đêm", bg: "#252525" },
+  { id: "blush", name: "Hồng kẹo bông", bg: "#F5A9B8" },
+  { id: "powder", name: "Xanh phấn dịu", bg: "#C5D9F2" },
+  { id: "sage", name: "Xanh lá nhạt", bg: "#B9C8A8" },
+];
+
+export const EVERYDAY_DEAR_LAYOUTS: {
+  id: EverydayDearLayoutId;
+  name: string;
+  desc: string;
+}[] = [
+  { id: "de-cover", name: "01 · Dear Everyday", desc: "Bìa giấy lanh, tờ giấy xé, tem đỏ & kẹp đồng" },
+  { id: "de-morning", name: "02 · Today Started Like This", desc: "Trang vở kẻ dòng, hóa đơn cà phê & giấy nhớ vàng" },
+  { id: "de-transit", name: "03 · Transit & In-Between", desc: "Giấy chấm bi, dải xanh lam & vé xe buýt Metro" },
+  { id: "de-bakery", name: "04 · The Corner Bakery", desc: "Nền xô thơm, danh sách việc cần làm & giỏ cam" },
+  { id: "de-desk", name: "05 · Afternoon Desk", desc: "Giấy Kraft thô, giấy ô vuông 3:30 PM & trích dẫn sách" },
+  { id: "de-golden", name: "06 · Golden Hour Walk", desc: "Dải giấy đất nung, nhật ký thời tiết & lá vẽ tay" },
+  { id: "de-dinner", name: "07 · Dinner for One (or Two)", desc: "Sổ kẻ ngang, hóa đơn siêu thị & thẻ công thức Pasta" },
+  { id: "de-roxy", name: "08 · Late Show at the Roxy", desc: "Nền xanh lam tối, vé rạp phim Roxy & ghế nhung đỏ" },
+  { id: "de-fragments", name: "09 · Pocket Fragments", desc: "Giấy ô vuông, dấu KEEP & bộ sưu tập mảnh giấy nhỏ" },
+  { id: "de-closing", name: "10 · Still Here, Still Ordinary", desc: "Tờ xanh lam đêm, đèn ngủ & dấu END OF VOL. 01" },
+  { id: "de-seed-packet", name: "11 · Field Notes & Seed Packet", desc: "3 ảnh tem nhỏ, dấu lưu trữ xanh & túi hạt giống góc phải" },
+  { id: "de-greenhouse", name: "12 · Deep Inside the Greenhouse", desc: "Ảnh tràn trang, góc giấy xé chéo, nhãn giờ đỏ & băng keo xanh" },
+  { id: "de-balcony", name: "13 · Five Minutes on the Balcony", desc: "Số 05 lớn bên trái, 4 ảnh đổ bậc bên phải & mũi tên xanh" },
+  { id: "de-two-seasons", name: "14 · Walking Through Two Seasons", desc: "Dải vàng bơ chữ dọc, ảnh dải đứng 100%, tem FRESH đỏ & tản văn" },
+  { id: "de-tuesday-crumbs", name: "15 · Pocket Crumbs of a Tuesday", desc: "7 mảnh ảnh xé đa giác nối chòm sao xanh & khung đỏ góc trái" },
+  { id: "de-botanical-breath", name: "16 · B is for Botanical Breath", desc: "Chữ SLOW BLOOM khổng lồ, nhánh bạch đàn, 1 ảnh nhỏ & tuyên ngôn" },
+  { id: "de-confessional", name: "17 · Handwritten Confessional", desc: "Trang vở kẻ dòng khoét ô giấy xé lộ ảnh & chữ viết tay bôi vàng" },
+  { id: "de-vine-curve", name: "18 · The Living S-Curve Vine", desc: "Dây thường xuân uốn chữ S, ảnh oval, khung vòm & ảnh vuông lệch" },
+  { id: "de-neighborhood-loop", name: "19 · Looping Around the Neighborhood", desc: "Bản đồ màu nước, đường dạo nét đứt, la bàn, 4 ảnh & bảng giờ xe" },
+  { id: "de-daily-times", name: "20 · The Little Times (Ed. 09)", desc: "Báo tường rách góc vàng, ảnh đen trắng chồng ảnh màu & bút đỏ" },
+  { id: "de-pocket-inventory", name: "21 · Inventory of a Good Afternoon", desc: "Bảng vật phẩm #01–#07: vé tàu, tem cam, túi trà, 2 ảnh cắt & túi bánh" },
+  { id: "de-half-sunlight", name: "22 · Half-Hidden Sunlight", desc: "Màn giấy xô thơm xé dọc, vở kẻ góc phải, tiêu đề chia màu & kẹp đỏ" },
+  { id: "de-quiet-eye", name: "23 · The Quiet Eye of the Day", desc: "4 dải ảnh ôm sát 4 cạnh & khoảng thở trắng tĩnh lặng giữa trang" },
+  { id: "de-citrus-study", name: "24 · Field Study: Citrus & Leaf", desc: "Thước đo lề trái, ảnh mẫu vật, 5 vệt màu gouache & ghi chú cảm giác" },
+  { id: "de-eight-thoughts", name: "25 · One Moment, Eight Thoughts", desc: "Vòng cọ vàng, 1 ảnh nghiêng ở tâm & 8 dòng ký ức xoay quanh" },
+  { id: "de-golden-weight", name: "26 · Weight of a Golden Afternoon", desc: "Khoảng trống rộng phía trên, 2 ảnh ngang dồn đáy & tiêu đề lớn" },
+  { id: "de-timetable", name: "27 · Hours That Stretched & Shrank", desc: "Trục giờ vẽ tay xanh, 3 dải ảnh ngang, hóa đơn bánh & hoa ép" },
+  { id: "de-frosted-vellum", name: "28 · Through Frosted Paper", desc: "2 ảnh lớn dưới lớp giấy can mờ, dương xỉ sắc nét & tem POSTE đỏ" },
+  { id: "de-sunday-table", name: "29 · Sunday Morning Table", desc: "Khăn trải bàn vải lanh, hương thảo, 2 ảnh in rời, nhãn giá & khăn vàng" },
+  { id: "de-tiny-wonders", name: "30 · Zooming In on Tiny Wonders", desc: "Dải phim Kodak 400 chéo 5 khung, kính lúp tròn lớn & dấu bút sáp đỏ" },
+  { id: "de-rainy-day", name: "31 · Kept for a Rainy Day", desc: "Phong bì xanh xô thơm góc trái, 2 ảnh & thư vàng tràn ra, dấu bưu điện" },
+];
+
+
+export type EverydayMorningLayoutId =
+  | "em-horizon"
+  | "em-telemetry"
+  | "em-diptych"
+  | "em-table04"
+  | "em-breakfast"
+  | "em-contact-sheet"
+  | "em-film-notes"
+  | "em-lake-obs"
+  | "em-willow-journal"
+  | "em-conversations"
+  | "em-chronicle"
+  | "em-route-map"
+  | "em-timeline"
+  | "em-specimen-grid"
+  | "em-overlapping"
+  | "em-still-life"
+  | "em-epilogue"
+  | "em-colophon";
+
+export const EVERYDAY_MORNING_LAYOUTS: {
+  id: EverydayMorningLayoutId;
+  name: string;
+  desc: string;
+  slots: number;
+}[] = [
+  { id: "em-horizon", name: "01 · First Light Horizon", desc: "Ảnh bình minh tràn trang & tem tọa độ 06:42 AM", slots: 1 },
+  { id: "em-telemetry", name: "02 · Telemetry Index", desc: "Bảng thời tiết, ghi chú 35mm & ảnh khung đứng", slots: 1 },
+  { id: "em-diptych", name: "03 · Arrival Diptych", desc: "Chia 7:5 mặt tiền quán cà phê & ảnh cận cảnh", slots: 2 },
+  { id: "em-table04", name: "04 · Table No. 04", desc: "3 ảnh bậc thang chéo & thực đơn sáng xoay nghiêng", slots: 3 },
+  { id: "em-breakfast", name: "05 · Breakfast Record", desc: "Ảnh bữa sáng góc cao, thẻ cảm giác & hóa đơn nhiệt", slots: 1 },
+  { id: "em-contact-sheet", name: "06 · 35mm Contact Sheet", desc: "Tờ phim Kodak Portra 400 đen với 12 khung ảnh", slots: 12 },
+  { id: "em-film-notes", name: "07 · Film Strips & Notes", desc: "4 dải phim ngang kèm mốc giờ & ghi chú tư thế", slots: 4 },
+  { id: "em-lake-obs", name: "08 · The Lake Observation", desc: "Ảnh mặt hồ rộng & 3 lát cắt sắc nước lệch tầng", slots: 4 },
+  { id: "em-willow-journal", name: "09 · Willow Bokeh & Journal", desc: "Nền ảnh mờ ảo, nhật ký tay & ảnh kẹp ghim giấy", slots: 2 },
+  { id: "em-conversations", name: "10 · Small Conversations", desc: "Báo khổ rộng 3 cột trích lời thoảng qua & 2 ảnh phố", slots: 2 },
+  { id: "em-chronicle", name: "11 · Personal Chronicle", desc: "Bài tùy bút 2 cột kèm 2 chú thích ảnh dạng tem", slots: 2 },
+  { id: "em-route-map", name: "12 · Cartographic Route", desc: "Bản đồ vector vòng hồ 2.4 km & 4 ảnh trạm dừng", slots: 4 },
+  { id: "em-timeline", name: "13 · Chronological Timeline", desc: "Trục thời gian dọc 4 mốc đường về kèm ảnh nhỏ", slots: 4 },
+  { id: "em-specimen-grid", name: "14 · Archival Specimen Grid", desc: "Lưới 6 mẫu vật bảo tàng: vé xe, lá liễu, vỏ phim", slots: 0 },
+  { id: "em-overlapping", name: "15 · Overlapping Prints", desc: "5 bản in phòng tối xếp chồng & mục lục 5 cột", slots: 5 },
+  { id: "em-still-life", name: "16 · What Remains (Plate 16)", desc: "Trang tĩnh vật tối giản với khung ảnh lớn chính giữa", slots: 1 },
+  { id: "em-epilogue", name: "17 · Split Epilogue", desc: "Ảnh cửa sổ nhìn ra đông & lời kết 2 cột ký tay", slots: 1 },
+  { id: "em-colophon", name: "18 · Master Colophon", desc: "Mục lục cuộn phim 10 chương & con dấu lưu trữ", slots: 0 },
+];
+
+export const EVERYDAY_MORNING_PAPERS: { id: string; name: string; bg: string }[] = [
+  { id: "auto", name: "Mặc định bố cục", bg: "#F7F5F0" },
+  { id: "paper", name: "Giấy trắng dịu", bg: "#F7F5F0" },
+  { id: "warmgrey", name: "Xám ấm lưu trữ", bg: "#E8E4DC" },
+  { id: "lakeblue", name: "Xanh hồ sâu", bg: "#1D3549" },
+  { id: "denim", name: "Xanh denim nhạt", bg: "#D7E0E6" },
+  { id: "sunshine", name: "Vàng nắng sớm", bg: "#F5EBD0" },
+  { id: "graphite", name: "Đen than phim", bg: "#1E2022" },
+  { id: "linen", name: "Sợi bông ngà", bg: "#EFECE4" },
+];
+
+
+export type EverydayOlddaysLayoutId =
+  | "od-cover"
+  | "od-prologue"
+  | "od-alley-map"
+  | "od-alley-study"
+  | "od-morning-axis"
+  | "od-breakfast-ledger"
+  | "od-grocery"
+  | "od-shelves"
+  | "od-home-spread"
+  | "od-contact-sheet"
+  | "od-riding-home"
+  | "od-radio-afternoon"
+  | "od-rainy-study"
+  | "od-rainy-postcard"
+  | "od-specimens"
+  | "od-chronicle"
+  | "od-gestures"
+  | "od-epilogue";
+
+export const EVERYDAY_OLDDAYS_LAYOUTS: {
+  id: EverydayOlddaysLayoutId;
+  name: string;
+  desc: string;
+  slots: number;
+}[] = [
+  { id: "od-cover", name: "01 · Somewhere in the Old Days", desc: "Ảnh bìa phim 35mm tràn trang & tem ngày 99 05 14", slots: 1 },
+  { id: "od-prologue", name: "02 · Prologue & Postage", desc: "Lời tựa 3 dòng, tem bưu chính 400đ & ảnh thềm nhà", slots: 1 },
+  { id: "od-alley-map", name: "03 · The Little Neighborhood", desc: "Bản đồ con hẻm vẽ tay & 3 ảnh Đầu ngõ – Gốc bàng – Số 14", slots: 3 },
+  { id: "od-alley-study", name: "04 · Geometric Alley Study", desc: "Dải xanh xô thơm, ảnh dải ngang, cửa chớp & gạch bông", slots: 3 },
+  { id: "od-morning-axis", name: "05 · Morning Routine Axis", desc: "Trục giờ dọc 06:15–07:30 bánh mì, cà phê phin & xe đạp", slots: 4 },
+  { id: "od-breakfast-ledger", name: "06 · Cà Phê & Vé Giữ Xe", desc: "Ảnh bữa sáng cùng vé giữ xe 500đ & sổ tay ghi tiền", slots: 1 },
+  { id: "od-grocery", name: "07 · Tiệm Tạp Hóa Cô Ba", desc: "Giấy kẻ ngang, 2 ảnh nghiêng, hóa đơn giấy than & kẹo me", slots: 2 },
+  { id: "od-shelves", name: "08 · Stacked on Wooden Shelves", desc: "Lưới kệ gỗ kiểu Thụy Sĩ 3 hàng sắc mù tạt–xô thơm–rêu", slots: 4 },
+  { id: "od-home-spread", name: "09 · Home Is Here", desc: "Ảnh phòng ăn tràn trái & 2 khung ảnh TV CRT, đài radio", slots: 3 },
+  { id: "od-contact-sheet", name: "10 · After School Contact Sheet", desc: "Tờ phim Kodak ColorPlus 200 đen 9 khung 14A–22A", slots: 9 },
+  { id: "od-riding-home", name: "11 · Riding Home at Five", desc: "Sổ nắng chiều, nét vẽ chuông xe đạp & 4 ảnh dán băng keo", slots: 4 },
+  { id: "od-radio-afternoon", name: "12 · Radio Afternoons", desc: "Dải báo cũ xé dọc, 2 ảnh trưa hè & bìa băng cassette", slots: 2 },
+  { id: "od-rainy-study", name: "13 · Rainy Afternoon", desc: "Nền xanh trời mưa tối giản, ảnh đứng & ghi chú máy chữ", slots: 1 },
+  { id: "od-rainy-postcard", name: "14 · Dusk After Rain Postcard", desc: "Ảnh con hẻm sau mưa & mặt sau bưu thiếp Việt Nam 90s", slots: 1 },
+  { id: "od-specimens", name: "15 · Things We Used to Keep", desc: "Lưới bảo tàng 6 kỷ vật ngăn kéo gia đình (OBJ.01–06)", slots: 6 },
+  { id: "od-chronicle", name: "16 · The Neighborhood Chronicle", desc: "Nhật báo khu phố 3 cột năm 1999 kèm ảnh gánh hàng & mèo", slots: 2 },
+  { id: "od-gestures", name: "17 · Just Another Day — Gestures", desc: "Nền xanh rêu trầm với 5 ảnh in ngày cam đỏ 99 06–08", slots: 5 },
+  { id: "od-epilogue", name: "18 · A Memory to Keep", desc: "Trang thư tay kẻ dòng, ảnh nắng chiều & con dấu lưu trữ", slots: 1 },
+];
+
+export const EVERYDAY_OLDDAYS_PAPERS: { id: string; name: string; bg: string }[] = [
+  { id: "auto", name: "Mặc định bố cục", bg: "#F4EFE6" },
+  { id: "cream", name: "Giấy kem cũ", bg: "#F4EFE6" },
+  { id: "sand", name: "Cát ấm báo cũ", bg: "#DFCEB4" },
+  { id: "sage", name: "Xanh lá xô thơm", bg: "#8FA18E" },
+  { id: "deepgreen", name: "Xanh rêu trầm", bg: "#2F483E" },
+  { id: "rainsky", name: "Xanh trời mưa", bg: "#DCE6EC" },
+  { id: "sunlit", name: "Nắng chiều nhạt", bg: "#F7F0DC" },
+  { id: "charcoal", name: "Đen than phim", bg: "#242422" },
+];
+
+export const EVERYDAY_DEAR_PAPERS: { id: string; name: string; bg: string }[] = [
+  { id: "auto", name: "Mặc định bố cục", bg: "#E9DDC8" },
+  { id: "linen", name: "Vải lanh be", bg: "#E9DDC8" },
+  { id: "ivory", name: "Kem chấm giấy", bg: "#F4EBDD" },
+  { id: "dotgrid", name: "Chấm bi be", bg: "#E9DDC8" },
+  { id: "sage", name: "Xanh xô thơm", bg: "#B7C3A5" },
+  { id: "kraft", name: "Giấy Kraft thô", bg: "#E3D3B8" },
+  { id: "watercolor", name: "Màu nước ngà", bg: "#F4EBDD" },
+  { id: "ledger", name: "Sổ kẻ ngang", bg: "#E9DDC8" },
+  { id: "dustyblue", name: "Xanh lam chiều", bg: "#7892A5" },
+  { id: "graph", name: "Ô vuông ngà", bg: "#F4EBDD" },
 ];
 
 export type FamilyHoursLayoutId =
@@ -1228,6 +1473,10 @@ export function getPageTemplate(pg: WrapbookPage | undefined): BookTemplateId {
   if (!pg) return "editorial";
   if (pg.extras?.templateId === "family-heirloom") return "family-heirloom";
   if (pg.extras?.templateId === "family-hours") return "family-hours";
+  if (pg.extras?.templateId === "everyday-little") return "everyday-little";
+  if (pg.extras?.templateId === "everyday-dear") return "everyday-dear";
+  if (pg.extras?.templateId === "everyday-morning") return "everyday-morning";
+  if (pg.extras?.templateId === "everyday-olddays") return "everyday-olddays";
   if (pg.extras?.templateId === "family-grandma") return "family-grandma";
   if (pg.extras?.templateId === "family-besties") return "family-besties";
   if (pg.extras?.templateId === "family-world") return "family-world";
@@ -1400,6 +1649,30 @@ export function getFamilyHoursLayout(pg: WrapbookPage, index: number): FamilyHou
   return FAMILY_HOURS_LAYOUTS[index % FAMILY_HOURS_LAYOUTS.length].id;
 }
 
+export function getEverydayLittleLayout(pg: WrapbookPage, index: number): EverydayLittleLayoutId {
+  const raw = pg.extras?.llLayout as EverydayLittleLayoutId | undefined;
+  if (raw && EVERYDAY_LITTLE_LAYOUTS.some((l) => l.id === raw)) return raw;
+  return EVERYDAY_LITTLE_LAYOUTS[index % EVERYDAY_LITTLE_LAYOUTS.length].id;
+}
+
+export function getEverydayDearLayout(pg: WrapbookPage, index: number): EverydayDearLayoutId {
+  const raw = pg.extras?.deLayout as EverydayDearLayoutId | undefined;
+  if (raw && EVERYDAY_DEAR_LAYOUTS.some((l) => l.id === raw)) return raw;
+  return EVERYDAY_DEAR_LAYOUTS[index % EVERYDAY_DEAR_LAYOUTS.length].id;
+}
+
+export function getEverydayMorningLayout(pg: WrapbookPage, index: number): EverydayMorningLayoutId {
+  const raw = pg.extras?.emLayout as EverydayMorningLayoutId | undefined;
+  if (raw && EVERYDAY_MORNING_LAYOUTS.some((l) => l.id === raw)) return raw;
+  return EVERYDAY_MORNING_LAYOUTS[index % EVERYDAY_MORNING_LAYOUTS.length].id;
+}
+
+export function getEverydayOlddaysLayout(pg: WrapbookPage, index: number): EverydayOlddaysLayoutId {
+  const raw = pg.extras?.odLayout as EverydayOlddaysLayoutId | undefined;
+  if (raw && EVERYDAY_OLDDAYS_LAYOUTS.some((l) => l.id === raw)) return raw;
+  return EVERYDAY_OLDDAYS_LAYOUTS[index % EVERYDAY_OLDDAYS_LAYOUTS.length].id;
+}
+
 export function getAirmailLayout(pg: WrapbookPage, index: number): AirmailLayoutId {
   const raw = pg.extras?.airmailLayout as AirmailLayoutId | undefined;
   if (raw && AIRMAIL_LAYOUTS.some((l) => l.id === raw)) return raw;
@@ -1419,6 +1692,71 @@ export function getAirmailBorder(pg: WrapbookPage | undefined): AirmailBorderId 
 }
 
 export function getTemplateMeta(tpl: BookTemplateId) {
+  if (tpl === "everyday-olddays") {
+    return {
+      id: "everyday-olddays" as BookTemplateId,
+      num: "04",
+      shortName: "Somewhere in the Old Days",
+      name: "Somewhere in the Old Days",
+      vibe: "Sách ảnh hoài niệm con hẻm Việt Nam 1998–2002 sắc kem cũ–xanh rêu trầm–đất nung–vàng mù tạt với 18 bố cục bản đồ hẻm, vé giữ xe, tiệm tạp hóa Cô Ba, contact sheet, bưu thiếp mưa & nhật báo khu phố",
+      badge: "18 BỐ CỤC",
+      accent: "#2F483E",
+      paper: "#F4EFE6",
+      grain: "kraft" as PaperGrainId,
+    };
+  }
+  if (tpl === "everyday-morning") {
+    return {
+      id: "everyday-morning" as BookTemplateId,
+      num: "03",
+      shortName: "The Morning We Almost Forgot",
+      name: "The Morning We Almost Forgot",
+      vibe: "Sách ảnh tài liệu & nhật ký điền dã phim 35mm sắc giấy trắng dịu–xanh hồ sâu–đỏ gạch–vàng nắng sớm với 18 bố cục bình minh, quán cà phê, contact sheet, bản đồ đi bộ, mẫu vật & mục lục cuộn phim",
+      badge: "18 BỐ CỤC",
+      accent: "#1D3549",
+      paper: "#F7F5F0",
+      grain: "cotton" as PaperGrainId,
+    };
+  }
+  if (tpl === "everyday-dear") {
+    return {
+      id: "everyday-dear" as BookTemplateId,
+      num: "02",
+      shortName: "Dear Everyday",
+      name: "Dear Everyday",
+      vibe: "Sổ dán Junk Journal & Scrapbook thủ công sắc giấy be–ngà–xanh xô thơm–đất nung–xanh lam với 31 bố cục giấy xé, thực vật, báo tường, băng keo, kẹp giấy, vé xe, hóa đơn & ghi chú tay",
+      badge: "31 BỐ CỤC",
+      accent: "#C77D67",
+      paper: "#E9DDC8",
+      grain: "kraft" as PaperGrainId,
+    };
+  }
+  if (tpl === "everyday-little") {
+    return {
+      id: "everyday-little" as BookTemplateId,
+      num: "01",
+      shortName: "The Little Life",
+      name: "The Little Life",
+      vibe: "Tạp chí đời thường phong cách Swiss Editorial sắc kem nắng–xanh Cobalt–vàng bơ–đỏ cà chua với 12 bố cục sáng chậm, đi làm, góc bàn, món ngon, đêm muộn & Chaos",
+      badge: "12 BỐ CỤC",
+      accent: "#2855D9",
+      paper: "#FFF9EE",
+      grain: "none" as PaperGrainId,
+    };
+  }
+  if (tpl === "family-hours") {
+    return {
+      id: "family-hours" as BookTemplateId,
+      num: "05",
+      shortName: "The Hours We Keep",
+      name: "The Hours We Keep",
+      vibe: "Ấn phẩm lưu trữ tình bạn phong cách châu Âu Quiet Luxury sắc kem ngà–đỏ rượu trầm–vàng champagne với 10 bố cục gáy sách, vellum, thực đơn, tĩnh vật & thư tay",
+      badge: "10 BỐ CỤC",
+      accent: "#623C49",
+      paper: "#FEF9F1",
+      grain: "cotton" as PaperGrainId,
+    };
+  }
   if (tpl === "family-heirloom") {
     return {
       id: "family-heirloom" as BookTemplateId,
@@ -1627,6 +1965,10 @@ export function getPagePaper(pg: WrapbookPage | undefined): string {
   const tpl = getPageTemplate(pg);
   if (tpl === "family-heirloom") return "#F7F4ED";
   if (tpl === "family-hours") return "#FEF9F1";
+  if (tpl === "everyday-little") return "#FFF9EE";
+  if (tpl === "everyday-dear") return "#E9DDC8";
+  if (tpl === "everyday-morning") return "#F7F5F0";
+  if (tpl === "everyday-olddays") return "#F4EFE6";
   if (tpl === "family-grandma") return "#FFE69A";
   if (tpl === "family-besties") return "#2855D9";
   if (tpl === "family-world") return "#FFF9EC";
@@ -1657,6 +1999,10 @@ export function getPageAccent(pg: WrapbookPage | undefined): string {
   const tpl = getPageTemplate(pg);
   if (tpl === "family-heirloom") return "#34453D";
   if (tpl === "family-hours") return "#623C49";
+  if (tpl === "everyday-little") return "#2855D9";
+  if (tpl === "everyday-dear") return "#C77D67";
+  if (tpl === "everyday-morning") return "#1D3549";
+  if (tpl === "everyday-olddays") return "#2F483E";
   if (tpl === "family-grandma") return "#E95B48";
   if (tpl === "family-besties") return "#2855D9";
   if (tpl === "family-world") return "#FF9E9E";
