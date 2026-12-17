@@ -34,6 +34,7 @@ import {
   Wand2,
   Scissors,
   Ticket,
+  MapPin,
   Stamp,
   Route,
   StickyNote,
@@ -43,10 +44,18 @@ import {
   Plane,
   Feather,
   Mail,
+  Undo2,
+  Redo2,
+  LayoutGrid,
+  Eye,
+  ArrowLeftRight,
+  ZoomIn,
+  RotateCcw,
 } from "lucide-react";
 import type {
   OpenPhotoItem,
   PhotoFocalPos,
+  PhotoTransform,
   WrapbookCoverConfig,
   WrapbookPage,
   WrapbookPageSticker,
@@ -279,7 +288,30 @@ import {
   getPhotoFocalClass,
 } from "./wrapbook/wrapbook-catalog";
 import { TemplateGalleryPopover } from "./wrapbook/TemplateGalleryPopover";
+import { PageStoryboardModal } from "./wrapbook/PageStoryboardModal";
+import { KeepsakeStickerOverlay } from "./wrapbook/KeepsakeStickerOverlay";
+import { KeepsakeBuilderPopover } from "./wrapbook/KeepsakeBuilderPopover";
+import { PrintBookletModal } from "./wrapbook/PrintBookletModal";
+import { ReaderGpsMapModal } from "./wrapbook/ReaderGpsMapModal";
+import { WrapbookCoverRenderer } from "./wrapbook/WrapbookCoverRenderer";
+import { CoverStudioPopover } from "./wrapbook/CoverStudioPopover";
 import { getTopicPackMeta, type WrapbookTopicPackId } from "./wrapbook/style-and-topic";
+import {
+  buildAutoLayoutPages,
+  getUnusedPhotos,
+  type AutoLayoutDensity,
+  type AutoLayoutMode,
+  type AutoPhotoFitMode,
+} from "./wrapbook/auto-layout";
+import {
+  analyzePhotosBatch,
+  countDuplicateBursts,
+  countMultiPhotoSceneClusters,
+  toCloudinarySmartCropUrl,
+  type BurstGroupMode,
+  type PhotoAnalysis,
+  type PhotoOrientation,
+} from "./wrapbook/photo-analyzer";
 import type { WrapbookTemplateEntry } from "./wrapbook/registry";
 import { exportElementToPng } from "@/lib/wrapbook-export";
 import { InlineText } from "./wrapbook/shared/InlineText";
@@ -450,6 +482,7 @@ interface WrapbookStudioViewProps {
 
 
 export function WrapbookStudioView({
+  tripId,
   tripTitle,
   authorName,
   totalDistanceKm,
@@ -472,7 +505,13 @@ export function WrapbookStudioView({
   onStartTour,
   onOpenGuestbook,
 }: WrapbookStudioViewProps) {
-  const [readingMode, setReadingMode] = useState<"cover" | "spread" | "single" | "scroll">("spread");
+  const [readingMode, setReadingMode] = useState<"cover" | "spread" | "single" | "scroll">(
+    canEdit ? "spread" : "cover"
+  );
+  const [lastInnerMode, setLastInnerMode] = useState<"spread" | "single">("spread");
+  const [coverExiting, setCoverExiting] = useState(false);
+  const [stageAnim, setStageAnim] = useState<"cover-in" | "spread-in" | "flip-next" | "flip-prev" | null>(null);
+  const [stageAnimKey, setStageAnimKey] = useState(0);
   const [openPopover, setOpenPopover] = useState<WrapbookPopoverId>(null);
   const [templateScope, setTemplateScope] = useState<"book" | "page">("book");
   const [colorScope, setColorScope] = useState<"book" | "page">("book");
@@ -480,6 +519,101 @@ export function WrapbookStudioView({
     pageIndex: 0,
     slotIndex: 0,
   });
+  const [autoDensity, setAutoDensity] = useState<AutoLayoutDensity>("balanced");
+  const [autoFitMode, setAutoFitMode] = useState<AutoPhotoFitMode>("smart-crop");
+  const [burstMode, setBurstMode] = useState<BurstGroupMode>("group-poses");
+  const [aiTone, setAiTone] = useState<"poetic" | "playful" | "editorial">("poetic");
+  const [aiCustomPrompt, setAiCustomPrompt] = useState("");
+  const [aiIncludeCaptions, setAiIncludeCaptions] = useState(true);
+  const [aiOnlyEmpty, setAiOnlyEmpty] = useState(true);
+  const [aiWritingProgress, setAiWritingProgress] = useState<string | null>(null);
+  const [aiKeyMissing, setAiKeyMissing] = useState(false);
+  const [printBookletOpen, setPrintBookletOpen] = useState(false);
+  const [readerMapOpen, setReaderMapOpen] = useState(false);
+  const hasGpsPhotos = useMemo(
+    () => photos.some((p) => p.lat !== null && p.lng !== null),
+    [photos]
+  );
+
+  // Warn before closing tab while saving to DB or AI is writing pages
+  useEffect(() => {
+    const busy = savingState === "saving" || Boolean(aiWritingProgress);
+    if (!busy) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [savingState, aiWritingProgress]);
+  const [storyboardOpen, setStoryboardOpen] = useState(false);
+  const [readerPreview, setReaderPreview] = useState(false);
+  const [swapPick, setSwapPick] = useState<{ pageIndex: number; slotIndex: number } | null>(null);
+  const [dragSwapSource, setDragSwapSource] = useState<{ pageIndex: number; slotIndex: number } | null>(null);
+  const touchStartXRef = useRef<number | null>(null);
+
+  // Undo / Redo history stack (up to 30 snapshots)
+  const historyPastRef = useRef<WrapbookPage[][]>([]);
+  const historyFutureRef = useRef<WrapbookPage[][]>([]);
+  const [historyMeta, setHistoryMeta] = useState({ canUndo: false, canRedo: false });
+
+  const commitPages = (nextPages: WrapbookPage[]) => {
+    historyPastRef.current = [...historyPastRef.current.slice(-29), pages];
+    historyFutureRef.current = [];
+    setHistoryMeta({ canUndo: true, canRedo: false });
+    onChangePages(nextPages);
+  };
+
+  const handleUndo = () => {
+    const past = historyPastRef.current;
+    if (past.length === 0) return;
+    const prevPages = past[past.length - 1];
+    historyPastRef.current = past.slice(0, -1);
+    historyFutureRef.current = [pages, ...historyFutureRef.current.slice(0, 29)];
+    setHistoryMeta({
+      canUndo: historyPastRef.current.length > 0,
+      canRedo: true,
+    });
+    onChangePages(prevPages);
+    showToast("Đã hoàn tác");
+  };
+
+  const handleRedo = () => {
+    const future = historyFutureRef.current;
+    if (future.length === 0) return;
+    const nextPages = future[0];
+    historyFutureRef.current = future.slice(1);
+    historyPastRef.current = [...historyPastRef.current.slice(-29), pages];
+    setHistoryMeta({
+      canUndo: true,
+      canRedo: historyFutureRef.current.length > 0,
+    });
+    onChangePages(nextPages);
+    showToast("Đã làm lại");
+  };
+
+  const isCleanReader = !canEdit || readerPreview;
+  const effectiveCanEdit = canEdit && !readerPreview;
+  const [analyzingPhotos, setAnalyzingPhotos] = useState<boolean>(false);
+  const [photoAnalysisMap, setPhotoAnalysisMap] = useState<Map<string, PhotoAnalysis>>(
+    () => new Map()
+  );
+
+  useEffect(() => {
+    if (openPopover !== "autofill" || photos.length === 0) return;
+    let cancelled = false;
+    setAnalyzingPhotos(true);
+    analyzePhotosBatch(photos)
+      .then((map) => {
+        if (!cancelled) setPhotoAnalysisMap(map);
+      })
+      .finally(() => {
+        if (!cancelled) setAnalyzingPhotos(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [openPopover, photos]);
   const [extractedPairs, setExtractedPairs] = useState<
     { label: string; paper: string; accent: string }[]
   >([]);
@@ -534,10 +668,35 @@ export function WrapbookStudioView({
   };
 
   const photoMap = useMemo(() => {
+    const slotOrientationByPhoto = new Map<string, PhotoOrientation>();
+    for (const pg of pages) {
+      if (pg.extras?.smartCrop !== "true" || !pg.extras?.smartCropSlots) continue;
+      try {
+        const parsed = JSON.parse(pg.extras.smartCropSlots) as Record<string, PhotoOrientation>;
+        for (const [pid, ori] of Object.entries(parsed)) {
+          if (ori === "portrait" || ori === "landscape" || ori === "square") {
+            slotOrientationByPhoto.set(pid, ori);
+          }
+        }
+      } catch {
+        // ignore malformed metadata
+      }
+    }
+
     const m = new Map<string, OpenPhotoItem>();
-    for (const ph of photos) m.set(ph.photoId, ph);
+    for (const ph of photos) {
+      const smartOri = slotOrientationByPhoto.get(ph.photoId);
+      if (smartOri) {
+        m.set(ph.photoId, {
+          ...ph,
+          imageUrl: toCloudinarySmartCropUrl(ph.imageUrl, smartOri, ph.mediaType),
+        });
+      } else {
+        m.set(ph.photoId, ph);
+      }
+    }
     return m;
-  }, [photos]);
+  }, [photos, pages]);
 
   const activeIndex = useMemo(() => {
     const idx = pages.findIndex((p) => p.id === activePageId);
@@ -584,7 +743,7 @@ export function WrapbookStudioView({
   const deskBg = computeDeskForPaper(bookPaperHex);
 
   const updatePageAt = (pageIndex: number, updater: (pg: WrapbookPage) => WrapbookPage) => {
-    onChangePages(pages.map((p, i) => (i === pageIndex ? updater(p) : p)));
+    commitPages(pages.map((p, i) => (i === pageIndex ? updater(p) : p)));
   };
 
   const updatePageExtra = (pageIndex: number, key: string, val: string) => {
@@ -595,7 +754,7 @@ export function WrapbookStudioView({
   };
 
   const applyBookExtra = (key: string, val: string) => {
-    onChangePages(
+    commitPages(
       pages.map((pg) => ({
         ...pg,
         extras: { ...(pg.extras || {}), [key]: val },
@@ -790,7 +949,7 @@ export function WrapbookStudioView({
         ? pages.map((pg, idx) => (idx === activeIndex ? applyToPg(pg, idx) : pg))
         : pages.map((pg, idx) => applyToPg(pg, idx));
 
-    onChangePages(next);
+    commitPages(next);
     setExtractedPairs([]);
     setOpenPopover(null);
     const meta = getTemplateMeta(tpl);
@@ -817,7 +976,7 @@ export function WrapbookStudioView({
       }));
       if (label) showToast(label);
     } else {
-      onChangePages(
+      commitPages(
         pages.map((pg) => ({
           ...pg,
           ...(paperHex ? { paperBg: paperHex } : {}),
@@ -1065,11 +1224,448 @@ export function WrapbookStudioView({
     };
 
     const next = [...pages, newPg];
-    onChangePages(next);
+    commitPages(next);
     onSelectPage(newPg.id);
     setOpenPopover(null);
     setExtractedPairs([]);
     showToast(`Đã thêm Trang ${String(n).padStart(2, "0")} · Chuẩn ${getTemplateMeta(tpl).shortName}`);
+  };
+
+  const unusedPhotos = useMemo(
+    () => getUnusedPhotos(photos, pages),
+    [photos, pages]
+  );
+
+  const analysisStats = useMemo(() => {
+    let person = 0;
+    let scenery = 0;
+    let portrait = 0;
+    let landscape = 0;
+    for (const ph of photos) {
+      const a = photoAnalysisMap.get(ph.photoId);
+      if (!a) continue;
+      if (a.subject === "person") person++;
+      else if (a.subject === "scenery") scenery++;
+      if (a.orientation === "portrait") portrait++;
+      else if (a.orientation === "landscape") landscape++;
+    }
+    const duplicates =
+      photoAnalysisMap.size > 0 ? countDuplicateBursts(photos, photoAnalysisMap) : 0;
+    const sceneClusters =
+      photoAnalysisMap.size > 0 ? countMultiPhotoSceneClusters(photos, photoAnalysisMap) : 0;
+    return {
+      person,
+      scenery,
+      portrait,
+      landscape,
+      duplicates,
+      sceneClusters,
+      ready: photoAnalysisMap.size > 0,
+    };
+  }, [photos, photoAnalysisMap]);
+
+  const handleChangeAutoFitMode = (nextMode: AutoPhotoFitMode) => {
+    setAutoFitMode(nextMode);
+    commitPages(
+      pages.map((pg) => ({
+        ...pg,
+        extras: {
+          ...(pg.extras || {}),
+          photoFit: nextMode === "contain" ? "contain" : "cover",
+          smartCrop: nextMode === "smart-crop" ? "true" : "false",
+        },
+      }))
+    );
+  };
+
+  const handleAutoLayout = async (mode: AutoLayoutMode) => {
+    if (!activePage || photos.length === 0) {
+      showToast("Chuyến đi chưa có ảnh nào để tự dàn trang.");
+      return;
+    }
+    let mapToUse = photoAnalysisMap;
+    if (mapToUse.size < photos.length) {
+      setAnalyzingPhotos(true);
+      try {
+        mapToUse = await analyzePhotosBatch(photos);
+        setPhotoAnalysisMap(mapToUse);
+      } finally {
+        setAnalyzingPhotos(false);
+      }
+    }
+    const tpl = getPageTemplate(activePage);
+    const result = buildAutoLayoutPages({
+      photos,
+      existingPages: pages,
+      templatePage: activePage,
+      templateId: tpl,
+      tripTitle,
+      mode,
+      density: autoDensity,
+      fitMode: autoFitMode,
+      burstMode,
+      photoAnalysis: mapToUse,
+      createPage: createDefaultWrapbookPage,
+    });
+    if (result.placedCount === 0) {
+      showToast("Tất cả ảnh trong chuyến đi đều đã được xếp lên trang rồi!");
+      setOpenPopover(null);
+      return;
+    }
+    commitPages(result.pages);
+    onSelectPage(result.focusPageId);
+    setReadingMode((prev) => (prev === "cover" ? "spread" : prev));
+    setOpenPopover(null);
+    setExtractedPairs([]);
+    const dupNote =
+      burstMode === "group-poses"
+        ? result.skippedDuplicates > 0
+          ? ` · gom cùng bối cảnh & lọc ${result.skippedDuplicates} ảnh trùng hệt`
+          : " · đã gom ảnh cùng bối cảnh chung trang"
+        : result.skippedDuplicates > 0
+        ? ` · đã lọc ${result.skippedDuplicates} ảnh trùng góc`
+        : "";
+    showToast(
+      mode === "rebuild"
+        ? `Đã dàn ${result.placedCount} ảnh vào ${result.pages.length} trang${dupNote}`
+        : `Đã tự xếp ${result.placedCount} ảnh (+${result.addedPageCount} trang)${dupNote}`
+    );
+  };
+
+  const handleAiWriteStories = async (scope: "current" | "all") => {
+    if (!tripId) {
+      showToast("Chưa xác định được cuốn sổ để gọi AI viết lời.");
+      return;
+    }
+    if (aiWritingProgress) return;
+
+    const isDefaultTitle = (t: string) =>
+      !t || /^(trang|page|khoảnh khắc|khoảnh khắc trang)\s*\d*$/i.test(t.trim());
+
+    let targetPages: Array<{ pg: WrapbookPage; pageNumber: number }> = [];
+    if (scope === "current") {
+      if (readingMode === "spread") {
+        const leftIdx = activeIndex % 2 === 0 ? activeIndex : activeIndex - 1;
+        [leftIdx, leftIdx + 1].forEach((idx) => {
+          const p = pages[idx];
+          if (p && (p.photoIds || []).length > 0) {
+            targetPages.push({ pg: p, pageNumber: idx + 1 });
+          }
+        });
+      } else if (activePage && (activePage.photoIds || []).length > 0) {
+        targetPages.push({ pg: activePage, pageNumber: activeIndex + 1 });
+      }
+    } else {
+      targetPages = pages
+        .map((pg, idx) => ({ pg, pageNumber: idx + 1 }))
+        .filter(({ pg }) => {
+          if ((pg.photoIds || []).length === 0) return false;
+          if (aiOnlyEmpty) {
+            const hasCustomTitle = !isDefaultTitle(pg.title || "");
+            const hasStory = Boolean(pg.story && pg.story.trim() && !pg.story.startsWith("Bấm trực tiếp"));
+            if (hasCustomTitle && hasStory) return false;
+          }
+          return true;
+        });
+    }
+
+    if (targetPages.length === 0) {
+      showToast(
+        scope === "all" && aiOnlyEmpty
+          ? "Tất cả các trang có ảnh đều đã có tiêu đề & tâm sự rồi (tắt mục 'Chỉ viết trang trống' để viết lại)."
+          : "Trang đang mở chưa có ảnh nào để AI quan sát."
+      );
+      return;
+    }
+
+    setAiKeyMissing(false);
+    const BATCH_SIZE = 1;
+    let workingPages = [...pages];
+    let pushedUndo = false;
+    let writtenCount = 0;
+    let stoppedEarlyMsg: string | null = null;
+
+    try {
+      for (let i = 0; i < targetPages.length; i += BATCH_SIZE) {
+        const chunk = targetPages.slice(i, i + BATCH_SIZE);
+        const doneEnd = Math.min(targetPages.length, i + chunk.length);
+        setAiWritingProgress(
+          targetPages.length <= BATCH_SIZE
+            ? "AI đang nhìn ảnh & viết lời..."
+            : `AI đang nhìn ảnh & viết trang ${i + 1}–${doneEnd}/${targetPages.length} (đã lưu ${writtenCount})...`
+        );
+
+        const res = await fetch(`/api/trips/${encodeURIComponent(tripId)}/ai-captions`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            pages: chunk.map(({ pg, pageNumber }) => ({
+              pageId: pg.id,
+              pageNumber,
+              photoIds: pg.photoIds || [],
+              existingTitle: pg.title,
+            })),
+            tone: aiTone,
+            prompt: aiCustomPrompt,
+            includePhotoCaptions: aiIncludeCaptions,
+          }),
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (data?.mode === "missing-key") {
+          setAiKeyMissing(true);
+          showToast("Chưa có GEMINI_API_KEY trong file .env.");
+          return;
+        }
+        if (!res.ok) {
+          stoppedEarlyMsg = data?.error || "AI tạm dừng do hết lượt hoặc quá tải.";
+          break;
+        }
+
+        const list = Array.isArray(data?.results) ? data.results : [];
+        const batchMap = new Map<
+          string,
+          { title: string; story: string; photoCaptions?: Record<string, string> }
+        >();
+        for (const item of list) {
+          if (item?.pageId) {
+            batchMap.set(item.pageId, {
+              title: item.title || "",
+              story: item.story || "",
+              photoCaptions: item.photoCaptions,
+            });
+          }
+        }
+
+        if (batchMap.size > 0) {
+          // Save incrementally after EVERY batch so written pages are never lost if a later batch hits rate limit
+          if (!pushedUndo) {
+            historyPastRef.current = [...historyPastRef.current.slice(-29), pages];
+            historyFutureRef.current = [];
+            setHistoryMeta({ canUndo: true, canRedo: false });
+            pushedUndo = true;
+          }
+          workingPages = workingPages.map((pg) => {
+            const hit = batchMap.get(pg.id);
+            if (!hit) return pg;
+            return {
+              ...pg,
+              title: hit.title || pg.title,
+              story: hit.story || pg.story,
+            };
+          });
+          onChangePages(workingPages);
+          writtenCount += batchMap.size;
+
+          if (aiIncludeCaptions) {
+            batchMap.forEach((hit) => {
+              if (!hit.photoCaptions) return;
+              for (const [pid, cap] of Object.entries(hit.photoCaptions)) {
+                if (pid && typeof cap === "string" && cap.trim()) {
+                  onUpdatePhotoCaption(pid, cap.trim());
+                }
+              }
+            });
+          }
+        }
+      }
+
+      if (writtenCount === 0) {
+        showToast(stoppedEarlyMsg || "AI chưa trả về nội dung nào. Bạn thử bấm lại nhé.");
+        return;
+      }
+
+      setOpenPopover(null);
+      if (stoppedEarlyMsg) {
+        showToast(
+          `Đã lưu ${writtenCount}/${targetPages.length} trang AI vừa viết (${stoppedEarlyMsg}). Đợi chút bấm chạy lại sẽ tự viết tiếp các trang còn trống!`
+        );
+      } else {
+        showToast(
+          `AI đã viết & lưu tiêu đề, tâm sự cho ${writtenCount} trang (bấm Cmd+Z để hoàn tác nếu cần)`
+        );
+      }
+    } catch {
+      if (writtenCount > 0) {
+        showToast(
+          `Mất kết nối giữa chừng — đã giữ lại ${writtenCount}/${targetPages.length} trang vừa viết. Bấm chạy lại để viết tiếp nhé!`
+        );
+      } else {
+        showToast("Không kết nối được tới AI viết lời. Bạn kiểm tra mạng và thử lại nhé.");
+      }
+    } finally {
+      setAiWritingProgress(null);
+    }
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable);
+      if (isTyping) return;
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+        if (!effectiveCanEdit) return;
+        e.preventDefault();
+        if (e.shiftKey) {
+          handleRedo();
+        } else {
+          handleUndo();
+        }
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "y") {
+        if (!effectiveCanEdit) return;
+        e.preventDefault();
+        handleRedo();
+        return;
+      }
+      if ((isCleanReader || readingMode === "cover") && readingMode !== "scroll") {
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          goPrev();
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          goNext();
+        } else if (e.key === "Escape" && readerPreview) {
+          setReaderPreview(false);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
+
+  const handleReorderPages = (fromIdx: number, toIdx: number) => {
+    if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= pages.length || toIdx >= pages.length) {
+      return;
+    }
+    const next = [...pages];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    commitPages(next);
+    showToast(`Đã chuyển Trang ${String(fromIdx + 1).padStart(2, "0")} sang vị trí ${String(toIdx + 1).padStart(2, "0")}`);
+  };
+
+  const handleDuplicatePage = (index: number) => {
+    const src = pages[index];
+    if (!src) return;
+    const clone: WrapbookPage = {
+      ...src,
+      id: `wb-dup-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+      photoIds: [...(src.photoIds || [])],
+      photoFocals: src.photoFocals ? { ...src.photoFocals } : undefined,
+      photoTransforms: src.photoTransforms ? { ...src.photoTransforms } : undefined,
+      extras: src.extras ? { ...src.extras } : undefined,
+    };
+    const next = [...pages];
+    next.splice(index + 1, 0, clone);
+    commitPages(next);
+    onSelectPage(clone.id);
+    showToast(`Đã nhân bản Trang ${String(index + 1).padStart(2, "0")}`);
+  };
+
+  const handleDeletePageAt = (index: number) => {
+    if (pages.length <= 1) {
+      showToast("Cuốn sổ cần giữ ít nhất 1 trang.");
+      return;
+    }
+    const next = pages.filter((_, i) => i !== index);
+    const nextIdx = Math.max(0, Math.min(index, next.length - 1));
+    commitPages(next);
+    onSelectPage(next[nextIdx].id);
+    showToast(`Đã xóa Trang ${String(index + 1).padStart(2, "0")}`);
+  };
+
+  const handleSwapPhotoSlots = (
+    pageA: number,
+    slotA: number,
+    pageB: number,
+    slotB: number
+  ) => {
+    if (pageA === pageB && slotA === slotB) return;
+    const pgA = pages[pageA];
+    const pgB = pages[pageB];
+    if (!pgA || !pgB) return;
+    const idA = pgA.photoIds?.[slotA] || "";
+    const idB = pgB.photoIds?.[slotB] || "";
+    if (!idA && !idB) return;
+
+    const next = pages.map((pg, idx) => {
+      if (idx !== pageA && idx !== pageB) return pg;
+      const ids = [...(pg.photoIds || [])];
+      if (idx === pageA) {
+        while (ids.length <= slotA) ids.push("");
+        ids[slotA] = idB;
+      }
+      if (idx === pageB) {
+        while (ids.length <= slotB) ids.push("");
+        ids[slotB] = idA;
+      }
+      return { ...pg, photoIds: ids };
+    });
+    commitPages(next);
+    setSwapPick(null);
+    showToast("Đã hoán đổi vị trí 2 ảnh");
+  };
+
+  const handleUpdatePhotoTransform = (patch: Partial<PhotoTransform> | null) => {
+    if (!currentTargetPhotoId) return;
+    const { pageIndex } = photoTarget;
+    const next = pages.map((pg, idx) => {
+      if (idx !== pageIndex) return pg;
+      const prevMap = { ...(pg.photoTransforms || {}) };
+      if (patch === null) {
+        delete prevMap[currentTargetPhotoId];
+      } else {
+        prevMap[currentTargetPhotoId] = {
+          ...(prevMap[currentTargetPhotoId] || {}),
+          ...patch,
+        };
+      }
+      return { ...pg, photoTransforms: prevMap };
+    });
+    commitPages(next);
+  };
+
+  // Build scoped CSS rules for per-photo fine Zoom & Pan transforms across all 29 templates
+  const photoTransformCss = useMemo(() => {
+    const rules: string[] = [];
+    for (const pg of pages) {
+      if (!pg.photoTransforms) continue;
+      for (const [pid, tr] of Object.entries(pg.photoTransforms)) {
+        const scale = tr.scale ?? 1;
+        const x = tr.x ?? 0;
+        const y = tr.y ?? 0;
+        if (scale === 1 && x === 0 && y === 0) continue;
+        const ph = photoMap.get(pid);
+        if (!ph?.imageUrl) continue;
+        const safeUrl = ph.imageUrl.replace(/"/g, '\"');
+        rules.push(
+          `img[src="${safeUrl}"] { transform: translate(${x}%, ${y}%) scale(${scale}) !important; transition: transform 150ms ease-out; }`
+        );
+      }
+    }
+    return rules.join("\n");
+  }, [pages, photoMap]);
+
+  // Helper to locate (pageIndex, slotIndex) by rendered image src for direct canvas drag-and-swap
+  const findSlotByImgSrc = (src: string): { pageIndex: number; slotIndex: number } | null => {
+    if (!src) return null;
+    for (let pi = 0; pi < pages.length; pi++) {
+      const ids = pages[pi].photoIds || [];
+      for (let si = 0; si < ids.length; si++) {
+        const ph = photoMap.get(ids[si]);
+        if (ph && (ph.imageUrl === src || src.endsWith(ph.imageUrl))) {
+          return { pageIndex: pi, slotIndex: si };
+        }
+      }
+    }
+    return null;
   };
 
   const handleDeleteActivePage = () => {
@@ -1079,7 +1675,7 @@ export function WrapbookStudioView({
     }
     const next = pages.filter((_, idx) => idx !== activeIndex);
     const nextIdx = Math.max(0, Math.min(activeIndex, next.length - 1));
-    onChangePages(next);
+    commitPages(next);
     onSelectPage(next[nextIdx].id);
     setOpenPopover(null);
     showToast("Đã xóa trang đang chọn.");
@@ -1140,14 +1736,60 @@ export function WrapbookStudioView({
     });
   };
 
+  const triggerStageAnim = (anim: "cover-in" | "spread-in" | "flip-next" | "flip-prev") => {
+    setStageAnim(anim);
+    setStageAnimKey((k) => k + 1);
+  };
+
+  const openBookToPage = (targetIdx = 0) => {
+    if (pages.length === 0) return;
+    const safeIdx = Math.max(0, Math.min(pages.length - 1, targetIdx));
+    setOpenPopover(null);
+    setExtractedPairs([]);
+    if (readingMode === "cover") {
+      if (coverExiting) return;
+      setCoverExiting(true);
+      window.setTimeout(() => {
+        onSelectPage(pages[safeIdx].id);
+        setReadingMode(lastInnerMode);
+        setCoverExiting(false);
+        triggerStageAnim("spread-in");
+      }, 210);
+    } else {
+      onSelectPage(pages[safeIdx].id);
+      triggerStageAnim(safeIdx >= activeIndex ? "flip-next" : "flip-prev");
+    }
+  };
+
+  const closeBookToCover = () => {
+    setOpenPopover(null);
+    setExtractedPairs([]);
+    setCoverExiting(false);
+    setReadingMode("cover");
+    triggerStageAnim("cover-in");
+  };
+
   const canPrev =
-    readingMode === "spread" ? Math.floor(activeIndex / 2) > 0 : activeIndex > 0;
+    readingMode === "cover"
+      ? false
+      : readingMode === "scroll"
+      ? activeIndex > 0
+      : true; // On Page 01 in spread/single, Prev smoothly closes back to Cover
   const canNext =
-    readingMode === "spread"
+    readingMode === "cover"
+      ? pages.length > 0
+      : readingMode === "spread"
       ? Math.floor(activeIndex / 2) * 2 + 2 < pages.length
       : activeIndex < pages.length - 1;
 
   const goPrev = () => {
+    if (readingMode === "cover") return;
+    const isAtStart =
+      readingMode === "spread" ? Math.floor(activeIndex / 2) === 0 : activeIndex === 0;
+    if (isAtStart && readingMode !== "scroll") {
+      closeBookToCover();
+      return;
+    }
     const targetIdx =
       readingMode === "spread"
         ? Math.max(0, Math.floor(activeIndex / 2) * 2 - 2)
@@ -1155,16 +1797,23 @@ export function WrapbookStudioView({
     onSelectPage(pages[targetIdx].id);
     setOpenPopover(null);
     setExtractedPairs([]);
+    triggerStageAnim("flip-prev");
   };
 
   const goNext = () => {
+    if (readingMode === "cover") {
+      openBookToPage(0);
+      return;
+    }
     const targetIdx =
       readingMode === "spread"
         ? Math.min(pages.length - 1, Math.floor(activeIndex / 2) * 2 + 2)
         : Math.min(pages.length - 1, activeIndex + 1);
+    if (targetIdx === activeIndex) return;
     onSelectPage(pages[targetIdx].id);
     setOpenPopover(null);
     setExtractedPairs([]);
+    triggerStageAnim("flip-next");
   };
 
   const renderGrainAndSunlight = (pg: WrapbookPage, dark: boolean) => {
@@ -1336,7 +1985,14 @@ export function WrapbookStudioView({
         {showCaption && (
           <InlineText
             as="figcaption"
-            value={photo.caption || ""}
+            value={
+              photo.caption &&
+              !/^(0[1-9]\s*·\s*(KHOẢNH KHẮC|GÓC NHÌN|DƯ ÂM)|FIG\s*\d+(?:\.[A-Z])?)$/i.test(
+                photo.caption.trim()
+              )
+                ? photo.caption
+                : ""
+            }
             placeholder={fallbackCaption || `FIG ${String(pageIndex + 1).padStart(2, "0")}`}
             canEdit={canEdit}
             onCommit={(val) => onUpdatePhotoCaption(photo.photoId, val)}
@@ -1558,6 +2214,24 @@ export function WrapbookStudioView({
               {renderEditorialMetaStrip(pg, pageIndex)}
             </div>
           )}
+        <KeepsakeStickerOverlay
+          artifacts={pg.artifacts}
+          canEdit={effectiveCanEdit}
+          onUpdateArtifact={(artId, updater) =>
+            updatePageAt(pageIndex, (prev) => ({
+              ...prev,
+              artifacts: (prev.artifacts || []).map((a) =>
+                a.id === artId ? updater(a) : a
+              ),
+            }))
+          }
+          onDeleteArtifact={(artId) =>
+            updatePageAt(pageIndex, (prev) => ({
+              ...prev,
+              artifacts: (prev.artifacts || []).filter((a) => a.id !== artId),
+            }))
+          }
+        />
       </article>
     );
   };
@@ -1767,7 +2441,7 @@ export function WrapbookStudioView({
     scope: "book" | "page" = templateScope
   ) => {
     const pack = getTopicPackMeta(topicId);
-    onChangePages(
+    commitPages(
       pages.map((pg, idx) => {
         if (scope === "page" && idx !== activeIndex) return pg;
         const tpl = getPageTemplate(pg);
@@ -1792,7 +2466,7 @@ export function WrapbookStudioView({
 
   const applyTypographyExtra = (key: string, val: string, label?: string) => {
     if (typoScope === "book") {
-      onChangePages(
+      commitPages(
         pages.map((p) => ({
           ...p,
           extras: { ...(p.extras || {}), [key]: val },
@@ -1813,7 +2487,7 @@ export function WrapbookStudioView({
       wbPhotoRadius: "default",
     };
     if (typoScope === "book") {
-      onChangePages(
+      commitPages(
         pages.map((p) => ({
           ...p,
           extras: { ...(p.extras || {}), ...patch },
@@ -2003,9 +2677,11 @@ export function WrapbookStudioView({
           .no-print { display: none !important; }
           .wb-sheet-shadow, .wb-book-shadow, .wb-polaroid-shadow { box-shadow: none !important; }
         }
+        ${photoTransformCss}
       `}</style>
 
       {/* SLIM CENTERED TOP BOOK BAR (PINNED ON SCROLL) */}
+      {!isCleanReader && (
       <div className="no-print sticky top-3 z-[580] mb-6 flex justify-center">
         <div className="inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border border-black/10 bg-white/95 px-2.5 py-1.5 shadow-md backdrop-blur-md">
           {/* Scalable Visual Template Trigger Chip */}
@@ -2056,35 +2732,81 @@ export function WrapbookStudioView({
             <ChevronLeft className="h-4 w-4" />
           </button>
 
-          <div className="flex max-w-[40vw] items-center gap-1 overflow-x-auto sm:max-w-[320px]">
-            {pages.map((pg, idx) => {
-              const isAct = idx === activeIndex;
-              const isPartner =
-                readingMode === "spread" &&
-                !isAct &&
-                Math.floor(idx / 2) === Math.floor(activeIndex / 2);
-              return (
-                <button
-                  key={pg.id}
-                  type="button"
-                  onClick={() => {
-                    onSelectPage(pg.id);
-                    setOpenPopover(null);
-                    setExtractedPairs([]);
-                  }}
-                  style={isAct ? { backgroundColor: bookAccentHex } : undefined}
-                  className={`shrink-0 rounded-full px-2.5 py-1 font-mono-meta text-[11px] transition cursor-pointer ${
-                    isAct
-                      ? "text-white font-semibold"
-                      : isPartner
-                      ? "bg-[#FAF0EB] text-[#9D3D26] font-semibold"
-                      : "text-[#56423D] hover:bg-[#F3EFE9]"
-                  }`}
-                >
-                  {String(idx + 1).padStart(2, "0")}
-                </button>
-              );
-            })}
+          <div className="flex items-center gap-0.5 px-0.5">
+            {(() => {
+              const total = pages.length;
+              const items: Array<{ type: "page"; idx: number } | { type: "dots"; key: string }> = [];
+              if (total <= 7) {
+                for (let i = 0; i < total; i++) items.push({ type: "page", idx: i });
+              } else {
+                const visible = new Set<number>([0, total - 1, activeIndex]);
+                if (activeIndex > 0) visible.add(activeIndex - 1);
+                if (activeIndex < total - 1) visible.add(activeIndex + 1);
+                if (readingMode === "spread") {
+                  const partner = activeIndex % 2 === 0 ? activeIndex + 1 : activeIndex - 1;
+                  if (partner >= 0 && partner < total) visible.add(partner);
+                }
+                if (activeIndex <= 2) {
+                  visible.add(1);
+                  visible.add(2);
+                  visible.add(3);
+                } else if (activeIndex >= total - 3) {
+                  visible.add(total - 2);
+                  visible.add(total - 3);
+                  visible.add(total - 4);
+                }
+                const sorted = Array.from(visible).sort((a, b) => a - b);
+                sorted.forEach((idx, i) => {
+                  if (i > 0 && idx - sorted[i - 1] > 1) {
+                    items.push({ type: "dots", key: `dots-${sorted[i - 1]}-${idx}` });
+                  }
+                  items.push({ type: "page", idx });
+                });
+              }
+
+              return items.map((item) => {
+                if (item.type === "dots") {
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => {
+                        setOpenPopover(null);
+                        setStoryboardOpen(true);
+                      }}
+                      title="Mở tổng quan để chọn nhanh trang bất kỳ"
+                      className="inline-flex h-7 w-6 items-center justify-center rounded-full font-mono-meta text-[11px] text-[#94877F] transition hover:bg-[#F3EFE9] hover:text-[#1B1C1A] cursor-pointer"
+                    >
+                      ···
+                    </button>
+                  );
+                }
+                const idx = item.idx;
+                const pg = pages[idx];
+                const isAct = readingMode !== "cover" && idx === activeIndex;
+                const isPartner =
+                  readingMode === "spread" &&
+                  !isAct &&
+                  Math.floor(idx / 2) === Math.floor(activeIndex / 2);
+                return (
+                  <button
+                    key={pg.id}
+                    type="button"
+                    onClick={() => openBookToPage(idx)}
+                    style={isAct ? { backgroundColor: bookAccentHex } : undefined}
+                    className={`shrink-0 rounded-full px-2.5 py-1 font-mono-meta text-[11px] transition cursor-pointer ${
+                      isAct
+                        ? "text-white font-semibold"
+                        : isPartner
+                        ? "bg-[#FAF0EB] text-[#9D3D26] font-semibold"
+                        : "text-[#56423D] hover:bg-[#F3EFE9]"
+                    }`}
+                  >
+                    {String(idx + 1).padStart(2, "0")}
+                  </button>
+                );
+              });
+            })()}
           </div>
 
           {canEdit && (
@@ -2123,8 +2845,23 @@ export function WrapbookStudioView({
                 key={id}
                 type="button"
                 onClick={() => {
-                  setReadingMode(id);
-                  setOpenPopover(null);
+                  if (id === "cover") {
+                    closeBookToCover();
+                  } else if (readingMode === "cover") {
+                    if (id === "spread" || id === "single") setLastInnerMode(id);
+                    setOpenPopover(null);
+                    setCoverExiting(true);
+                    window.setTimeout(() => {
+                      setReadingMode(id);
+                      setCoverExiting(false);
+                      triggerStageAnim("spread-in");
+                    }, 210);
+                  } else {
+                    if (id === "spread" || id === "single") setLastInnerMode(id);
+                    setReadingMode(id);
+                    setOpenPopover(null);
+                    triggerStageAnim("spread-in");
+                  }
                 }}
                 className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 transition cursor-pointer ${
                   readingMode === id
@@ -2137,94 +2874,126 @@ export function WrapbookStudioView({
               </button>
             ))}
           </div>
+
+          <span className="mx-0.5 hidden h-4 w-[1px] bg-black/12 sm:inline-block" />
+
+          <button
+            type="button"
+            onClick={() => {
+              setOpenPopover(null);
+              setStoryboardOpen(true);
+            }}
+            title="Xem tổng quan toàn bộ trang & kéo đổi thứ tự"
+            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-medium text-[#56423D] transition hover:bg-[#F3EFE9] hover:text-[#1B1C1A] cursor-pointer"
+          >
+            <LayoutGrid className="h-3.5 w-3.5" style={{ color: bookAccentHex }} />
+            <span className="hidden md:inline">Tổng quan</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setOpenPopover(null);
+              setReaderPreview(true);
+            }}
+            title="Chế độ đọc lật trang sạch thanh công cụ"
+            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-medium text-[#56423D] transition hover:bg-[#F3EFE9] hover:text-[#1B1C1A] cursor-pointer"
+          >
+            <Eye className="h-3.5 w-3.5" style={{ color: bookAccentHex }} />
+            <span className="hidden md:inline">Đọc sổ</span>
+          </button>
         </div>
       </div>
+      )}
 
-      {/* BOOK / MAGAZINE STAGE */}
+      {/* BOOK / MAGAZINE STAGE (with direct drag-and-swap + swipe flip in Reader Mode) */}
+      <div
+        onDragStart={(e) => {
+          if (!effectiveCanEdit) return;
+          const img = (e.target as HTMLElement)?.closest("img") as HTMLImageElement | null;
+          if (!img?.src) return;
+          const loc = findSlotByImgSrc(img.getAttribute("src") || img.src);
+          if (loc) {
+            setDragSwapSource(loc);
+            e.dataTransfer.effectAllowed = "move";
+          }
+        }}
+        onDragOver={(e) => {
+          if (!effectiveCanEdit || !dragSwapSource) return;
+          const img = (e.target as HTMLElement)?.closest("img") as HTMLImageElement | null;
+          if (img) e.preventDefault();
+        }}
+        onDrop={(e) => {
+          if (!effectiveCanEdit || !dragSwapSource) return;
+          const img = (e.target as HTMLElement)?.closest("img") as HTMLImageElement | null;
+          if (!img) {
+            setDragSwapSource(null);
+            return;
+          }
+          e.preventDefault();
+          const targetLoc = findSlotByImgSrc(img.getAttribute("src") || img.src);
+          if (targetLoc) {
+            handleSwapPhotoSlots(
+              dragSwapSource.pageIndex,
+              dragSwapSource.slotIndex,
+              targetLoc.pageIndex,
+              targetLoc.slotIndex
+            );
+          }
+          setDragSwapSource(null);
+        }}
+        onDragEnd={() => setDragSwapSource(null)}
+        onTouchStart={(e) => {
+          if (!isCleanReader) return;
+          touchStartXRef.current = e.touches[0]?.clientX ?? null;
+        }}
+        onTouchEnd={(e) => {
+          if (!isCleanReader || touchStartXRef.current === null) return;
+          const endX = e.changedTouches[0]?.clientX ?? touchStartXRef.current;
+          const dx = endX - touchStartXRef.current;
+          touchStartXRef.current = null;
+          if (Math.abs(dx) > 48) {
+            if (dx < 0) goNext();
+            else goPrev();
+          }
+        }}
+      >
       {readingMode === "cover" ? (() => {
-        const coverBg = cover.color || "#1E2A38";
-        const darkCover = isHexDark(coverBg);
-        const coverText = darkCover ? "#FAF6EE" : "#1F1B18";
-        const coverAccent = darkCover ? "#E7C496" : "#9D3D26";
-        const coverPhoto = cover.coverPhotoId ? photoMap.get(cover.coverPhotoId) : null;
+        const coverPhoto = cover.coverPhotoId ? photoMap.get(cover.coverPhotoId) || null : null;
         return (
-          <div className="mx-auto flex max-w-[820px] flex-col items-center py-4">
+          <div className={`wb-stage-perspective mx-auto flex max-w-[920px] flex-col items-center py-4 transition-all duration-300 ${openPopover === "cover" ? "lg:pr-[380px]" : ""}`}>
             <div
-              ref={exportStageRef}
-              onClick={() => {
-                if (canEdit) setOpenPopover(openPopover === "cover" ? null : "cover");
-              }}
-              className={`relative flex aspect-[3/4] w-full max-w-[460px] flex-col justify-between overflow-hidden rounded-r-[22px] rounded-l-[6px] p-8 sm:p-10 transition-all duration-300 ${
-                canEdit ? "cursor-pointer hover:-translate-y-1" : ""
+              key={`cover-${stageAnimKey}`}
+              className={`w-full flex justify-center ${
+                coverExiting
+                  ? "wb-anim-cover-out"
+                  : stageAnim === "cover-in"
+                  ? "wb-anim-cover-in"
+                  : ""
               }`}
-              style={{
-                backgroundColor: coverBg,
-                color: coverText,
-                boxShadow:
-                  "inset 20px 0 28px rgba(0,0,0,0.32), 0 28px 60px -18px rgba(24,18,12,0.52)",
-              }}
             >
-              {/* Debossed book spine groove */}
-              <div
-                className="pointer-events-none absolute inset-y-0 left-5 w-[2px]"
-                style={{ backgroundColor: "rgba(0,0,0,0.28)" }}
-              />
-              {/* Silk bookmark ribbon */}
-              <div
-                className="pointer-events-none absolute bottom-0 right-10 h-14 w-5 shadow-sm"
-                style={{
-                  backgroundColor: coverAccent,
-                  clipPath: "polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%)",
+              <WrapbookCoverRenderer
+                cover={cover}
+                tripTitle={tripTitle}
+                authorName={authorName}
+                pageCount={pages.length}
+                photoCount={photos.length}
+                totalDistanceKm={totalDistanceKm}
+                coverPhoto={coverPhoto}
+                canEdit={true}
+                exportStageRef={exportStageRef}
+                onClickCover={() => {
+                  if (isCleanReader || !effectiveCanEdit) {
+                    openBookToPage(0);
+                  } else {
+                    setOpenPopover(openPopover === "cover" ? null : "cover");
+                  }
                 }}
               />
-
-              {/* Top foil meta */}
-              <div className="pl-4 flex items-center justify-between font-mono-meta text-[10px] uppercase tracking-[0.26em] opacity-80">
-                <span>WANDERLOG EDITION</span>
-                <span>{pages.length} TRANG</span>
-              </div>
-
-              {/* Center cover artwork + typography */}
-              <div className="pl-4 my-auto space-y-5 text-center">
-                {coverPhoto ? (
-                  <div className="mx-auto w-[72%] aspect-[4/3] overflow-hidden rounded-[6px] border-[3px] border-white/85 shadow-lg">
-                    <img
-                      src={coverPhoto.imageUrl}
-                      alt={coverPhoto.caption || tripTitle}
-                      crossOrigin="anonymous"
-                      className="h-full w-full object-cover"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  </div>
-                ) : (
-                  <div
-                    className="mx-auto flex h-24 w-24 items-center justify-center rounded-full border border-dashed opacity-55"
-                    style={{ borderColor: coverText }}
-                  >
-                    <BookMarked className="h-8 w-8" />
-                  </div>
-                )}
-
-                <div className="space-y-2">
-                  <h1 className="font-headline text-[30px] sm:text-[36px] font-bold leading-tight tracking-tight">
-                    {tripTitle}
-                  </h1>
-                  <p className="font-editorial text-[15px] italic opacity-85">
-                    {cover.subtitle || "Nhật ký hành trình & kỷ niệm"}
-                  </p>
-                </div>
-              </div>
-
-              {/* Bottom author + distance */}
-              <div className="pl-4 flex items-center justify-between border-t pt-4 font-mono-meta text-[10px] uppercase tracking-[0.18em] opacity-80" style={{ borderColor: darkCover ? "rgba(255,255,255,0.18)" : "rgba(0,0,0,0.15)" }}>
-                <span>{authorName}</span>
-                <span>{totalDistanceKm > 0 ? `${totalDistanceKm} KM` : `${photos.length} ẢNH`}</span>
-              </div>
             </div>
 
-            <div className="no-print mt-6 flex flex-wrap items-center justify-center gap-2.5">
-              {canEdit && (
+            <div className={`no-print mt-6 flex flex-wrap items-center justify-center gap-2.5 transition-opacity duration-200 ${coverExiting ? "opacity-0" : "opacity-100"}`}>
+              {effectiveCanEdit && (
                 <button
                   type="button"
                   onClick={() => setOpenPopover(openPopover === "cover" ? null : "cover")}
@@ -2236,10 +3005,7 @@ export function WrapbookStudioView({
               )}
               <button
                 type="button"
-                onClick={() => {
-                  setReadingMode("spread");
-                  setOpenPopover(null);
-                }}
+                onClick={() => openBookToPage(0)}
                 style={{ backgroundColor: bookAccentHex }}
                 className="inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-[12px] font-medium text-white shadow-sm transition hover:opacity-90 cursor-pointer"
               >
@@ -2247,10 +3013,27 @@ export function WrapbookStudioView({
                 <ChevronRight className="h-3.5 w-3.5" />
               </button>
             </div>
+            {isCleanReader && (
+              <p className="no-print mt-2.5 font-mono-meta text-[10px] uppercase tracking-[0.18em] text-[#8A7D74]">
+                Bấm vào bìa hoặc nhấn phím → để mở sổ
+              </p>
+            )}
           </div>
         );
       })() : readingMode === "spread" ? (
-        <div ref={exportStageRef} className="wb-print-page mx-auto max-w-[1220px]">
+        <div
+          key={`spread-${stageAnimKey}`}
+          ref={exportStageRef}
+          className={`wb-print-page mx-auto max-w-[1220px] ${
+            stageAnim === "spread-in"
+              ? "wb-anim-spread-in"
+              : stageAnim === "flip-next"
+              ? "wb-anim-flip-next"
+              : stageAnim === "flip-prev"
+              ? "wb-anim-flip-prev"
+              : ""
+          }`}
+        >
           {leftPg &&
           getPageTemplate(leftPg) === "editorial" &&
           getEditorialLayout(leftPg, pairStart) === "fullbleed" ? (
@@ -2337,134 +3120,25 @@ export function WrapbookStudioView({
         </div>
       )}
 
+      </div>
+
+      {/* RIGHT-DOCKED COVER STUDIO PANEL (never blocks the live book cover) */}
+      {openPopover === "cover" && (
+        <div className="no-print fixed right-4 top-20 bottom-24 z-[630] w-[min(365px,92vw)]">
+          <CoverStudioPopover
+            cover={cover}
+            tripTitle={tripTitle}
+            photos={photos}
+            accentHex={bookAccentHex}
+            swatches={WRAPBOOK_COVER_SWATCHES}
+            onChangeCover={onChangeCover}
+            onClose={() => setOpenPopover(null)}
+          />
+        </div>
+      )}
+
       {/* SLEEK BOTTOM FLOATING DOCK + POPOVERS */}
       <div className="no-print fixed bottom-5 left-1/2 z-[620] -translate-x-1/2 max-w-[95vw]">
-        {/* Popover: Dedicated Cover Editor (Bìa sổ) */}
-        {openPopover === "cover" && (
-          <div className="mb-2.5 mx-auto w-[min(440px,92vw)] max-h-[68vh] overflow-y-auto rounded-2xl border border-black/10 bg-white/98 p-4 shadow-xl backdrop-blur-md space-y-3.5">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <span
-                  className="block font-mono-meta text-[10px] font-semibold uppercase tracking-[0.18em]"
-                  style={{ color: bookAccentHex }}
-                >
-                  Tùy chỉnh Bìa sổ Wrapbook
-                </span>
-                <span className="text-[11px] text-[#6D5D53]">
-                  Tự động lưu &amp; đồng bộ ra Tủ sổ Wrapbook
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setOpenPopover(null)}
-                className="rounded-full p-1 text-[#56423D] hover:bg-black/5 cursor-pointer"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-
-            <div>
-              <div className="mb-1.5 flex items-center justify-between">
-                <span className="font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C]">
-                  Màu vải bìa cứng
-                </span>
-                <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#56423D] cursor-pointer hover:text-[#1B1C1A]">
-                  <span>Tự chọn</span>
-                  <input
-                    type="color"
-                    value={cover.color || "#1E2A38"}
-                    onChange={(e) => onChangeCover({ ...cover, color: e.target.value })}
-                    className="h-5 w-5 cursor-pointer rounded-full border border-black/15 bg-transparent p-0"
-                  />
-                </label>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {WRAPBOOK_COVER_SWATCHES.map((sw) => {
-                  const isAct = (cover.color || "").toLowerCase() === sw.hex.toLowerCase();
-                  return (
-                    <button
-                      key={sw.id}
-                      type="button"
-                      onClick={() => onChangeCover({ ...cover, color: sw.hex })}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition cursor-pointer ${
-                        isAct
-                          ? "border-[#1B1C1A] bg-[#1B1C1A] text-white"
-                          : "border-black/10 bg-[#FAF8F5] text-[#1B1C1A] hover:border-black/30"
-                      }`}
-                    >
-                      <span
-                        className="h-3 w-3 rounded-full border border-white/40"
-                        style={{ backgroundColor: sw.hex }}
-                      />
-                      <span>{sw.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div>
-              <label className="block font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C] mb-1">
-                Dòng phụ đề bìa
-              </label>
-              <input
-                type="text"
-                value={cover.subtitle || ""}
-                onChange={(e) => onChangeCover({ ...cover, subtitle: e.target.value })}
-                placeholder="Ví dụ: Ký sự mùa thu · 2026"
-                className="w-full rounded-xl border border-black/12 bg-[#FAF8F5] px-3 py-2 text-[12.5px] text-[#1B1C1A] focus:border-[#9D3D26] focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C]">
-                  Ảnh bìa đại diện ({photos.length})
-                </span>
-                {cover.coverPhotoId && (
-                  <button
-                    type="button"
-                    onClick={() => onChangeCover({ ...cover, coverPhotoId: null })}
-                    className="text-[10.5px] font-medium text-[#BA1A1A] hover:underline cursor-pointer"
-                  >
-                    Bỏ ảnh bìa
-                  </button>
-                )}
-              </div>
-              {photos.length === 0 ? (
-                <div className="rounded-xl bg-[#FAF8F5] p-3 text-center text-[11.5px] text-[#6D5D53]">
-                  Chưa có ảnh nào trong chuyến đi.
-                </div>
-              ) : (
-                <div className="grid grid-cols-5 gap-1.5">
-                  {photos.slice(0, 15).map((ph) => {
-                    const isAct = cover.coverPhotoId === ph.photoId;
-                    return (
-                      <button
-                        key={ph.photoId}
-                        type="button"
-                        onClick={() => onChangeCover({ ...cover, coverPhotoId: ph.photoId })}
-                        className={`aspect-square overflow-hidden rounded-lg border transition cursor-pointer ${
-                          isAct
-                            ? "border-[#9D3D26] ring-2 ring-[#9D3D26]/35"
-                            : "border-black/12 hover:border-[#9D3D26]"
-                        }`}
-                      >
-                        <img
-                          src={ph.imageUrl}
-                          alt={ph.caption || "Ảnh bìa"}
-                          className="h-full w-full object-cover"
-                          loading="lazy"
-                          decoding="async"
-                        />
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
 
         {/* Popover: Modular 12-Theme Template Gallery */}
         {openPopover === "templates" && activePage && (
@@ -6106,6 +6780,398 @@ export function WrapbookStudioView({
           </div>
         )}
 
+        {/* Popover: Smart Auto-Layout */}
+        {openPopover === "autofill" && activePage && (
+          <div className="mb-2.5 mx-auto w-[min(450px,92vw)] rounded-2xl border border-black/10 bg-white/98 p-4 shadow-xl backdrop-blur-md">
+            <div className="mb-2.5 flex items-center justify-between">
+              <span
+                className="font-mono-meta text-[10px] font-semibold uppercase tracking-[0.18em]"
+                style={{ color: bookAccentHex }}
+              >
+                Tự dàn trang thông minh · {activeTemplateMeta.shortName}
+              </span>
+              <button
+                type="button"
+                onClick={() => setOpenPopover(null)}
+                className="rounded-full p-1 text-[#56423D] hover:bg-black/5 cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <div className="mb-3 space-y-1.5 rounded-xl border border-[#EAE2D9] bg-[#FAF8F5] px-3 py-2 text-[11.5px]">
+              <div className="flex items-center justify-between">
+                <span className="text-[#56423D]">
+                  Đã xếp{" "}
+                  <strong className="font-semibold text-[#1B1C1A]">
+                    {photos.length - unusedPhotos.length}/{photos.length}
+                  </strong>{" "}
+                  ảnh
+                </span>
+                <span
+                  className="font-mono-meta text-[10.5px] font-semibold"
+                  style={{ color: unusedPhotos.length > 0 ? bookAccentHex : "#4C6544" }}
+                >
+                  {unusedPhotos.length > 0
+                    ? `Còn ${unusedPhotos.length} ảnh chưa lên trang`
+                    : "Đã xếp đủ ảnh"}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 border-t border-black/5 pt-1.5 text-[10.5px] text-[#6D5D53]">
+                {analyzingPhotos ? (
+                  <span className="inline-flex items-center gap-1.5 text-[#9D3D26]">
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    Đang nhận diện hướng ảnh &amp; người / cảnh...
+                  </span>
+                ) : analysisStats.ready ? (
+                  <>
+                    <span>👤 {analysisStats.person} người</span>
+                    <span>·</span>
+                    <span>🏞️ {analysisStats.scenery} cảnh</span>
+                    <span>·</span>
+                    <span>↕ {analysisStats.portrait} dọc / ↔ {analysisStats.landscape} ngang</span>
+                    {analysisStats.sceneClusters > 0 && (
+                      <>
+                        <span>·</span>
+                        <span className="font-medium text-[#9D3D26]">
+                          {analysisStats.sceneClusters} cụm cùng bối cảnh
+                        </span>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  <span>Đang quét ảnh người, cảnh &amp; phát hiện ảnh chụp trùng góc</span>
+                )}
+              </div>
+            </div>
+
+            <div className="mb-3">
+              <p className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-[0.16em] text-[#8A726C]">
+                Nhịp dàn trang
+              </p>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    { id: "airy", title: "Thoáng", sub: "1–2 ảnh/trang" },
+                    { id: "balanced", title: "Cân bằng", sub: "2–4 ảnh/trang" },
+                    { id: "dense", title: "Gọn nhiều", sub: "3–6 ảnh/trang" },
+                  ] as const
+                ).map((opt) => {
+                  const act = autoDensity === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setAutoDensity(opt.id)}
+                      style={act ? { borderColor: bookAccentHex, backgroundColor: `${bookAccentHex}12` } : undefined}
+                      className={`rounded-xl border px-2.5 py-2 text-left transition cursor-pointer ${
+                        act
+                          ? "text-[#1B1C1A]"
+                          : "border-black/10 bg-[#FAF8F5] text-[#56423D] hover:border-black/25"
+                      }`}
+                    >
+                      <div className="text-[11.5px] font-semibold">{opt.title}</div>
+                      <div className="text-[10px] opacity-75">{opt.sub}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Cloudinary AI face-crop vs contain selector */}
+            <div className="mb-2.5">
+              <p className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-[0.16em] text-[#8A726C]">
+                Cách căn khung ảnh
+              </p>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleChangeAutoFitMode("smart-crop")}
+                  style={
+                    autoFitMode === "smart-crop"
+                      ? { borderColor: bookAccentHex, backgroundColor: `${bookAccentHex}12` }
+                      : undefined
+                  }
+                  className={`rounded-xl border px-2.5 py-2 text-left transition cursor-pointer ${
+                    autoFitMode === "smart-crop"
+                      ? "text-[#1B1C1A]"
+                      : "border-black/10 bg-[#FAF8F5] text-[#56423D] hover:border-black/25"
+                  }`}
+                >
+                  <div className="text-[11.5px] font-semibold">AI căn mặt (Cloudinary)</div>
+                  <div className="text-[10px] opacity-75">Tràn khung đẹp, không cắt đầu</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleChangeAutoFitMode("contain")}
+                  style={
+                    autoFitMode === "contain"
+                      ? { borderColor: bookAccentHex, backgroundColor: `${bookAccentHex}12` }
+                      : undefined
+                  }
+                  className={`rounded-xl border px-2.5 py-2 text-left transition cursor-pointer ${
+                    autoFitMode === "contain"
+                      ? "text-[#1B1C1A]"
+                      : "border-black/10 bg-[#FAF8F5] text-[#56423D] hover:border-black/25"
+                  }`}
+                >
+                  <div className="text-[11.5px] font-semibold">Giữ nguyên ảnh gốc</div>
+                  <div className="text-[10px] opacity-75">Hiển thị 100%, không cắt mép</div>
+                </button>
+              </div>
+            </div>
+
+            {/* 3-way scene/pose grouping vs dedupe selector */}
+            <div className="mb-3">
+              <p className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-[0.16em] text-[#8A726C]">
+                Xử lý ảnh cùng bối cảnh / đổi dáng
+              </p>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    {
+                      id: "group-poses",
+                      title: "Gom chung trang",
+                      sub: "Cùng cảnh · bỏ ảnh trùng",
+                    },
+                    {
+                      id: "dedupe",
+                      title: "Lọc ảnh trùng",
+                      sub:
+                        analysisStats.duplicates > 0
+                          ? `Bỏ ~${analysisStats.duplicates} tấm`
+                          : "Giữ 1 tấm/loạt",
+                    },
+                    {
+                      id: "spread",
+                      title: "Tách khác trang",
+                      sub: "Giữ hết, xếp xa",
+                    },
+                  ] as const
+                ).map((opt) => {
+                  const act = burstMode === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setBurstMode(opt.id)}
+                      style={
+                        act
+                          ? { borderColor: bookAccentHex, backgroundColor: `${bookAccentHex}12` }
+                          : undefined
+                      }
+                      className={`rounded-xl border px-2 py-2 text-left transition cursor-pointer ${
+                        act
+                          ? "text-[#1B1C1A]"
+                          : "border-black/10 bg-[#FAF8F5] text-[#56423D] hover:border-black/25"
+                      }`}
+                    >
+                      <div className="text-[11px] font-semibold leading-tight">{opt.title}</div>
+                      <div className="mt-0.5 text-[9.5px] opacity-75">{opt.sub}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                disabled={unusedPhotos.length === 0 || analyzingPhotos}
+                onClick={() => void handleAutoLayout("unused")}
+                style={{ backgroundColor: bookAccentHex }}
+                className="flex w-full items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-[12.5px] font-semibold text-white shadow-sm transition hover:opacity-90 disabled:opacity-45 cursor-pointer"
+              >
+                <Wand2 className="h-4 w-4" />
+                <span>
+                  {unusedPhotos.length > 0
+                    ? `Tự dàn ${unusedPhotos.length} ảnh chưa lên trang`
+                    : "Không còn ảnh chưa xếp"}
+                </span>
+              </button>
+              <button
+                type="button"
+                disabled={photos.length === 0 || analyzingPhotos}
+                onClick={() => void handleAutoLayout("rebuild")}
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-black/10 bg-[#FAF8F5] px-3 py-2 text-[11.5px] font-medium text-[#56423D] transition hover:bg-[#F3EFE9] disabled:opacity-45 cursor-pointer"
+              >
+                <span>Dàn lại toàn bộ cuốn sổ ({photos.length} ảnh)</span>
+              </button>
+            </div>
+            <p className="mt-2 text-center text-[10.5px] text-[#8A726C]">
+              Ảnh người tự lấy nét phía trên vào khung dọc/vuông; ảnh cảnh ưu tiên khung ngang rộng.
+            </p>
+          </div>
+        )}
+
+        {/* Popover: AI Story & Caption Writer */}
+        {openPopover === "ai-story" && activePage && (
+          <div className="mb-2.5 mx-auto w-[min(430px,92vw)] max-h-[72vh] overflow-y-auto rounded-2xl border border-black/10 bg-white/98 p-4 shadow-xl backdrop-blur-md">
+            <div className="mb-2.5 flex items-center justify-between">
+              <span
+                className="inline-flex items-center gap-1.5 font-mono-meta text-[10px] font-semibold uppercase tracking-[0.18em]"
+                style={{ color: bookAccentHex }}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                AI nhìn ảnh viết tiêu đề &amp; tâm sự
+              </span>
+              <button
+                type="button"
+                onClick={() => setOpenPopover(null)}
+                className="rounded-full p-1 text-[#56423D] hover:bg-black/5 cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            {aiKeyMissing && (
+              <div className="mb-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-[11.5px] leading-relaxed text-amber-900">
+                <p className="font-semibold">Cần thêm GEMINI_API_KEY để AI xem ảnh</p>
+                <p className="mt-0.5 text-[11px]">
+                  Lấy key miễn phí tại <strong>aistudio.google.com</strong>, thêm dòng{" "}
+                  <code className="rounded bg-amber-100 px-1 py-0.5 text-[10.5px]">
+                    GEMINI_API_KEY=AIza...
+                  </code>{" "}
+                  vào file <code className="rounded bg-amber-100 px-1 py-0.5 text-[10.5px]">.env</code> rồi chạy lại{" "}
+                  <code className="rounded bg-amber-100 px-1 py-0.5 text-[10.5px]">npm run dev</code>.
+                </p>
+              </div>
+            )}
+
+            <div className="mb-3">
+              <p className="mb-1.5 font-mono-meta text-[9.5px] uppercase tracking-[0.16em] text-[#8A726C]">
+                Chọn giọng văn
+              </p>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    { id: "poetic", title: "Nhật ký ấm áp", sub: "Sâu lắng, tự nhiên" },
+                    { id: "playful", title: "Bạn thân vui", sub: "Dí dỏm, gần gũi" },
+                    { id: "editorial", title: "Tạp chí", sub: "Tinh giản, sắc sảo" },
+                  ] as const
+                ).map((opt) => {
+                  const act = aiTone === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setAiTone(opt.id)}
+                      style={
+                        act
+                          ? { borderColor: bookAccentHex, backgroundColor: `${bookAccentHex}12` }
+                          : undefined
+                      }
+                      className={`rounded-xl border px-2 py-2 text-left transition cursor-pointer ${
+                        act
+                          ? "text-[#1B1C1A]"
+                          : "border-black/10 bg-[#FAF8F5] text-[#56423D] hover:border-black/25"
+                      }`}
+                    >
+                      <div className="text-[11px] font-semibold leading-tight">{opt.title}</div>
+                      <div className="mt-0.5 text-[9.5px] opacity-75">{opt.sub}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mb-3">
+              <p className="mb-1 font-mono-meta text-[9.5px] uppercase tracking-[0.16em] text-[#8A726C]">
+                Gợi ý bối cảnh cho AI (tùy chọn)
+              </p>
+              <input
+                type="text"
+                value={aiCustomPrompt}
+                onChange={(e) => setAiCustomPrompt(e.target.value)}
+                placeholder="Vd: Chuyến đi Nam Du cùng nhóm bạn 5 đứa, thích giọng vui..."
+                className="w-full rounded-xl border border-black/10 bg-[#FAF8F5] px-3 py-2 text-[12px] text-[#1B1C1A] placeholder:text-[#8A726C]/70 focus:border-black/25 focus:outline-none"
+              />
+            </div>
+
+            <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11.5px] text-[#56423D]">
+              <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={aiIncludeCaptions}
+                  onChange={(e) => setAiIncludeCaptions(e.target.checked)}
+                  className="rounded border-black/20"
+                />
+                <span>Viết luôn chú thích dưới từng ảnh</span>
+              </label>
+              <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={aiOnlyEmpty}
+                  onChange={(e) => setAiOnlyEmpty(e.target.checked)}
+                  className="rounded border-black/20"
+                />
+                <span>Chỉ điền trang trống</span>
+              </label>
+            </div>
+
+            {aiWritingProgress && (
+              <div className="mb-3 flex items-center gap-2 rounded-xl border border-black/10 bg-[#FAF8F5] px-3 py-2 text-[11.5px] font-medium text-[#56423D]">
+                <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" style={{ color: bookAccentHex }} />
+                <span>{aiWritingProgress}</span>
+              </div>
+            )}
+
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                disabled={Boolean(aiWritingProgress)}
+                onClick={() => void handleAiWriteStories("current")}
+                style={{ backgroundColor: bookAccentHex }}
+                className="flex w-full items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-[12.5px] font-semibold text-white shadow-sm transition hover:opacity-90 disabled:opacity-45 cursor-pointer"
+              >
+                <Sparkles className="h-4 w-4" />
+                <span>
+                  {readingMode === "spread"
+                    ? "Nhìn ảnh & viết cho cặp trang đang mở"
+                    : `Nhìn ảnh & viết cho Trang ${String(activeIndex + 1).padStart(2, "0")}`}
+                </span>
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(aiWritingProgress)}
+                onClick={() => void handleAiWriteStories("all")}
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-black/10 bg-[#FAF8F5] px-3 py-2 text-[11.5px] font-medium text-[#56423D] transition hover:bg-[#F3EFE9] disabled:opacity-45 cursor-pointer"
+              >
+                <span>Viết tự động cho toàn bộ cuốn sổ ({pages.length} trang)</span>
+              </button>
+            </div>
+            <p className="mt-2 text-center text-[10.5px] text-[#8A726C]">
+              Giữ nguyên 100% ảnh &amp; bố cục hiện tại · Bấm Cmd+Z nếu muốn quay lại bản cũ.
+            </p>
+          </div>
+        )}
+
+        {/* Popover: Smart Keepsakes Builder */}
+        {openPopover === "keepsake" && activePage && (
+          <KeepsakeBuilderPopover
+            tripId={tripId}
+            tripTitle={tripTitle}
+            pageDate={activePage.date}
+            pageLocation={activePage.location}
+            accentHex={bookAccentHex}
+            existingArtifacts={activePage.artifacts || []}
+            onAddArtifact={(art) =>
+              updatePageAt(activeIndex, (prev) => ({
+                ...prev,
+                artifacts: [...(prev.artifacts || []), art],
+              }))
+            }
+            onDeleteArtifact={(artId) =>
+              updatePageAt(activeIndex, (prev) => ({
+                ...prev,
+                artifacts: (prev.artifacts || []).filter((a) => a.id !== artId),
+              }))
+            }
+            onClose={() => setOpenPopover(null)}
+            showToast={showToast}
+          />
+        )}
+
         {/* Popover: Photo Picker / Upload */}
         {openPopover === "photo" && (
           <div className="mb-2.5 mx-auto w-[min(440px,92vw)] max-h-[65vh] overflow-y-auto rounded-2xl border border-black/10 bg-white/98 p-3.5 shadow-xl backdrop-blur-md">
@@ -6190,6 +7256,156 @@ export function WrapbookStudioView({
               </div>
             )}
 
+            {/* Fine Zoom & Pan Controls */}
+            {currentTargetPhotoId && (() => {
+              const curTr = pages[photoTarget.pageIndex]?.photoTransforms?.[currentTargetPhotoId] || {};
+              const scaleVal = curTr.scale ?? 1;
+              const xVal = curTr.x ?? 0;
+              const yVal = curTr.y ?? 0;
+              const isModified = scaleVal !== 1 || xVal !== 0 || yVal !== 0;
+              return (
+                <div className="mb-3 space-y-2 rounded-xl border border-black/8 bg-[#FAF8F5] px-3 py-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1 font-mono-meta text-[9.5px] uppercase tracking-wider text-[#6D5D53]">
+                      <ZoomIn className="h-3 w-3" />
+                      Thu phóng &amp; Căn vị trí
+                    </span>
+                    {isModified && (
+                      <button
+                        type="button"
+                        onClick={() => handleUpdatePhotoTransform(null)}
+                        className="inline-flex items-center gap-1 text-[10px] font-medium text-[#9D3D26] hover:underline cursor-pointer"
+                      >
+                        <RotateCcw className="h-2.5 w-2.5" />
+                        Đặt lại
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 text-[10px] text-[#56423D]">
+                    <label className="flex flex-col gap-1">
+                      <span>Phóng {Math.round(scaleVal * 100)}%</span>
+                      <input
+                        type="range"
+                        min={1}
+                        max={1.6}
+                        step={0.05}
+                        value={scaleVal}
+                        onChange={(e) =>
+                          handleUpdatePhotoTransform({ scale: parseFloat(e.target.value) })
+                        }
+                        className="w-full accent-[#9D3D26] cursor-pointer"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      <span>Ngang {xVal > 0 ? `+${xVal}%` : `${xVal}%`}</span>
+                      <input
+                        type="range"
+                        min={-25}
+                        max={25}
+                        step={1}
+                        value={xVal}
+                        onChange={(e) =>
+                          handleUpdatePhotoTransform({ x: parseInt(e.target.value, 10) })
+                        }
+                        className="w-full accent-[#9D3D26] cursor-pointer"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      <span>Dọc {yVal > 0 ? `+${yVal}%` : `${yVal}%`}</span>
+                      <input
+                        type="range"
+                        min={-25}
+                        max={25}
+                        step={1}
+                        value={yVal}
+                        onChange={(e) =>
+                          handleUpdatePhotoTransform({ y: parseInt(e.target.value, 10) })
+                        }
+                        className="w-full accent-[#9D3D26] cursor-pointer"
+                      />
+                    </label>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Quick Swap between photos on active page */}
+            {(() => {
+              const pgPhotos = (pages[photoTarget.pageIndex]?.photoIds || [])
+                .map((pid, si) => ({ pid, si, ph: photoMap.get(pid) }))
+                .filter((item): item is { pid: string; si: number; ph: OpenPhotoItem } => Boolean(item.ph));
+              if (pgPhotos.length < 2) return null;
+              return (
+                <div className="mb-3 rounded-xl border border-black/8 bg-[#FAF8F5] px-3 py-2">
+                  <div className="mb-1.5 flex items-center justify-between text-[10px] text-[#6D5D53]">
+                    <span className="inline-flex items-center gap-1 font-mono-meta uppercase tracking-wider">
+                      <ArrowLeftRight className="h-3 w-3" />
+                      Đổi chỗ ảnh trong trang
+                    </span>
+                    <span className="text-[9.5px] text-[#94877F]">
+                      {swapPick ? "Bấm ảnh thứ 2 để hoán đổi" : "Bấm chọn 2 ảnh hoặc kéo thả trực tiếp"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                    {pgPhotos.map(({ pid, si, ph }) => {
+                      const isPicked =
+                        swapPick?.pageIndex === photoTarget.pageIndex &&
+                        swapPick?.slotIndex === si;
+                      return (
+                        <button
+                          key={`${pid}-${si}`}
+                          type="button"
+                          onClick={() => {
+                            if (!swapPick) {
+                              setSwapPick({ pageIndex: photoTarget.pageIndex, slotIndex: si });
+                            } else if (
+                              swapPick.pageIndex === photoTarget.pageIndex &&
+                              swapPick.slotIndex === si
+                            ) {
+                              setSwapPick(null);
+                            } else {
+                              handleSwapPhotoSlots(
+                                swapPick.pageIndex,
+                                swapPick.slotIndex,
+                                photoTarget.pageIndex,
+                                si
+                              );
+                            }
+                          }}
+                          style={isPicked ? { borderColor: bookAccentHex } : undefined}
+                          className={`relative h-11 w-11 shrink-0 overflow-hidden rounded-lg border-2 transition cursor-pointer ${
+                            isPicked ? "ring-2 ring-[#9D3D26]/40 scale-95" : "border-white shadow-2xs"
+                          }`}
+                        >
+                          <img src={ph.imageUrl} alt="" className="h-full w-full object-cover" />
+                          <span className="absolute bottom-0.5 right-0.5 rounded bg-black/65 px-1 font-mono-meta text-[8.5px] text-white">
+                            {si + 1}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {unusedPhotos.length >= 2 && (
+              <button
+                type="button"
+                onClick={() => setOpenPopover("autofill")}
+                style={{ borderColor: `${bookAccentHex}45`, color: bookAccentHex }}
+                className="mb-2.5 flex w-full items-center justify-between rounded-xl border bg-[#FAF8F5] px-3 py-2 text-[11.5px] font-semibold transition hover:bg-[#F3EFE9] cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <Wand2 className="h-3.5 w-3.5" />
+                  Còn {unusedPhotos.length} ảnh chưa lên trang
+                </span>
+                <span className="text-[11px] underline underline-offset-2">
+                  Tự dàn trang ngay →
+                </span>
+              </button>
+            )}
+
             <div className="font-mono-meta text-[9.5px] uppercase tracking-wider text-[#8A726C] mb-1.5">
               Thư viện ảnh trong chuyến đi ({photos.length})
             </div>
@@ -6224,6 +7440,99 @@ export function WrapbookStudioView({
                 })}
               </div>
             )}
+          </div>
+        )}
+
+        {/* Popover: Design Hub (Bố cục · Màu & Giấy · Chữ & Kiểu · Chi tiết) */}
+        {openPopover === "design" && (
+          <div className="mb-2.5 mx-auto w-[min(320px,92vw)] rounded-2xl border border-black/10 bg-white/98 p-3 shadow-xl backdrop-blur-md">
+            <div className="mb-2 flex items-center justify-between px-1">
+              <span
+                className="font-mono-meta text-[10px] font-semibold uppercase tracking-[0.18em]"
+                style={{ color: bookAccentHex }}
+              >
+                Thiết kế trang
+              </span>
+              <button
+                type="button"
+                onClick={() => setOpenPopover(null)}
+                className="rounded-full p-1 text-[#56423D] hover:bg-black/5 cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {(
+                [
+                  { id: "layout", label: "Bố cục", sub: "Chia khung ảnh", icon: LayoutTemplate },
+                  { id: "paper", label: "Màu & Giấy", sub: "Nền giấy, màu nhấn", icon: Palette },
+                  { id: "typography", label: "Chữ & Kiểu", sub: "Font, kích thước", icon: Type },
+                  { id: "editorial", label: "Chi tiết", sub: "GPS, thời tiết, nhạc", icon: Sparkles },
+                ] as const
+              ).map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setOpenPopover(item.id)}
+                    className="flex items-start gap-2 rounded-xl border border-black/8 bg-[#FAF8F5] px-2.5 py-2 text-left transition hover:border-black/20 hover:bg-[#F3EFE9] cursor-pointer"
+                  >
+                    <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: bookAccentHex }} />
+                    <span className="min-w-0">
+                      <span className="block text-[11.5px] font-semibold text-[#1B1C1A]">
+                        {item.label}
+                      </span>
+                      <span className="block text-[9.5px] text-[#7D6D62]">{item.sub}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Popover: Export Hub (PDF chuẩn sách · PNG 2x · In nhanh) */}
+        {openPopover === "export" && (
+          <div className="mb-2.5 mx-auto w-[min(280px,90vw)] rounded-2xl border border-black/10 bg-white/98 p-2 shadow-xl backdrop-blur-md space-y-1">
+            <button
+              type="button"
+              onClick={() => {
+                setOpenPopover(null);
+                setPrintBookletOpen(true);
+              }}
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[12.5px] font-semibold text-[#1B1C1A] hover:bg-[#F3EFE9] cursor-pointer"
+            >
+              <BookOpen className="h-4 w-4 shrink-0" style={{ color: bookAccentHex }} />
+              <span>Xuất PDF chuẩn in sách</span>
+            </button>
+            <button
+              type="button"
+              disabled={exportingPng}
+              onClick={() => {
+                setOpenPopover(null);
+                void handleExportPng();
+              }}
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[12.5px] font-medium text-[#1B1C1A] hover:bg-[#F3EFE9] disabled:opacity-50 cursor-pointer"
+            >
+              {exportingPng ? (
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin" style={{ color: bookAccentHex }} />
+              ) : (
+                <Download className="h-4 w-4 shrink-0 text-[#56423D]" />
+              )}
+              <span>{exportingPng ? "Đang xuất ảnh PNG..." : "Tải trang PNG nét cao (2x)"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setOpenPopover(null);
+                setTimeout(() => window.print(), 100);
+              }}
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[12.5px] font-medium text-[#56423D] hover:bg-[#F3EFE9] cursor-pointer"
+            >
+              <Printer className="h-4 w-4 shrink-0" />
+              <span>In nhanh trang hiện tại</span>
+            </button>
           </div>
         )}
 
@@ -6268,13 +7577,130 @@ export function WrapbookStudioView({
           </div>
         )}
 
-        {/* COMPACT FLOATING DOCK */}
+        {/* COMPACT FLOATING DOCK (or Clean Reader Mode Pill) */}
+        {isCleanReader ? (
+          <nav
+            aria-label="Điều hướng đọc sổ"
+            className="inline-flex max-w-[96vw] flex-nowrap items-center gap-1 rounded-full border border-black/10 bg-white/95 px-2.5 py-1.5 shadow-xl backdrop-blur-md"
+          >
+            <button
+              type="button"
+              onClick={goPrev}
+              disabled={!canPrev}
+              title="Trang trước (←)"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#1B1C1A] transition hover:bg-[#F3EFE9] disabled:opacity-25 cursor-pointer"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setStoryboardOpen(true)}
+              className="rounded-full px-2.5 py-1 font-mono-meta text-[11px] font-semibold text-[#1B1C1A] hover:bg-[#F3EFE9] cursor-pointer"
+            >
+              {readingMode === "cover"
+                ? "Bìa sổ"
+                : `Trang ${String(activeIndex + 1).padStart(2, "0")} / ${String(pages.length).padStart(2, "0")}`}
+            </button>
+            <button
+              type="button"
+              onClick={goNext}
+              disabled={!canNext}
+              title="Trang sau (→)"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#1B1C1A] transition hover:bg-[#F3EFE9] disabled:opacity-25 cursor-pointer"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+            <span className="mx-0.5 h-4 w-[1px] bg-black/10" />
+            {(
+              [
+                { id: "cover", label: "Bìa" },
+                { id: "spread", label: "Mở đôi" },
+                { id: "single", label: "1 trang" },
+              ] as const
+            ).map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => {
+                  if (m.id === "cover") {
+                    closeBookToCover();
+                  } else if (readingMode === "cover") {
+                    setLastInnerMode(m.id);
+                    setCoverExiting(true);
+                    window.setTimeout(() => {
+                      setReadingMode(m.id);
+                      setCoverExiting(false);
+                      triggerStageAnim("spread-in");
+                    }, 210);
+                  } else {
+                    setLastInnerMode(m.id);
+                    setReadingMode(m.id);
+                    triggerStageAnim("spread-in");
+                  }
+                }}
+                className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition cursor-pointer ${
+                  readingMode === m.id
+                    ? "bg-[#1B1C1A] text-white"
+                    : "text-[#56423D] hover:bg-[#F3EFE9]"
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+            {hasGpsPhotos && (
+              <>
+                <span className="mx-0.5 h-4 w-[1px] bg-black/10" />
+                <button
+                  type="button"
+                  onClick={() => setReaderMapOpen(true)}
+                  title="Xem bản đồ lộ trình GPS của chuyến đi"
+                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium text-[#56423D] transition hover:bg-[#F3EFE9] hover:text-[#1B1C1A] cursor-pointer"
+                >
+                  <MapPin className="h-3.5 w-3.5" style={{ color: bookAccentHex }} />
+                  <span>Bản đồ</span>
+                </button>
+              </>
+            )}
+            {canEdit && readerPreview && (
+              <>
+                <span className="mx-0.5 h-4 w-[1px] bg-black/10" />
+                <button
+                  type="button"
+                  onClick={() => setReaderPreview(false)}
+                  style={{ backgroundColor: bookAccentHex }}
+                  className="rounded-full px-3 py-1 text-[11px] font-semibold text-white transition hover:opacity-90 cursor-pointer"
+                >
+                  Chỉnh sửa
+                </button>
+              </>
+            )}
+          </nav>
+        ) : (
         <nav
           aria-label="Công cụ biên tập Wrapbook"
           className="inline-flex max-w-[96vw] flex-nowrap items-center gap-0.5 overflow-x-auto rounded-full border border-black/10 bg-white/96 p-1.5 shadow-xl backdrop-blur-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {canEdit && (
             <>
+              <button
+                type="button"
+                onClick={handleUndo}
+                disabled={!historyMeta.canUndo}
+                title="Hoàn tác (Cmd+Z)"
+                className="inline-flex shrink-0 items-center justify-center rounded-full p-1.5 text-[#56423D] transition hover:bg-[#F3EFE9] disabled:opacity-25 cursor-pointer"
+              >
+                <Undo2 className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={handleRedo}
+                disabled={!historyMeta.canRedo}
+                title="Làm lại (Cmd+Shift+Z)"
+                className="inline-flex shrink-0 items-center justify-center rounded-full p-1.5 text-[#56423D] transition hover:bg-[#F3EFE9] disabled:opacity-25 cursor-pointer"
+              >
+                <Redo2 className="h-3.5 w-3.5" />
+              </button>
+              <span className="mx-0.5 h-4 w-[1px] shrink-0 bg-black/10" />
               <button
                 type="button"
                 onClick={() => {
@@ -6286,6 +7712,60 @@ export function WrapbookStudioView({
               >
                 <ImagePlus className="h-3.5 w-3.5" />
                 <span>Ảnh</span>
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setOpenPopover(openPopover === "autofill" ? null : "autofill")
+                }
+                className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-medium transition cursor-pointer ${
+                  openPopover === "autofill"
+                    ? "bg-[#F3EFE9] text-[#1B1C1A]"
+                    : "text-[#1B1C1A] hover:bg-[#F3EFE9]"
+                }`}
+              >
+                <Wand2 className="h-3.5 w-3.5" style={{ color: bookAccentHex }} />
+                <span>Tự dàn trang</span>
+                {unusedPhotos.length > 0 && (
+                  <span
+                    style={{ backgroundColor: bookAccentHex }}
+                    className="rounded-full px-1.5 py-0.2 text-[9.5px] font-semibold text-white"
+                  >
+                    {unusedPhotos.length}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setOpenPopover(openPopover === "ai-story" ? null : "ai-story")
+                }
+                className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-medium transition cursor-pointer ${
+                  openPopover === "ai-story"
+                    ? "bg-[#F3EFE9] text-[#1B1C1A]"
+                    : "text-[#1B1C1A] hover:bg-[#F3EFE9]"
+                }`}
+              >
+                {aiWritingProgress ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" style={{ color: bookAccentHex }} />
+                ) : (
+                  <Sparkles className="h-3.5 w-3.5" style={{ color: bookAccentHex }} />
+                )}
+                <span>AI Viết lời</span>
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setOpenPopover(openPopover === "keepsake" ? null : "keepsake")
+                }
+                className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-medium transition cursor-pointer ${
+                  openPopover === "keepsake"
+                    ? "bg-[#F3EFE9] text-[#1B1C1A]"
+                    : "text-[#1B1C1A] hover:bg-[#F3EFE9]"
+                }`}
+              >
+                <Stamp className="h-3.5 w-3.5" style={{ color: bookAccentHex }} />
+                <span>Thẻ lưu niệm</span>
               </button>
               <button
                 type="button"
@@ -6319,58 +7799,20 @@ export function WrapbookStudioView({
               <button
                 type="button"
                 onClick={() =>
-                  setOpenPopover(openPopover === "layout" ? null : "layout")
+                  setOpenPopover(openPopover === "design" ? null : "design")
                 }
                 className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-medium transition cursor-pointer ${
-                  openPopover === "layout"
-                    ? "bg-[#F3EFE9] text-[#1B1C1A]"
-                    : "text-[#1B1C1A] hover:bg-[#F3EFE9]"
-                }`}
-              >
-                <LayoutTemplate className="h-3.5 w-3.5" style={{ color: bookAccentHex }} />
-                <span>Bố cục</span>
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setOpenPopover(openPopover === "paper" ? null : "paper")
-                }
-                className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-medium transition cursor-pointer ${
-                  openPopover === "paper"
-                    ? "bg-[#F3EFE9] text-[#1B1C1A]"
-                    : "text-[#1B1C1A] hover:bg-[#F3EFE9]"
-                }`}
-              >
-                <Palette className="h-3.5 w-3.5" style={{ color: bookAccentHex }} />
-                <span>Màu & Giấy</span>
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setOpenPopover(openPopover === "typography" ? null : "typography")
-                }
-                className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-medium transition cursor-pointer ${
-                  openPopover === "typography"
-                    ? "bg-[#F3EFE9] text-[#1B1C1A]"
-                    : "text-[#1B1C1A] hover:bg-[#F3EFE9]"
-                }`}
-              >
-                <Type className="h-3.5 w-3.5" style={{ color: bookAccentHex }} />
-                <span>Chữ & Kiểu</span>
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setOpenPopover(openPopover === "editorial" ? null : "editorial")
-                }
-                className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-medium transition cursor-pointer ${
+                  openPopover === "design" ||
+                  openPopover === "layout" ||
+                  openPopover === "paper" ||
+                  openPopover === "typography" ||
                   openPopover === "editorial"
                     ? "bg-[#F3EFE9] text-[#1B1C1A]"
                     : "text-[#1B1C1A] hover:bg-[#F3EFE9]"
                 }`}
               >
-                <Sparkles className="h-3.5 w-3.5" style={{ color: bookAccentHex }} />
-                <span>Chi tiết</span>
+                <Palette className="h-3.5 w-3.5" style={{ color: bookAccentHex }} />
+                <span>Thiết kế</span>
               </button>
               <button
                 type="button"
@@ -6409,26 +7851,21 @@ export function WrapbookStudioView({
 
           <button
             type="button"
-            onClick={handleExportPng}
-            disabled={exportingPng}
-            title="Tải trang đang xem thành ảnh PNG nét cao"
-            className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-medium text-[#1B1C1A] transition hover:bg-[#F3EFE9] disabled:opacity-50 cursor-pointer"
+            onClick={() =>
+              setOpenPopover(openPopover === "export" ? null : "export")
+            }
+            className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-medium transition cursor-pointer ${
+              openPopover === "export"
+                ? "bg-[#F3EFE9] text-[#1B1C1A]"
+                : "text-[#1B1C1A] hover:bg-[#F3EFE9]"
+            }`}
           >
             {exportingPng ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#9D3D26]" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin" style={{ color: bookAccentHex }} />
             ) : (
               <Download className="h-3.5 w-3.5" />
             )}
-            <span className="hidden sm:inline">{exportingPng ? "Đang xuất" : "PNG"}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-medium text-[#1B1C1A] transition hover:bg-[#F3EFE9] cursor-pointer"
-          >
-            <Printer className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">In PDF</span>
+            <span className="hidden sm:inline">Xuất</span>
           </button>
 
           <button
@@ -6440,7 +7877,55 @@ export function WrapbookStudioView({
             <MoreHorizontal className="h-4 w-4" />
           </button>
         </nav>
+        )}
       </div>
+
+      {/* PAGE STORYBOARD MODAL */}
+      <ReaderGpsMapModal
+        open={readerMapOpen}
+        onClose={() => setReaderMapOpen(false)}
+        tripTitle={tripTitle}
+        totalDistanceKm={totalDistanceKm}
+        accentHex={bookAccentHex}
+        photos={photos}
+        pages={pages}
+        onJumpToPage={(pid) => {
+          onSelectPage(pid);
+          setReadingMode((prev) => (prev === "cover" ? "spread" : prev));
+        }}
+      />
+
+      <PrintBookletModal
+        open={printBookletOpen}
+        onClose={() => setPrintBookletOpen(false)}
+        tripTitle={tripTitle}
+        authorName={authorName}
+        totalDistanceKm={totalDistanceKm}
+        accentHex={bookAccentHex}
+        cover={cover}
+        pages={pages}
+        photos={photos}
+        photoMap={photoMap}
+        onQuickPrintCurrent={() => window.print()}
+      />
+
+      <PageStoryboardModal
+        open={storyboardOpen}
+        pages={pages}
+        activePageId={activePage?.id || ""}
+        photoMap={photoMap}
+        accentHex={bookAccentHex}
+        canEdit={effectiveCanEdit}
+        onSelectPage={(id) => {
+          onSelectPage(id);
+          setReadingMode((prev) => (prev === "cover" ? "spread" : prev));
+        }}
+        onReorderPages={handleReorderPages}
+        onDuplicatePage={handleDuplicatePage}
+        onDeletePage={handleDeletePageAt}
+        onAddPage={handleAddPage}
+        onClose={() => setStoryboardOpen(false)}
+      />
 
       {/* TOAST */}
       {toastMsg && (

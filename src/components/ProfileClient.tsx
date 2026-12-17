@@ -882,10 +882,17 @@ export function ProfileClient({
                         {selectedPoint.lng.toFixed(4)}°E
                       </p>
                       <Link
-                        href={`/trips/${selectedPoint.tripSlug}`}
+                        href={
+                          selectedPoint.tripSlug
+                            ? `/trips/${selectedPoint.tripSlug}`
+                            : "/"
+                        }
+                        prefetch={false}
                         className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-[#355B9F] hover:underline"
                       >
-                        Mở sổ: {selectedPoint.tripTitle}
+                        {selectedPoint.tripSlug
+                          ? `Mở sổ: ${selectedPoint.tripTitle}`
+                          : "Mở trong Kho ký ức"}
                         <ArrowRight className="h-3 w-3" />
                       </Link>
                     </div>

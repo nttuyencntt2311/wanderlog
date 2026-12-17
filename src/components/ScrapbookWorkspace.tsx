@@ -1964,7 +1964,7 @@ export function ScrapbookWorkspace({
             </div>
 
             {currentUser && (
-              <Link
+              <a
                 href="/profile"
                 title="Mở trang cá nhân"
                 className="inline-flex items-center gap-1.5 rounded-full border border-[#DDC0BA]/70 bg-[#F5F3F0] py-1 pl-1 pr-1 transition hover:border-[#9D3D26] hover:bg-[#EFEEEB] xl:pr-2.5"
@@ -1983,7 +1983,7 @@ export function ScrapbookWorkspace({
                 <span className="hidden font-mono-meta text-[11px] text-[#1B1C1A] xl:inline">
                   @{currentUser.username}
                 </span>
-              </Link>
+              </a>
             )}
           </div>
         </div>

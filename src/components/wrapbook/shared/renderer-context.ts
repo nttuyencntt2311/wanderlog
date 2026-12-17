@@ -13,6 +13,11 @@ export type WrapbookPopoverId =
   | "typography"
   | "editorial"
   | "photo"
+  | "autofill"
+  | "ai-story"
+  | "keepsake"
+  | "design"
+  | "export"
   | "more"
   | null;
 

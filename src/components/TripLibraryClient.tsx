@@ -21,6 +21,8 @@ import {
 import { FriendsDrawer } from "./FriendsDrawer";
 import { TripUploader } from "./TripUploader";
 import { MemoryLibraryView } from "./MemoryLibraryView";
+import { WrapbookCoverRenderer } from "./wrapbook/WrapbookCoverRenderer";
+import type { WrapbookCoverConfig } from "@/lib/open-scrapbook-types";
 
 interface TripCardData {
   id: string;
@@ -30,6 +32,8 @@ interface TripCardData {
   coverUrl: string | null;
   coverColor?: string | null;
   coverSubtitle?: string | null;
+  wrapbookCover?: Partial<WrapbookCoverConfig> | null;
+  pageCount?: number;
   visibility: string;
   totalDistanceKm: number;
   startDate: string | null;
@@ -294,7 +298,7 @@ export function TripLibraryClient({
             </button>
 
             <div className="inline-flex items-center gap-1 rounded-full border border-[#EAE2D9]/70 bg-[#F5F3F0] py-1 pl-1 pr-1.5">
-              <Link
+              <a
                 href="/profile"
                 title="Mở trang cá nhân"
                 className="inline-flex items-center gap-1.5 rounded-full pr-1 transition hover:text-[#A9472F]"
@@ -313,7 +317,7 @@ export function TripLibraryClient({
                 <span className="hidden font-mono-meta text-[11px] font-medium xl:inline">
                   @{user.username}
                 </span>
-              </Link>
+              </a>
               <form action={signOutAction}>
                 <button
                   type="submit"
@@ -574,58 +578,49 @@ export function TripLibraryClient({
                 <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                   {filteredTrips.map((trip, idx) => {
                     const palette = getBookPalette(trip, idx);
+                    const syncedCover: WrapbookCoverConfig = {
+                      color: trip.wrapbookCover?.color || palette.bg,
+                      subtitle:
+                        trip.wrapbookCover?.subtitle ??
+                        trip.coverSubtitle ??
+                        formatTripDate(trip.startDate, trip.endDate, trip.createdAt),
+                      coverPhotoId: trip.wrapbookCover?.coverPhotoId ?? null,
+                      layout: trip.wrapbookCover?.layout || "classic",
+                      texture: trip.wrapbookCover?.texture || "linen",
+                      fontStyle: trip.wrapbookCover?.fontStyle || "serif",
+                      foilColor: trip.wrapbookCover?.foilColor,
+                      customTitle: trip.wrapbookCover?.customTitle,
+                      badgeText: trip.wrapbookCover?.badgeText,
+                      showRibbon: trip.wrapbookCover?.showRibbon,
+                      photoFocal: trip.wrapbookCover?.photoFocal,
+                    };
+                    const shelfCoverPhoto = trip.coverUrl
+                      ? {
+                          photoId: trip.wrapbookCover?.coverPhotoId || `cover-${trip.id}`,
+                          imageUrl: trip.coverUrl,
+                          caption: trip.title,
+                          lat: null,
+                          lng: null,
+                        }
+                      : null;
+
                     return (
                       <Link
                         key={trip.id}
                         href={`/trips/${trip.slug}`}
-                        className="group relative flex aspect-[3/4] flex-col justify-between overflow-hidden rounded-r-[18px] rounded-l-[5px] p-5 transition-all duration-300 hover:-translate-y-2.5"
-                        style={{
-                          backgroundColor: palette.bg,
-                          color: palette.text,
-                          boxShadow:
-                            "inset 14px 0 20px rgba(0,0,0,0.26), 0 18px 34px -12px rgba(32,24,18,0.42)",
-                        }}
+                        className="group block transition-transform duration-300 hover:-translate-y-2.5"
                       >
-                        <div
-                          className="pointer-events-none absolute inset-y-0 left-3.5 w-[1.5px]"
-                          style={{ backgroundColor: "rgba(0,0,0,0.24)" }}
+                        <WrapbookCoverRenderer
+                          compact
+                          cover={syncedCover}
+                          tripTitle={trip.title}
+                          authorName={user.displayName || `@${user.username}`}
+                          pageCount={trip.pageCount || Math.max(1, Math.ceil(trip.photoCount / 2))}
+                          photoCount={trip.photoCount}
+                          totalDistanceKm={trip.totalDistanceKm}
+                          coverPhoto={shelfCoverPhoto}
+                          canEdit={false}
                         />
-                        <div
-                          className="pointer-events-none absolute bottom-0 right-6 h-9 w-3.5"
-                          style={{
-                            backgroundColor: palette.accent,
-                            clipPath: "polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%)",
-                          }}
-                        />
-                        <div className="pl-2.5 flex items-center justify-between font-mono-meta text-[9px] uppercase tracking-[0.2em] opacity-80">
-                          <span>WANDERLOG</span>
-                          <span>{trip.photoCount} ẢNH</span>
-                        </div>
-
-                        <div className="pl-2.5 my-auto space-y-3 text-center">
-                          {trip.coverUrl && (
-                            <div className="mx-auto w-28 aspect-[4/3] overflow-hidden rounded-md border-2 border-white/85 shadow">
-                              <img
-                                src={trip.coverUrl}
-                                alt={trip.title}
-                                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                              />
-                            </div>
-                          )}
-                          <h2 className="font-headline text-[19px] font-bold leading-snug line-clamp-2">
-                            {trip.title}
-                          </h2>
-                          <div className="font-mono-meta text-[10px] opacity-75">
-                            {formatTripDate(trip.startDate, trip.endDate, trip.createdAt)}
-                          </div>
-                        </div>
-
-                        <div className="pl-2.5 flex items-center justify-between font-mono-meta text-[9.5px] opacity-80">
-                          <span>{trip.totalDistanceKm} km</span>
-                          <span className="inline-flex items-center gap-1 group-hover:translate-x-0.5 transition">
-                            Mở sổ <ArrowRight className="h-3 w-3" />
-                          </span>
-                        </div>
                       </Link>
                     );
                   })}

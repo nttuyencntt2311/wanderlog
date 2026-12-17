@@ -122,6 +122,12 @@ export type WrapbookStyleId =
 
 export type PhotoFocalPos = "top" | "center" | "bottom";
 
+export interface PhotoTransform {
+  scale?: number;
+  x?: number;
+  y?: number;
+}
+
 export type WrapbookBookSize = "spread" | "magazine" | "square" | "pocket";
 
 export type WrapbookDecorPreset =
@@ -140,18 +146,27 @@ export interface WrapbookPageSticker {
   scale: number;
 }
 
+export type WrapbookKeepsakeCorner =
+  | "bottom-right"
+  | "bottom-left"
+  | "top-right"
+  | "top-left";
+
 export interface WrapbookMemoryArtifact {
   id: string;
-  kind: "ticket" | "receipt";
+  kind: "ticket" | "ferry" | "receipt" | "postmark";
   x: number;
   y: number;
   rotation: number;
-  // Ticket fields
+  corner?: WrapbookKeepsakeCorner;
+  // Ticket & Ferry fields
   fromCode?: string;
   fromCity?: string;
   toCode?: string;
   toCity?: string;
   carrier?: string;
+  vesselName?: string;
+  departureTime?: string;
   seat?: string;
   passenger?: string;
   date?: string;
@@ -162,6 +177,9 @@ export interface WrapbookMemoryArtifact {
   items?: { name: string; price: string }[];
   total?: string;
   note?: string;
+  // Postmark fields
+  stampText?: string;
+  postalCode?: string;
 }
 
 export interface WrapbookInkStroke {
@@ -172,23 +190,50 @@ export interface WrapbookInkStroke {
   points: [number, number][];
 }
 
+export type WrapbookCoverLayoutId =
+  | "swiss"
+  | "quarter-cloth"
+  | "crop-editorial"
+  | "specimen"
+  | "brutalist"
+  | "monolith"
+  | "classic"
+  | "fullbleed"
+  | "arch"
+  | "polaroid"
+  | "editorial"
+  | "minimal";
+
+export type WrapbookCoverTextureId = "linen" | "leather" | "paper" | "clean";
+export type WrapbookCoverFontId = "serif" | "editorial" | "sans" | "mono";
+
 export interface WrapbookCoverConfig {
   color: string;
   subtitle: string;
   coverPhotoId: string | null;
   bookSize?: WrapbookBookSize;
+  layout?: WrapbookCoverLayoutId;
+  texture?: WrapbookCoverTextureId;
+  fontStyle?: WrapbookCoverFontId;
+  foilColor?: string;
+  customTitle?: string;
+  badgeText?: string;
+  showRibbon?: boolean;
+  photoFocal?: PhotoFocalPos;
 }
 
 export interface WrapbookPage {
   id: string;
   style: WrapbookStyleId;
   title: string;
+  subtitle?: string;
   date: string;
   location: string;
   mood: string;
   story: string;
   photoIds: string[];
   photoFocals?: Record<string, PhotoFocalPos>;
+  photoTransforms?: Record<string, PhotoTransform>;
   paperBg?: string;
   decorPreset?: WrapbookDecorPreset;
   stickers?: WrapbookPageSticker[];

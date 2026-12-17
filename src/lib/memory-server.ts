@@ -5,13 +5,21 @@ import {
   slugifyVi,
 } from "@/lib/memory-categories";
 
+// Cache userIds whose default categories have already been verified/seeded
+const seededCategoryUsers = new Set<string>();
+
 /**
  * Lazily seeds the 12 default Memory Categories & their Subcategories
- * the first time a user opens Personal Memory Archive. Idempotent.
+ * the first time a user opens Personal Memory Archive. Idempotent & cached.
  */
 export async function ensureDefaultCategories(userId: string) {
+  if (seededCategoryUsers.has(userId)) return;
+
   const existingCount = await prisma.memoryCategory.count({ where: { userId } });
-  if (existingCount > 0) return;
+  if (existingCount > 0) {
+    seededCategoryUsers.add(userId);
+    return;
+  }
 
   for (let i = 0; i < DEFAULT_MEMORY_CATEGORIES.length; i++) {
     const seed = DEFAULT_MEMORY_CATEGORIES[i];
@@ -42,6 +50,8 @@ export async function ensureDefaultCategories(userId: string) {
       });
     }
   }
+
+  seededCategoryUsers.add(userId);
 }
 
 export interface PhotoClassificationInput {
@@ -54,97 +64,132 @@ export interface PhotoClassificationInput {
 
 /**
  * Synchronizes many-to-many Categories, Subcategories, Tags, and Collections
- * for a single photo owned by `userId`.
+ * for a single photo owned by `userId`. Optimized to skip empty lookups & run in parallel.
  */
 export async function syncPhotoClassifications(
   photoId: string,
   userId: string,
   input: PhotoClassificationInput
 ) {
-  if (Array.isArray(input.categoryIds)) {
-    const ownedCats = await prisma.memoryCategory.findMany({
-      where: { userId, id: { in: input.categoryIds } },
-      select: { id: true },
-    });
-    const validIds = ownedCats.map((c) => c.id);
-    const primaryId =
-      input.primaryCategoryId && validIds.includes(input.primaryCategoryId)
-        ? input.primaryCategoryId
-        : validIds[0] || null;
+  const tasks: Promise<unknown>[] = [];
 
-    await prisma.photoCategory.deleteMany({ where: { photoId } });
-    if (validIds.length > 0) {
-      await prisma.photoCategory.createMany({
-        data: validIds.map((categoryId) => ({
-          photoId,
-          categoryId,
-          isPrimary: categoryId === primaryId,
-        })),
-        skipDuplicates: true,
-      });
-    }
-    await prisma.photo.update({
-      where: { id: photoId },
-      data: { primaryCategoryId: primaryId },
-    });
+  if (Array.isArray(input.categoryIds)) {
+    tasks.push(
+      (async () => {
+        const validIds =
+          input.categoryIds!.length > 0
+            ? (
+                await prisma.memoryCategory.findMany({
+                  where: { userId, id: { in: input.categoryIds } },
+                  select: { id: true },
+                })
+              ).map((c) => c.id)
+            : [];
+
+        const primaryId =
+          input.primaryCategoryId && validIds.includes(input.primaryCategoryId)
+            ? input.primaryCategoryId
+            : validIds[0] || null;
+
+        await prisma.photoCategory.deleteMany({ where: { photoId } });
+        await Promise.all([
+          validIds.length > 0
+            ? prisma.photoCategory.createMany({
+                data: validIds.map((categoryId) => ({
+                  photoId,
+                  categoryId,
+                  isPrimary: categoryId === primaryId,
+                })),
+                skipDuplicates: true,
+              })
+            : Promise.resolve(),
+          prisma.photo.update({
+            where: { id: photoId },
+            data: { primaryCategoryId: primaryId },
+          }),
+        ]);
+      })()
+    );
   } else if (input.primaryCategoryId !== undefined) {
-    await prisma.photo.update({
-      where: { id: photoId },
-      data: { primaryCategoryId: input.primaryCategoryId || null },
-    });
+    tasks.push(
+      prisma.photo.update({
+        where: { id: photoId },
+        data: { primaryCategoryId: input.primaryCategoryId || null },
+      })
+    );
   }
 
   if (Array.isArray(input.subcategoryIds)) {
-    const ownedSubs = await prisma.memorySubcategory.findMany({
-      where: { userId, id: { in: input.subcategoryIds } },
-      select: { id: true },
-    });
-    await prisma.photoSubcategory.deleteMany({ where: { photoId } });
-    if (ownedSubs.length > 0) {
-      await prisma.photoSubcategory.createMany({
-        data: ownedSubs.map((s) => ({
-          photoId,
-          subcategoryId: s.id,
-        })),
-        skipDuplicates: true,
-      });
-    }
+    tasks.push(
+      (async () => {
+        const ownedSubs =
+          input.subcategoryIds!.length > 0
+            ? await prisma.memorySubcategory.findMany({
+                where: { userId, id: { in: input.subcategoryIds } },
+                select: { id: true },
+              })
+            : [];
+        await prisma.photoSubcategory.deleteMany({ where: { photoId } });
+        if (ownedSubs.length > 0) {
+          await prisma.photoSubcategory.createMany({
+            data: ownedSubs.map((s) => ({
+              photoId,
+              subcategoryId: s.id,
+            })),
+            skipDuplicates: true,
+          });
+        }
+      })()
+    );
   }
 
   if (Array.isArray(input.tags)) {
-    const cleanNames = Array.from(
-      new Set(input.tags.map(normalizeTagName).filter(Boolean))
-    ).slice(0, 30);
+    tasks.push(
+      (async () => {
+        const cleanNames = Array.from(
+          new Set(input.tags!.map(normalizeTagName).filter(Boolean))
+        ).slice(0, 30);
 
-    await prisma.photoTag.deleteMany({ where: { photoId } });
-    if (cleanNames.length > 0) {
-      const tagRecords = await Promise.all(
-        cleanNames.map((name) =>
-          prisma.memoryTag.upsert({
-            where: { userId_name: { userId, name } },
-            update: {},
-            create: { userId, name },
-          })
-        )
-      );
-      await prisma.photoTag.createMany({
-        data: tagRecords.map((t) => ({ photoId, tagId: t.id })),
-        skipDuplicates: true,
-      });
-    }
+        await prisma.photoTag.deleteMany({ where: { photoId } });
+        if (cleanNames.length > 0) {
+          const tagRecords = await Promise.all(
+            cleanNames.map((name) =>
+              prisma.memoryTag.upsert({
+                where: { userId_name: { userId, name } },
+                update: {},
+                create: { userId, name },
+              })
+            )
+          );
+          await prisma.photoTag.createMany({
+            data: tagRecords.map((t) => ({ photoId, tagId: t.id })),
+            skipDuplicates: true,
+          });
+        }
+      })()
+    );
   }
 
   if (Array.isArray(input.collectionIds)) {
-    const ownedCols = await prisma.memoryCollection.findMany({
-      where: { userId, id: { in: input.collectionIds } },
-      select: { id: true },
-    });
-    await prisma.collectionPhoto.deleteMany({ where: { photoId } });
-    if (ownedCols.length > 0) {
-      await prisma.collectionPhoto.createMany({
-        data: ownedCols.map((c) => ({ collectionId: c.id, photoId })),
-        skipDuplicates: true,
-      });
-    }
+    tasks.push(
+      (async () => {
+        const ownedCols =
+          input.collectionIds!.length > 0
+            ? await prisma.memoryCollection.findMany({
+                where: { userId, id: { in: input.collectionIds } },
+                select: { id: true },
+              })
+            : [];
+        await prisma.collectionPhoto.deleteMany({ where: { photoId } });
+        if (ownedCols.length > 0) {
+          await prisma.collectionPhoto.createMany({
+            data: ownedCols.map((c) => ({ collectionId: c.id, photoId })),
+            skipDuplicates: true,
+          });
+        }
+      })()
+    );
   }
+
+  await Promise.all(tasks);
 }

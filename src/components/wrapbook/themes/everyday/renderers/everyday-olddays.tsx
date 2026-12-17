@@ -2,7 +2,7 @@
 
 import React from "react";
 import { ImagePlus } from "lucide-react";
-import type { WrapbookPage } from "@/lib/types";
+import type { WrapbookPage } from "@/lib/open-scrapbook-types";
 import {
   getEverydayOlddaysLayout,
   getPhotoFocalClass,
@@ -106,7 +106,7 @@ export function renderEverydayOlddaysPageInner(
   const openPicker = (slotIndex: number) => (e: React.MouseEvent) => {
     e.stopPropagation();
     if (!canEdit) return;
-    onSelectPage(pageIndex);
+    onSelectPage(pg.id);
     setPhotoTarget({ pageIndex, slotIndex });
     setOpenPopover("photo");
   };
@@ -120,7 +120,7 @@ export function renderEverydayOlddaysPageInner(
     const photo = pid ? photoMap.get(pid) : undefined;
     const darkSlot = opts?.dark ?? isDark;
     const rounded = opts?.rounded ?? "";
-    const focalClass = getPhotoFocalClass(pg, slotIndex);
+    const focalClass = pid ? getPhotoFocalClass(pg, pid) : "object-center";
 
     if (photo?.imageUrl) {
       return (

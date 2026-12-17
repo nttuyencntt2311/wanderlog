@@ -118,6 +118,10 @@ async function HomeContent() {
           (i as { kind?: string }).kind === "note")
     ).length;
 
+    const wrapbookPages = Array.isArray(rawCanvas?.wrapbookPages)
+      ? rawCanvas.wrapbookPages
+      : [];
+
     return {
       id: t.id,
       title: t.title,
@@ -126,6 +130,22 @@ async function HomeContent() {
       coverUrl: matchedCoverPhoto || t.coverUrl || t.photos[0]?.imageUrl || null,
       coverColor,
       coverSubtitle,
+      wrapbookCover: rawCover
+        ? {
+            color: coverColor || "#EAE5DC",
+            subtitle: coverSubtitle || "",
+            coverPhotoId,
+            layout: typeof rawCover.layout === "string" ? rawCover.layout : undefined,
+            texture: typeof rawCover.texture === "string" ? rawCover.texture : undefined,
+            fontStyle: typeof rawCover.fontStyle === "string" ? rawCover.fontStyle : undefined,
+            foilColor: typeof rawCover.foilColor === "string" ? rawCover.foilColor : undefined,
+            customTitle: typeof rawCover.customTitle === "string" ? rawCover.customTitle : undefined,
+            badgeText: typeof rawCover.badgeText === "string" ? rawCover.badgeText : undefined,
+            showRibbon: typeof rawCover.showRibbon === "boolean" ? rawCover.showRibbon : undefined,
+            photoFocal: typeof rawCover.photoFocal === "string" ? rawCover.photoFocal : undefined,
+          }
+        : null,
+      pageCount: wrapbookPages.length,
       visibility: t.visibility,
       totalDistanceKm: t.totalDistanceKm,
       startDate: t.startDate ? t.startDate.toISOString() : null,

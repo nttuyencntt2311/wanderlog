@@ -1123,7 +1123,7 @@ export function MemoryLibraryView({
         {/* Fixed Pinned Profile Footer (ALWAYS visible at bottom-left, never scrolled away) */}
         {currentUser && (
           <div className="shrink-0 border-t border-[#EAE2D9] bg-white/95 px-3 py-2.5">
-            <Link
+            <a
               href="/profile"
               className="group flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition hover:bg-[#FAF8F5]"
             >
@@ -1147,7 +1147,7 @@ export function MemoryLibraryView({
                 </p>
               </div>
               <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#94877F] transition group-hover:text-[#A9472F]" />
-            </Link>
+            </a>
           </div>
         )}
       </aside>
@@ -1958,13 +1958,13 @@ export function MemoryLibraryView({
             <span>Tủ sổ</span>
           </button>
         )}
-        <Link
+        <a
           href="/profile"
           className="inline-flex flex-col items-center gap-0.5 text-[10.5px] font-medium text-[#65463B]"
         >
           <UserIcon className="h-4 w-4" />
           <span>Hồ sơ</span>
-        </Link>
+        </a>
       </nav>
 
       {/* ================================================================= */}

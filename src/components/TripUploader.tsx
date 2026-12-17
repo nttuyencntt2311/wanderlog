@@ -14,6 +14,8 @@ import {
   Images,
   Check,
   Sparkles,
+  Star,
+  ImagePlus,
 } from "lucide-react";
 import {
   processPhotoBeforeUpload,
@@ -105,6 +107,7 @@ export function TripUploader({
 }: TripUploaderProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const coverInputRef = useRef<HTMLInputElement>(null);
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -118,6 +121,12 @@ export function TripUploader({
   const [selectedArchiveIds, setSelectedArchiveIds] = useState<string[]>([]);
 
   const [stagedPhotos, setStagedPhotos] = useState<StagedPhoto[]>([]);
+  const [customCover, setCustomCover] = useState<
+    | { kind: "archive"; id: string; url: string }
+    | { kind: "staged"; id: string; url: string }
+    | { kind: "upload"; previewUrl: string; processed: ProcessedPhoto; fileName: string }
+    | null
+  >(null);
   const [processingFiles, setProcessingFiles] = useState(false);
   const [isDraggingOver, setIsDraggingOver] = useState(false);
   const [status, setStatus] = useState("");
@@ -163,6 +172,15 @@ export function TripUploader({
     );
   };
 
+  const allArchiveSelected =
+    archivePhotos.length > 0 && selectedArchiveIds.length === archivePhotos.length;
+
+  const toggleSelectAllArchive = () => {
+    setSelectedArchiveIds(
+      allArchiveSelected ? [] : archivePhotos.map((photo) => photo.id)
+    );
+  };
+
   const handleFilesSelected = async (incomingFiles: FileList | File[]) => {
     const fileArray = Array.from(incomingFiles).filter(
       (f) => f.type.startsWith("image/") || f.type.startsWith("video/")
@@ -197,22 +215,68 @@ export function TripUploader({
     setStatus("");
   };
 
+  const clearCustomCover = () => {
+    setCustomCover((prev) => {
+      if (prev?.kind === "upload") URL.revokeObjectURL(prev.previewUrl);
+      return null;
+    });
+  };
+
+  const handleCoverFileSelected = async (file: File) => {
+    if (!file.type.startsWith("image/")) return;
+    setProcessingFiles(true);
+    setStatus("Đang xử lý ảnh bìa riêng...");
+    try {
+      const processed = await processPhotoBeforeUpload(file);
+      const previewUrl = URL.createObjectURL(processed.uploadFile);
+      setCustomCover((prev) => {
+        if (prev?.kind === "upload") URL.revokeObjectURL(prev.previewUrl);
+        return { kind: "upload", previewUrl, processed, fileName: file.name };
+      });
+    } catch (err) {
+      console.error("Không thể xử lý ảnh bìa:", err);
+    } finally {
+      setProcessingFiles(false);
+      setStatus("");
+    }
+  };
+
   const removeStaged = (id: string) => {
     setStagedPhotos((prev) => {
       const target = prev.find((p) => p.id === id);
       if (target) URL.revokeObjectURL(target.previewUrl);
       return prev.filter((p) => p.id !== id);
     });
+    setCustomCover((prev) => (prev?.kind === "staged" && prev.id === id ? null : prev));
   };
 
   const totalSelectedCount = selectedArchiveIds.length + stagedPhotos.length;
 
   const previewCoverUrl =
+    (customCover
+      ? customCover.kind === "upload"
+        ? customCover.previewUrl
+        : customCover.url
+      : null) ||
     (selectedArchiveIds.length > 0
       ? archivePhotos.find((p) => p.id === selectedArchiveIds[0])?.imageUrl
       : null) ||
     stagedPhotos[0]?.previewUrl ||
     null;
+
+  const activeCoverArchiveId =
+    customCover?.kind === "archive"
+      ? customCover.id
+      : !customCover && selectedArchiveIds.length > 0
+      ? selectedArchiveIds[0]
+      : null;
+
+  const activeCoverStagedId =
+    customCover?.kind === "staged"
+      ? customCover.id
+      : !customCover && selectedArchiveIds.length === 0 && stagedPhotos.length > 0
+      ? stagedPhotos[0].id
+      : null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -220,6 +284,43 @@ export function TripUploader({
 
     setLoading(true);
     try {
+      let cachedSign: {
+        apiKey: string;
+        timestamp: number;
+        folder: string;
+        signature: string;
+        cloudName: string;
+      } | null = null;
+      const getSign = async () => {
+        if (cachedSign) return cachedSign;
+        const signRes = await fetch("/api/cloudinary/sign", { method: "POST" });
+        if (!signRes.ok) throw new Error("Không thể ký upload Cloudinary");
+        cachedSign = await signRes.json();
+        return cachedSign!;
+      };
+
+      let resolvedCoverUrl: string | undefined =
+        customCover?.kind === "archive" ? customCover.url : undefined;
+
+      if (customCover?.kind === "upload") {
+        setStatus("Đang tải ảnh bìa riêng...");
+        const sign = await getSign();
+        const coverForm = new FormData();
+        coverForm.append("file", customCover.processed.uploadFile, "cover.webp");
+        coverForm.append("api_key", sign.apiKey);
+        coverForm.append("timestamp", String(sign.timestamp));
+        coverForm.append("folder", sign.folder);
+        coverForm.append("signature", sign.signature);
+        const coverRes = await fetch(
+          `https://api.cloudinary.com/v1_1/${sign.cloudName}/image/upload`,
+          { method: "POST", body: coverForm }
+        );
+        const coverData = await coverRes.json();
+        if (typeof coverData?.secure_url === "string") {
+          resolvedCoverUrl = coverData.secure_url;
+        }
+      }
+
       setStatus("Đang đóng gáy cuốn Wrapbook mới...");
       const tripRes = await fetch("/api/trips", {
         method: "POST",
@@ -231,6 +332,7 @@ export function TripUploader({
           paperColor: activeTheme.paperColor,
           paperTexture,
           inkColor: activeTheme.inkColor,
+          coverUrl: resolvedCoverUrl,
           existingPhotoIds: selectedArchiveIds,
         }),
       });
@@ -238,11 +340,10 @@ export function TripUploader({
       const trip = await tripRes.json();
 
       if (stagedPhotos.length > 0) {
-        const signRes = await fetch("/api/cloudinary/sign", { method: "POST" });
-        if (!signRes.ok) throw new Error("Không thể ký upload Cloudinary");
-        const sign = await signRes.json();
+        const sign = await getSign();
 
         const uploadedPhotos = [];
+        let stagedCoverUrl: string | null = null;
         for (let i = 0; i < stagedPhotos.length; i++) {
           const item = stagedPhotos[i];
           setStatus(`Đang tải lên ảnh mới ${i + 1}/${stagedPhotos.length}...`);
@@ -268,6 +369,10 @@ export function TripUploader({
           );
           const cloudData = await cloudRes.json();
 
+          if (customCover?.kind === "staged" && customCover.id === item.id) {
+            stagedCoverUrl = cloudData.secure_url;
+          }
+
           const parsedLat = parseFloat(item.manualLat);
           const parsedLng = parseFloat(item.manualLng);
           uploadedPhotos.push({
@@ -288,12 +393,21 @@ export function TripUploader({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ photos: uploadedPhotos }),
         });
+
+        if (stagedCoverUrl) {
+          await fetch(`/api/trips/${trip.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ coverUrl: stagedCoverUrl }),
+          });
+        }
       }
 
       setTitle("");
       setDescription("");
       setSelectedArchiveIds([]);
       setStagedPhotos([]);
+      clearCustomCover();
       setStatus("");
       onClose?.();
       router.push(`/trips/${trip.slug}?edit=1`);
@@ -385,23 +499,65 @@ export function TripUploader({
                 </div>
 
                 {/* Cover Photo Window */}
-                <div className="relative my-2.5 ml-2.5 flex-1 overflow-hidden rounded-xl border border-black/5 bg-white/80 shadow-2xs">
+                <div className="group/cover relative my-2.5 ml-2.5 flex-1 overflow-hidden rounded-xl border border-black/5 bg-white/80 shadow-2xs">
+                  <input
+                    ref={coverInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) {
+                        void handleCoverFileSelected(f);
+                        e.target.value = "";
+                      }
+                    }}
+                  />
                   {previewCoverUrl ? (
-                    <img
-                      src={previewCoverUrl}
-                      alt="Ảnh bìa Wrapbook"
-                      className="h-full w-full object-cover"
-                    />
+                    <>
+                      <img
+                        src={previewCoverUrl}
+                        alt="Ảnh bìa Wrapbook"
+                        className="h-full w-full object-cover"
+                      />
+                      <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-gradient-to-t from-black/65 via-black/25 to-transparent p-2 opacity-0 transition group-hover/cover:opacity-100">
+                        <button
+                          type="button"
+                          onClick={() => coverInputRef.current?.click()}
+                          className="inline-flex items-center gap-1 rounded-lg bg-white/95 px-2 py-1 text-[10px] font-semibold text-[#1B1C1A] shadow-xs transition hover:bg-white cursor-pointer"
+                        >
+                          <ImagePlus className="h-3 w-3 text-[#A9472F]" />
+                          Đổi ảnh bìa
+                        </button>
+                        {customCover && (
+                          <button
+                            type="button"
+                            onClick={clearCustomCover}
+                            title="Gỡ ảnh bìa riêng"
+                            className="flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80 cursor-pointer"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        )}
+                      </div>
+                    </>
                   ) : (
-                    <div className="flex h-full flex-col items-center justify-center p-3 text-center">
+                    <button
+                      type="button"
+                      onClick={() => coverInputRef.current?.click()}
+                      className="flex h-full w-full flex-col items-center justify-center p-3 text-center transition hover:bg-white cursor-pointer"
+                    >
                       <Sparkles
                         style={{ color: activeTheme.inkColor }}
                         className="h-5 w-5 opacity-60"
                       />
-                      <span className="mt-1.5 text-[10.5px] text-[#94877F]">
-                        Chọn ảnh để làm bìa
+                      <span className="mt-1.5 text-[10.5px] font-medium text-[#65463B]">
+                        Chọn ảnh bìa riêng
                       </span>
-                    </div>
+                      <span className="mt-0.5 text-[9.5px] text-[#94877F]">
+                        Tải từ máy hoặc bấm &ldquo;Đặt bìa&rdquo;
+                      </span>
+                    </button>
                   )}
                 </div>
 
@@ -413,12 +569,11 @@ export function TripUploader({
                   >
                     {title.trim() || "Cuốn sổ ký ức mới"}
                   </p>
-                  <p className="mt-1 line-clamp-1 text-[10.5px] text-[#65463B]">
-                    {description.trim() ||
-                      (totalSelectedCount > 0
-                        ? `${totalSelectedCount} khoảnh khắc được lưu giữ`
-                        : "Mỗi khoảnh khắc đều xứng đáng có một trang")}
-                  </p>
+                  {description.trim() && (
+                    <p className="mt-1 line-clamp-1 text-[10.5px] text-[#65463B]">
+                      {description.trim()}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
@@ -562,36 +717,36 @@ export function TripUploader({
 
           {/* Dual Photo Source Switcher */}
           <div className="flex flex-1 flex-col space-y-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="inline-flex rounded-xl border border-[#EAE2D9] bg-[#FAF8F5] p-1">
                 <button
                   type="button"
                   onClick={() => setSourceTab("archive")}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-[12px] font-medium transition cursor-pointer ${
                     sourceTab === "archive"
                       ? "bg-white text-[#A9472F] shadow-2xs"
                       : "text-[#65463B] hover:text-[#1B1C1A]"
                   }`}
                 >
-                  <Images className="h-3.5 w-3.5" />
+                  <Images className="h-3.5 w-3.5 shrink-0" />
                   <span>Chọn từ Kho ký ức ({selectedArchiveIds.length})</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setSourceTab("upload")}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-[12px] font-medium transition cursor-pointer ${
                     sourceTab === "upload"
                       ? "bg-white text-[#A9472F] shadow-2xs"
                       : "text-[#65463B] hover:text-[#1B1C1A]"
                   }`}
                 >
-                  <UploadCloud className="h-3.5 w-3.5" />
+                  <UploadCloud className="h-3.5 w-3.5 shrink-0" />
                   <span>Tải từ máy ({stagedPhotos.length})</span>
                 </button>
               </div>
 
               {totalSelectedCount > 0 && (
-                <span className="font-mono-meta text-[11px] text-[#A9472F]">
+                <span className="whitespace-nowrap font-mono-meta text-[11px] text-[#A9472F]">
                   Tổng {totalSelectedCount} ảnh
                 </span>
               )}
@@ -625,39 +780,96 @@ export function TripUploader({
                     </button>
                   </div>
                 ) : (
-                  <div className="grid max-h-[230px] grid-cols-4 gap-2 overflow-y-auto pr-1 sm:grid-cols-5">
-                    {archivePhotos.map((photo) => {
-                      const checked = selectedArchiveIds.includes(photo.id);
-                      const orderIdx = selectedArchiveIds.indexOf(photo.id);
-                      return (
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-0.5">
+                      <div className="flex items-center gap-2">
                         <button
-                          key={photo.id}
                           type="button"
-                          onClick={() => toggleArchivePhoto(photo.id)}
-                          className={`group relative aspect-square overflow-hidden rounded-xl border transition cursor-pointer ${
-                            checked
-                              ? "border-[#A9472F] ring-2 ring-[#A9472F]/80"
-                              : "border-[#EAE2D9] hover:border-[#A9472F]/50"
-                          }`}
+                          onClick={toggleSelectAllArchive}
+                          className="whitespace-nowrap rounded-lg border border-[#EAE2D9] bg-white px-2.5 py-1 text-[11px] font-medium text-[#65463B] transition hover:border-[#A9472F] hover:text-[#A9472F] cursor-pointer"
                         >
-                          <img
-                            src={photo.imageUrl}
-                            alt={photo.caption || "Ký ức"}
-                            loading="lazy"
-                            className="h-full w-full object-cover"
-                          />
-                          <span
-                            className={`absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-semibold transition ${
-                              checked
-                                ? "bg-[#A9472F] text-white shadow-xs"
-                                : "border border-white/80 bg-black/30 text-transparent group-hover:bg-black/50"
-                            }`}
-                          >
-                            {checked ? orderIdx + 1 : <Check className="h-3 w-3" />}
-                          </span>
+                          {allArchiveSelected
+                            ? "Bỏ chọn tất cả"
+                            : `Chọn tất cả (${archivePhotos.length})`}
                         </button>
-                      );
-                    })}
+                        {selectedArchiveIds.length > 0 && !allArchiveSelected && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedArchiveIds([])}
+                            className="whitespace-nowrap text-[11px] text-[#94877F] transition hover:text-[#A9472F] cursor-pointer"
+                          >
+                            Bỏ chọn
+                          </button>
+                        )}
+                      </div>
+                      <span className="text-[10.5px] text-[#94877F]">
+                        Rê chuột vào ảnh → bấm <strong className="font-medium text-[#65463B]">Đặt bìa</strong> để chọn bìa riêng
+                      </span>
+                    </div>
+
+                    <div className="max-h-[210px] overflow-y-auto pr-1">
+                      <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+                        {archivePhotos.map((photo) => {
+                          const checked = selectedArchiveIds.includes(photo.id);
+                          const orderIdx = selectedArchiveIds.indexOf(photo.id);
+                          const isCover = activeCoverArchiveId === photo.id;
+                          return (
+                            <div
+                              key={photo.id}
+                              className={`group relative w-full aspect-square overflow-hidden rounded-xl border transition ${
+                                checked
+                                  ? "border-[#A9472F] ring-2 ring-[#A9472F]/80"
+                                  : isCover
+                                  ? "border-[#A9472F]/70 ring-1 ring-[#A9472F]/50"
+                                  : "border-[#EAE2D9] hover:border-[#A9472F]/50"
+                              }`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => toggleArchivePhoto(photo.id)}
+                                className="absolute inset-0 block h-full w-full cursor-pointer"
+                              >
+                                <img
+                                  src={photo.imageUrl}
+                                  alt={photo.caption || "Ký ức"}
+                                  loading="lazy"
+                                  className="absolute inset-0 h-full w-full object-cover"
+                                />
+                                <span
+                                  className={`absolute right-1.5 top-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-semibold transition ${
+                                    checked
+                                      ? "bg-[#A9472F] text-white shadow-xs"
+                                      : "border border-white/80 bg-black/30 text-transparent group-hover:bg-black/50"
+                                  }`}
+                                >
+                                  {checked ? orderIdx + 1 : <Check className="h-3 w-3" />}
+                                </span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setCustomCover({
+                                    kind: "archive",
+                                    id: photo.id,
+                                    url: photo.imageUrl,
+                                  })
+                                }
+                                title="Chọn ảnh này làm bìa sổ"
+                                className={`absolute bottom-1.5 left-1.5 z-10 inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[9.5px] font-semibold shadow-xs transition cursor-pointer ${
+                                  isCover
+                                    ? "bg-[#A9472F] text-white opacity-100"
+                                    : "bg-black/60 text-white opacity-0 hover:bg-[#A9472F] group-hover:opacity-100"
+                                }`}
+                              >
+                                <Star className={`h-2.5 w-2.5 ${isCover ? "fill-white" : ""}`} />
+                                <span>{isCover ? "Bìa" : "Đặt bìa"}</span>
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
@@ -712,27 +924,51 @@ export function TripUploader({
                 </div>
 
                 {stagedPhotos.length > 0 && (
-                  <div className="grid max-h-[160px] grid-cols-4 gap-2 overflow-y-auto pr-1 sm:grid-cols-5">
-                    {stagedPhotos.map((item) => (
-                      <div
-                        key={item.id}
-                        className="group relative aspect-square overflow-hidden rounded-xl border border-[#EAE2D9] bg-[#FAF8F5]"
-                      >
-                        <img
-                          src={item.previewUrl}
-                          alt={item.fileName}
-                          className="h-full w-full object-cover"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => removeStaged(item.id)}
-                          aria-label="Xóa ảnh"
-                          className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition group-hover:opacity-100 cursor-pointer"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </button>
-                      </div>
-                    ))}
+                  <div className="max-h-[160px] overflow-y-auto pr-1">
+                    <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+                      {stagedPhotos.map((item) => {
+                        const isCover = activeCoverStagedId === item.id;
+                        return (
+                          <div
+                            key={item.id}
+                            className="group relative w-full aspect-square overflow-hidden rounded-xl border border-[#EAE2D9] bg-[#FAF8F5]"
+                          >
+                            <img
+                              src={item.previewUrl}
+                              alt={item.fileName}
+                              className="absolute inset-0 h-full w-full object-cover"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => removeStaged(item.id)}
+                              aria-label="Xóa ảnh"
+                              className="absolute right-1 top-1 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition group-hover:opacity-100 cursor-pointer"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCustomCover({
+                                  kind: "staged",
+                                  id: item.id,
+                                  url: item.previewUrl,
+                                })
+                              }
+                              title="Chọn ảnh này làm bìa sổ"
+                              className={`absolute bottom-1.5 left-1.5 z-10 inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[9.5px] font-semibold shadow-xs transition cursor-pointer ${
+                                isCover
+                                  ? "bg-[#A9472F] text-white opacity-100"
+                                  : "bg-black/60 text-white opacity-0 hover:bg-[#A9472F] group-hover:opacity-100"
+                              }`}
+                            >
+                              <Star className={`h-2.5 w-2.5 ${isCover ? "fill-white" : ""}`} />
+                              <span>{isCover ? "Bìa" : "Đặt bìa"}</span>
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
               </div>
@@ -753,7 +989,9 @@ export function TripUploader({
             <span>Bạn có thể tạo sổ trống trước rồi thêm ảnh sau.</span>
           ) : (
             <span>
-              Ảnh bìa lấy theo ảnh đầu tiên — bạn có thể đổi lại bất cứ lúc nào.
+              {customCover
+                ? "Đã chọn ảnh bìa riêng — bạn vẫn có thể đổi lại bất cứ lúc nào."
+                : 'Bấm vào bìa sổ hoặc nút "Đặt bìa" trên ảnh để chọn bìa riêng.'}
             </span>
           )}
         </div>

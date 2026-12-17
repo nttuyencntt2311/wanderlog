@@ -29,15 +29,20 @@ export function InlineText({
   const focusedRef = useRef(false);
   const isEditable = Boolean(canEdit ?? editable);
   const handleCommit = onCommit ?? onChange;
+  const isEmpty = !value || !value.trim();
 
   useEffect(() => {
     if (ref.current && !focusedRef.current) {
-      const display = value || placeholder || "";
+      const display = value || (isEditable ? placeholder || "" : "");
       if (ref.current.textContent !== display) {
         ref.current.textContent = display;
       }
     }
-  }, [value, placeholder]);
+  }, [value, placeholder, isEditable]);
+
+  if (isEmpty && !isEditable) {
+    return null;
+  }
 
   const Tag = as as "div";
 
@@ -51,19 +56,27 @@ export function InlineText({
       suppressContentEditableWarning
       onFocus={() => {
         focusedRef.current = true;
+        if (ref.current && isEmpty && placeholder && ref.current.textContent === placeholder) {
+          ref.current.textContent = "";
+        }
       }}
       onBlur={(e: React.FocusEvent<HTMLElement>) => {
         focusedRef.current = false;
         const text = (e.currentTarget.textContent || "").trim();
+        if (!text && ref.current && isEditable && placeholder) {
+          ref.current.textContent = placeholder;
+        }
         if (text !== value && handleCommit) {
           handleCommit(text);
         }
       }}
       className={`${isEditable ? "wb-editable cursor-text" : ""} ${
-        multiline ? "whitespace-pre-line" : ""
-      } ${className}`}
+        isEmpty && isEditable
+          ? "opacity-25 hover:opacity-75 focus:opacity-100 transition-opacity print:hidden"
+          : ""
+      } ${multiline ? "whitespace-pre-line" : ""} ${className}`}
     >
-      {value || placeholder || ""}
+      {value || (isEditable ? placeholder || "" : "")}
     </Tag>
   );
 }

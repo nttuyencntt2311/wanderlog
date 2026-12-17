@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import type { WrapbookPage } from "@/lib/types";
+import type { WrapbookPage } from "@/lib/open-scrapbook-types";
 import type { EverydayDearLayoutId } from "../../../wrapbook-catalog";
 import type { WrapbookPageRenderContext } from "../../../shared/renderer-context";
 

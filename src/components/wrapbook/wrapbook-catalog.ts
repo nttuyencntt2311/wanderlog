@@ -18,10 +18,11 @@ export function getPhotoFocalClass(
   pg: WrapbookPage | undefined,
   photoId: string | undefined
 ): string {
+  const fitClass = pg?.extras?.photoFit === "contain" ? "!object-contain" : "";
   const pos = photoId ? pg?.photoFocals?.[photoId] : undefined;
-  if (pos === "top") return "object-top";
-  if (pos === "bottom") return "object-bottom";
-  return "object-center";
+  const posClass =
+    pos === "top" ? "object-top" : pos === "bottom" ? "object-bottom" : "object-center";
+  return fitClass ? `${fitClass} ${posClass}` : posClass;
 }
 
 export type TravelTemplateId = "editorial" | "polaroid" | "airmail" | "film35mm" | "gpsmap" | "cafereceipt" | "swissjp" | "pantone" | "hobonichi" | "widescreen";

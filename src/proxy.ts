@@ -3,7 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 
 /**
  * Next.js 16 Proxy — tự động làm mới phiên Supabase Auth cookie
- * trên mỗi request để người dùng không bị đăng xuất đột ngột sau ~1 giờ.
+ * trên các trang UI (bỏ qua /api/* vì mỗi API route đã tự xác thực trực tiếp,
+ * tránh gọi trùng supabase.auth.getUser() 2 lần gây chậm 1-2.5s/request).
  */
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -44,6 +45,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!api/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

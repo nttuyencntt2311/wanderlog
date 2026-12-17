@@ -13,7 +13,7 @@ import {
   Sunrise,
   Utensils,
 } from "lucide-react";
-import type { WrapbookPage } from "@/lib/types";
+import type { WrapbookPage } from "@/lib/open-scrapbook-types";
 import {
   EVERYDAY_LITTLE_PAPERS,
   getEverydayLittleLayout,

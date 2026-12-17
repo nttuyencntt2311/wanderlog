@@ -102,10 +102,10 @@ export async function POST(request: Request) {
       },
     });
 
-    for (let i = 0; i < orderedIds.length; i++) {
-      await tx.photo.update({
-        where: { id: orderedIds[i] },
-        data: { tripId: created.id, sortOrder: i },
+    if (orderedIds.length > 0) {
+      await tx.photo.updateMany({
+        where: { id: { in: orderedIds } },
+        data: { tripId: created.id },
       });
     }
 
